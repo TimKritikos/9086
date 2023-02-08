@@ -9,6 +9,8 @@ wire rd,wr,romcs;
 processor p(clock,reset,address_bus,data_bus,rd,wr);
 rom bootrom(address_bus,data_bus,rd,romcs);
 
+`define CPU_SPEED 1000
+
 clock_gen #(.FREQ(1000)) u1(clk_enable, clock);
 
 assign romcs=0;
@@ -22,7 +24,7 @@ initial begin
 	reset = 0;
 	#(100) 
 	reset = 1;
-	#(10000)
+	#(`CPU_SPEED*30)
 
 	#50 $finish;
 end

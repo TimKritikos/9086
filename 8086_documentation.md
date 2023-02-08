@@ -11,7 +11,7 @@ Instructions vary from 1 to 6 bytes.
 
 On some instructions:
 
-* **S**-bit : An 8-bit 2’s complement number. It can be extended to a 16-bit 2’s complement number depending on the W-bit by making all of the bits in the higher-order byte equal the most significant bit in the low order byte. This is known as sign extension.
+* **S**-bit : An 8-bit 2's complement number. It can be extended to a 16-bit 2’s complement number depending on the W-bit by making all of the bits in the higher-order byte equal the most significant bit in the low order byte. This is known as sign extension.
 
 | S   | W   |    Operation    |
 | --- | --- |  -------------- |
@@ -46,3 +46,13 @@ The second byte of the instruction usually identifies the instruction's operands
 |101  | [DI]                                     | [DI] + d8                                   | [DI] + d16                                   |    CH                       | BP                          |
 |110  | d16 (direct)                             | [BP] + d8                                   | [BP] + d16                                   |    DH                       | SI                          |
 |111  | [BX]                                     | [BX] + d8                                   | [BX] + d16                                   |    BH                       | DI                          |
+
+Example instructions:
+
+|  Bytecode  |   AT&T Syntax   |                         meaning                            |
+| ---------- | --------------- | ---------------------------------------------------------- |
+|81 c0 aa 55 | add $0x55aa,%ax | write 0x55aa to register ax                                |
+|03 06 aa 55 | add 0x55aa,%ax  | write the contents of memory locaton 0x55aa to register ax |
+|fe c0       | inc %al         | increment register al                                      |
+|ff c0       | inc %ax         | increment register ax                                      |
+|40          | inc %ax         | increment register ax                                      |

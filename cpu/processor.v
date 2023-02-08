@@ -54,13 +54,13 @@ endmodule
 
 module processor ( input clock, input reset , output reg [19:0] external_address_bus, inout [15:0] external_data_bus,output reg read, output reg write);
 /* State */
-reg [1:0] state;
+reg [2:0] state;
 reg start=0;
 reg instruction_finished;
 
 /* Registers */
 reg [19:0] ProgCount;
-
+reg [14:0] CIR;
 
 /* RESET LOGIC */
 always @(negedge reset) begin
@@ -75,29 +75,29 @@ end
 
 /* CLOCK LOGIC */
 always @(posedge clock) begin
-	if(instruction_finished) begin 
+	if(instruction_finished)
 		state =0;
-	end else begin
-		if (clock && start==1) begin
+	else
+		if (clock && start==1)
 			state=state+1;
-		end
-	end
 end
 
 always @(state) begin
-	if (state==2) begin
+	if (state==5)
 		instruction_finished=1;
-	end else begin
+	else
 		instruction_finished=0;
-	end
 end
 
 /* Processor stages */
 always @(state) begin
-	if (state==0) begin
+	if (state=='b000) begin
 		external_address_bus <= ProgCount;
 		read <= 0;
 		write <= 1;
+	end else if ( state=='b001 ) begin
+		CIR <= external_data_bus;
+		ProgCount=ProgCount+1;
 	end
 end
 
