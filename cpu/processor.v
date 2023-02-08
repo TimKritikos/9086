@@ -52,16 +52,22 @@ module clock_gen (input enable, output reg clk);
 endmodule
 
 
-module processor ( input clock, input reset );
+module processor ( input clock, input reset , output reg [19:0] external_address_bus, inout [15:0] external_data_bus,output reg read, output reg write);
+  /* State */
   reg [1:0] state;
   reg start=0;
   reg instruction_finished;
+
+  /* Registers */
+  reg [19:0] ProgCount;
+
 
   /* RESET LOGIC */
   always @(negedge reset) begin
     if (reset==0) begin
       @(posedge clock);
       state=0;
+      ProgCount=0;//TODO: Reset Vector
       #10
       start=1;
     end
@@ -86,5 +92,13 @@ module processor ( input clock, input reset );
 	  end
   end
 
+  /* Processor stages */
+  always @(state) begin
+	  if (state==0) begin
+		external_address_bus <= ProgCount;
+		read <= 0;
+		write <= 1;
+	end
+  end
 
 endmodule

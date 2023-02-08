@@ -1,4 +1,4 @@
-SOURCES=processor.v testbench.v
+SOURCES=processor.v testbench.v memory.v
 VVP=processor.vvp
 
 .PHONY: run
