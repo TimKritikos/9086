@@ -1,0 +1,25 @@
+[*]
+[*] GTKWave Analyzer v3.3.104 (w)1999-2020 BSI
+[*] Wed Feb  8 09:14:55 2023
+[*]
+[dumpfile] "/home/user/UNI_DATA/COMS30046_2022_TB-2/projects/9086/cpu/test.lx2"
+[dumpfile_mtime] "Wed Feb  8 09:14:04 2023"
+[dumpfile_size] 334
+[savefile] "/home/user/UNI_DATA/COMS30046_2022_TB-2/projects/9086/cpu/gtkwave_savefile.gtkw"
+[timestart] 0
+[size] 1630 1059
+[pos] -1 -1
+*-20.669413 0 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[treeopen] tb.
+[sst_width] 221
+[signals_width] 110
+[sst_expanded] 1
+[sst_vpaned_height] 313
+@28
+tb.p.clock[0]
+tb.p.reset[0]
+tb.p.start[0]
+@29
+tb.p.state[1:0]
+[pattern_trace] 1
+[pattern_trace] 0
