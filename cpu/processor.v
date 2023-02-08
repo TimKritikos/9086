@@ -3,10 +3,10 @@
 module clock_gen (input enable, output reg clk);
   
   parameter FREQ = 1000;  // in HZ
-  parameter PHASE = 0; 		// in degrees
-  parameter DUTY = 50;  	// in percentage 
+  parameter PHASE = 0;    // in degrees
+  parameter DUTY = 50;    // in percentage 
   
-  real clk_pd  		= 1.0/FREQ * 1000000; 	// convert to ns
+  real clk_pd  		= 1.0/FREQ * 1000000; 	// convert to ms
   real clk_on  		= DUTY/100.0 * clk_pd;
   real clk_off 		= (100.0 - DUTY)/100.0 * clk_pd;
   real quarter 		= clk_pd/4;
@@ -55,26 +55,36 @@ endmodule
 module processor ( input clock, input reset );
   reg [1:0] state;
   reg start=0;
+  reg instruction_finished;
 
+  /* RESET LOGIC */
   always @(negedge reset) begin
     if (reset==0) begin
       @(posedge clock);
       state=0;
       #10
       start=1;
-      //while (reset==0) begin
-      //end
-      //while (clock==0) begin
-      //end// skip this half-way through clock cycle
-      //start=1;
     end
   end
 
+  /* CLOCK LOGIC */
   always @(posedge clock) begin
-    if (clock && start==1) begin
-	    state=state+1;
+    if(instruction_finished) begin 
+      state =0;
+    end else begin
+      if (clock && start==1) begin
+        state=state+1;
+      end
+    end
   end
-end
+
+  always @(state) begin
+	  if (state==2) begin
+		  instruction_finished=1;
+	  end else begin
+		  instruction_finished=0;
+	  end
+  end
 
 
 endmodule
