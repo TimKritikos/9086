@@ -4,9 +4,9 @@ reg reset;
 reg  clk_enable;
 wire [19:0]address_bus;
 wire [15:0]data_bus;
-wire rd,wr,romcs;
+wire rd,wr,romcs,HALT;
 
-processor p(clock,reset,address_bus,data_bus,rd,wr);
+processor p(clock,reset,address_bus,data_bus,rd,wr,HALT);
 rom bootrom(address_bus,data_bus,rd,romcs);
 
 `define CPU_SPEED 1000
@@ -22,7 +22,7 @@ initial begin
 
 	#($random%500)
 	reset = 0;
-	#(100) 
+	#(`CPU_SPEED) 
 	reset = 1;
 	#(`CPU_SPEED*30)
 
