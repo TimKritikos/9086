@@ -1,34 +1,56 @@
 [*]
 [*] GTKWave Analyzer v3.3.104 (w)1999-2020 BSI
-[*] Thu Feb  9 14:44:08 2023
+[*] Thu Feb  9 20:13:04 2023
 [*]
 [dumpfile] "/home/user/UNI_DATA/COMS30046_2022_TB-2/projects/9086/cpu/test.lx2"
-[dumpfile_mtime] "Thu Feb  9 14:43:59 2023"
-[dumpfile_size] 757
+[dumpfile_mtime] "Thu Feb  9 20:10:34 2023"
+[dumpfile_size] 1043
 [savefile] "/home/user/UNI_DATA/COMS30046_2022_TB-2/projects/9086/cpu/gtkwave_savefile.gtkw"
 [timestart] 0
-[size] 1630 1059
+[size] 1438 1059
 [pos] -1 -1
-*-22.795050 2010000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+*-22.795050 6163000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 [treeopen] tb.
+[treeopen] tb.p.
+[treeopen] tb.p.exec_units.
 [sst_width] 221
 [signals_width] 293
 [sst_expanded] 1
 [sst_vpaned_height] 313
-@29
-tb.p.clock[0]
 @28
+tb.p.clock[0]
 tb.p.reset[0]
-@22
 tb.p.state[3:0]
+@22
 tb.p.external_address_bus[19:0]
 tb.p.external_data_bus[15:0]
 tb.p.CIR[15:0]
 @28
 tb.p.EXCEPTION[0]
-tb.p.ADD_INST[0]
-tb.p.INC_INST[0]
+@c00022
+tb.p.exec_units.ADDER16_1.A[15:0]
+@28
+(0)tb.p.exec_units.ADDER16_1.A[15:0]
+(1)tb.p.exec_units.ADDER16_1.A[15:0]
+(2)tb.p.exec_units.ADDER16_1.A[15:0]
+(3)tb.p.exec_units.ADDER16_1.A[15:0]
+(4)tb.p.exec_units.ADDER16_1.A[15:0]
+(5)tb.p.exec_units.ADDER16_1.A[15:0]
+(6)tb.p.exec_units.ADDER16_1.A[15:0]
+(7)tb.p.exec_units.ADDER16_1.A[15:0]
+(8)tb.p.exec_units.ADDER16_1.A[15:0]
+(9)tb.p.exec_units.ADDER16_1.A[15:0]
+(10)tb.p.exec_units.ADDER16_1.A[15:0]
+(11)tb.p.exec_units.ADDER16_1.A[15:0]
+(12)tb.p.exec_units.ADDER16_1.A[15:0]
+(13)tb.p.exec_units.ADDER16_1.A[15:0]
+(14)tb.p.exec_units.ADDER16_1.A[15:0]
+(15)tb.p.exec_units.ADDER16_1.A[15:0]
+@1401200
+-group_end
 @22
-tb.p.PARAM1[15:0]
+tb.p.exec_units.ADDER16_1.B[15:0]
+@29
+tb.p.exec_units.register_file.write1[0]
 [pattern_trace] 1
 [pattern_trace] 0
