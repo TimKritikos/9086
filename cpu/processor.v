@@ -22,6 +22,7 @@ reg [19:0] ProgCount;
 reg [15:0] CIR;
 reg [15:0] PARAM1;
 reg [15:0] PARAM2;
+reg unaligned_access;
 
 // Execution units
 reg [1:0] in1_sel;
@@ -38,6 +39,7 @@ always @(negedge reset) begin
 		reg_read=1;
 		reg_write=1;
 		reg_read_read=1;
+		unaligned_access=0;
 		ALU_OUT=1;
 		@(negedge clock);
 		@(posedge clock);
@@ -90,9 +92,18 @@ ADDER16 ADDER16_1(ADDER16_1A,ADDER16_1B,ALU_OUT,ADDER16_1O,ADDER16_1C);
 always @(negedge clock) begin
 	case(state)
 		`PROC_IF_WRITE_CIR:begin
-			CIR <= external_data_bus;
-			ProgCount=ProgCount+1;
-			state=`PROC_DE_STATE_ENTRY;
+			if(unaligned_access)begin
+				CIR[15:8] <= external_data_bus[7:0];
+				ProgCount=ProgCount+1;
+				state=`PROC_IF_STATE_EXTRA_FETCH_SET;
+			end else begin
+				CIR <= external_data_bus;
+				state=`PROC_DE_STATE_ENTRY;
+			end
+		end
+		`PROC_IF_STATE_EXTRA_FETCH:begin
+				CIR[7:0] <= external_data_bus[15:8];
+				state=`PROC_DE_STATE_ENTRY;
 		end
 		`PROC_EX_STATE_EXIT:begin
 			case(out_sel)
@@ -103,6 +114,10 @@ always @(negedge clock) begin
 				end
 			endcase
 			state=`PROC_IF_STATE_ENTRY;
+		end
+		`PROC_DE_LOAD_16_EXTRA_FETCH_SET:begin
+			external_address_bus = ProgCount;
+			state=`PROC_DE_LOAD_16_EXTRA_FETCH;
 		end
 	endcase
 end
@@ -123,14 +138,38 @@ always @(posedge clock) begin
 			ALU_OUT=1;
 			state=`PROC_IF_WRITE_CIR;
 		end
+		`PROC_IF_STATE_EXTRA_FETCH_SET:begin
+			external_address_bus <= ProgCount;
+			state=`PROC_IF_STATE_EXTRA_FETCH;
+		end
 		`PROC_DE_STATE_ENTRY:begin
-			external_address_bus <= ProgCount; /*Remenance from IF*/
 			case(CIR[15:10])
+				6'b000001 : begin
+					/* ADD, ... */
+					if ( CIR[9:9] == 0 )begin
+						/* Add Immediate to accumulator */
+						unaligned_access=~unaligned_access;
+						in1_sel=2'b00;
+						in2_sel=2'b01;
+						out_sel=2'b01;
+						reg_read_addr=3'b000;
+						reg_addr=3'b000;
+						reg_read_read=0;
+						ALU_OUT=0;
+						state=`PROC_DE_LOAD_16_PARAM;
+					end else begin
+						`invalid_instruction
+					end
+				end
 				6'b100000 : begin
 					/* ADD, ADC, SUB, SBB, CMP , AND, ... */
 					case (CIR[5:3])
 						3'b000 : begin
 							/* Add Immediate to register/memory */
+							if(unaligned_access==0)begin
+								ProgCount=ProgCount+1;
+								external_address_bus <= ProgCount;
+							end
 							in1_sel=2'b00;
 							in2_sel=2'b01;
 							out_sel=2'b01;
@@ -151,6 +190,10 @@ always @(posedge clock) begin
 						case (CIR[5:3])
 							3'b000 :begin
 								/* Increment Register or Memmory */
+								if(unaligned_access==0)begin
+									ProgCount=ProgCount+1;
+									external_address_bus <= ProgCount;
+								end
 								in1_sel=2'b00;
 								in2_sel=2'b01;
 								out_sel=2'b01;
@@ -175,15 +218,24 @@ always @(posedge clock) begin
 			endcase
 		end
 		`PROC_DE_LOAD_16_PARAM:begin
-			PARAM1 <= external_data_bus;
-			ProgCount=ProgCount+1;
+			if(unaligned_access==1)begin
+				PARAM1[15:8] = external_data_bus[7:0];
+				ProgCount=ProgCount+1;
+				state=`PROC_DE_LOAD_16_EXTRA_FETCH_SET;
+			end else begin
+				PARAM1 <= external_data_bus;
+				ProgCount=ProgCount+1;
+				state=`PROC_EX_STATE_ENTRY;
+			end
+		end
+		`PROC_DE_LOAD_16_EXTRA_FETCH:begin
+			PARAM1[7:0] = external_data_bus[15:8];
 			state=`PROC_EX_STATE_ENTRY;
 		end
 		`PROC_EX_STATE_ENTRY:begin
 			reg_data=ADDER16_1O;
 			state=`PROC_EX_STATE_EXIT;
 			EXCEPTION=0;
-
 		end
 	endcase
 end

@@ -1,8 +1,7 @@
 module register_file ( input [2:0]addr1, inout [15:0]data1, input wire read1, input wire write1 ,input [2:0]addr2,output [15:0]data2,input wire read2);
 reg [15:0] registers [7:0];
-assign data2 = !read2 ? registers[0] : 'hz ;
-//assign data2 = !read2 ? registers[addr2]: 'b1111000011110000;
-assign data1 = !read1 ? registers[addr1]: 'hz;
+assign data2 = !read2 ? registers[addr2] : 'hz;
+assign data1 = !read1 ? registers[addr1] : 'hz;
 initial begin 
 	registers['b000]=0;
 	registers['b001]=0;

@@ -26,7 +26,7 @@ initial begin
 	reset = 0;
 	#(`CPU_SPEED) 
 	reset = 1;
-	#(`CPU_SPEED*30)
+	#(`CPU_SPEED*55)
 	//$writememh("register_dump.txt", registers);
 
 	#50 $finish;
