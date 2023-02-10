@@ -16,21 +16,31 @@ rom bootrom(address_bus,data_bus,rd,romcs);
 clock_gen #(.FREQ(1000)) u1(clk_enable, clock);
 
 assign romcs=0;
+integer cycles=0;
 
 initial begin
 	$dumpfile("test.lx2");
 	$dumpvars(0,p);
+	reset = 0;
 	clk_enable <= 1;
 
 	#($random%500)
-	reset = 0;
 	#(`CPU_SPEED) 
 	reset = 1;
-	#(`CPU_SPEED*55)
-	//$writememh("register_dump.txt", registers);
-
-	#50 $finish;
 end
+
+always @(posedge HALT) begin
+	$display("Processor halted.\nCycles run for: %d",cycles);
+	$writememh("memdump.txt", bootrom.memory);
+	#(`CPU_SPEED) //Just for the waveform
+	$finish;
+end
+
+always @(posedge clock)begin
+	if(reset==1)
+		cycles=cycles+1;
+end
+
 endmodule
 
 

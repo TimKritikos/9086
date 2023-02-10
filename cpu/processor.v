@@ -33,6 +33,7 @@ reg [1:0] out_sel;
 always @(negedge reset) begin
 	if (reset==0) begin
 		@(posedge clock);
+		state=`PROC_HALT_STATE;
 		ProgCount=0;//TODO: Reset Vector
 		EXCEPTION=0;
 		HALT=0;
@@ -41,8 +42,8 @@ always @(negedge reset) begin
 		reg_read_read=1;
 		unaligned_access=0;
 		ALU_OUT=1;
+		@(posedge reset)
 		@(negedge clock);
-		@(posedge clock);
 		state=`PROC_IF_STATE_ENTRY;
 	end
 end
@@ -128,8 +129,8 @@ end
 
 always @(posedge clock) begin
 	case(state)
-		`PROC_HALT_STATE:
-			HALT=1;
+		`PROC_HALT_STATE:begin
+		end
 		`PROC_IF_STATE_ENTRY:begin
 			EXCEPTION=0;
 			external_address_bus <= ProgCount;
@@ -227,6 +228,21 @@ always @(posedge clock) begin
 					end else begin
 						`invalid_instruction
 					end
+				end
+				6'b111101 : begin
+					/*HLT, CMC, TEST, NOT, NEG, MUL, IMUL, .... */
+					case (CIR[9:8])
+						2'b00:begin
+							/* HLT*/
+							unaligned_access=~unaligned_access;
+							HALT=1;
+							state=`PROC_HALT_STATE;
+						end
+						default:begin
+							`invalid_instruction;
+						end
+					endcase
+
 				end
 				default:begin
 					`invalid_instruction

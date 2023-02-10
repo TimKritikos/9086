@@ -5,3 +5,4 @@
 *.swp
 cpu/boot_code.bin
 cpu/boot_code.txt
+cpu/memdump.txt
