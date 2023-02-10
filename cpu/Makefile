@@ -30,6 +30,6 @@ boot_code.txt:boot_code.bin
 boot_code.bin:boot_code.asm
 	as86 -0 $< -b $@
 
-.PHONY: dumpas
-dumpas: boot_code.bin
+.PHONY: disas
+disas: boot_code.bin
 	objdump -D -b binary -m i8086 boot_code.bin
