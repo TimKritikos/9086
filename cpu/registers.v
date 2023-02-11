@@ -18,7 +18,6 @@ assign read_port1_data = !read_port1_oe ?
 
 `ifdef DEBUG_REG_WRITES
 	string debug_name;
-	logic[15:0] debug_value;
 `endif
 
 always @(negedge write_port1_we) begin
@@ -44,7 +43,6 @@ always @(negedge write_port1_we) begin
 				2'b10: debug_name="si";
 				2'b11: debug_name="di";
 			endcase
-			debug_value=registers[write_port1_addr[2:0]];
 		end else begin
 			case(write_port1_addr[1:0])
 				2'b00: debug_name="ax";
@@ -52,11 +50,9 @@ always @(negedge write_port1_we) begin
 				2'b10: debug_name="dx";
 				2'b11: debug_name="bx";
 			endcase
-			debug_value=registers[write_port1_addr[2:0]];
 		end
 
-
-		$display("register %%%s update to $0x%04x",debug_name,debug_value);
+		$display("register %%%s update to $0x%04x",debug_name,registers[write_port1_addr[2:0]]);
 	`endif
 end
 endmodule
