@@ -11,7 +11,7 @@ assign out = (sel == 'b00) ? in1 :
 	in4;
 endmodule
 
-module processor ( input clock, input reset , output reg [19:0] external_address_bus, inout [15:0] external_data_bus,output reg read, output reg write, output reg HALT);
+module processor ( input clock, input reset, output reg [19:0] external_address_bus, inout [15:0] external_data_bus,output reg read, output reg write, output reg HALT,output reg ERROR);
 
 /*** Global Definitions ***/
 // State
@@ -35,7 +35,6 @@ always @(negedge reset) begin
 		@(posedge clock);
 		state=`PROC_HALT_STATE;
 		ProgCount=0;//TODO: Reset Vector
-		EXCEPTION=0;
 		HALT=0;
 		reg_read=1;
 		reg_write=1;
@@ -47,8 +46,6 @@ always @(negedge reset) begin
 		state=`PROC_IF_STATE_ENTRY;
 	end
 end
-
-reg EXCEPTION;
 
 /*** ALU and EXEC stage logic ***/
 
@@ -91,7 +88,7 @@ ADDER16 ADDER16_1(ADDER16_1A,ADDER16_1B,ALU_OUT,ADDER16_1O,ADDER16_1C);
 
 /*** Processor stages ***/
 
-`define invalid_instruction state=`PROC_IF_STATE_ENTRY;EXCEPTION=1;
+`define invalid_instruction state=`PROC_IF_STATE_ENTRY;ERROR=1;
 
 always @(negedge clock) begin
 	case(state)
@@ -132,7 +129,7 @@ always @(posedge clock) begin
 		`PROC_HALT_STATE:begin
 		end
 		`PROC_IF_STATE_ENTRY:begin
-			EXCEPTION=0;
+			ERROR=0;
 			external_address_bus <= ProgCount;
 			read <= 0;
 			write <= 1;
@@ -268,7 +265,7 @@ always @(posedge clock) begin
 		`PROC_EX_STATE_ENTRY:begin
 			reg_data=ADDER16_1O;
 			state=`PROC_EX_STATE_EXIT;
-			EXCEPTION=0;
+			ERROR=0;
 		end
 	endcase
 end
