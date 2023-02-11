@@ -4,5 +4,9 @@ MOV BX,#0x0000
 ADD AX,#0xDEAD
 ADD CX,#0xBEEF
 ADD CX,#0x4111
+mov AX,#0x00FF
+inc AL
+mov AX,#0x00FF
+inc ax
 ADD AX,#0x2200
 HLT
