@@ -36,9 +36,8 @@ always @(negedge reset) begin
 		state=`PROC_HALT_STATE;
 		ProgCount=0;//TODO: Reset Vector
 		HALT=0;
-		reg_read=1;
-		reg_write=1;
-		reg_read_read=1;
+		reg_write_we=1;
+		reg_read_oe=1;
 		unaligned_access=0;
 		ALU_OUT=1;
 		@(posedge reset)
@@ -50,16 +49,13 @@ end
 /*** ALU and EXEC stage logic ***/
 
 //Architectural Register file
-reg [2:0] reg_addr;
-reg [15:0] reg_data;
-reg reg_read;
-reg reg_write;
-reg [2:0] reg_read_addr;
+reg [3:0] reg_write_addr;
+reg [15:0] reg_write_data;
+reg reg_write_we;
+reg [3:0] reg_read_addr;
 reg [15:0] reg_read_data;
-reg reg_read_read;
-wire [15:0] reg_data_;
-assign reg_data_=reg_data;
-register_file register_file(reg_addr,reg_data_,reg_read,reg_write,reg_read_addr,reg_read_data,reg_read_read);
+reg reg_read_oe;
+register_file register_file(reg_write_addr,reg_write_data,reg_write_we,reg_read_addr,reg_read_data,reg_read_oe);
 
 //ALU
 mux4 #(.WIDTH(16)) MUX16_1A(
@@ -109,7 +105,7 @@ always @(negedge clock) begin
 		`PROC_EX_STATE_EXIT:begin
 			case(out_sel)
 				2'b11:begin
-					reg_write=0;
+					reg_write_we=0;
 					state=`PROC_IF_STATE_ENTRY;
 				end
 				default:begin
@@ -133,8 +129,8 @@ always @(posedge clock) begin
 			external_address_bus <= ProgCount;
 			read <= 0;
 			write <= 1;
-			reg_read_read=1;
-			reg_write=1;
+			reg_read_oe=1;
+			reg_write_we=1;
 			ALU_OUT=1;
 			state=`PROC_IF_WRITE_CIR;
 		end
@@ -142,21 +138,28 @@ always @(posedge clock) begin
 			external_address_bus <= ProgCount;
 			state=`PROC_IF_STATE_EXTRA_FETCH;
 		end
+		/* AFTER THE IF STAGE WE HAVE THE FRIST BYTE OF THE
+		* INSTRUCTION ADN THE ONE FOLLOWING, ALLIGNED CORRECTLY TO
+		* CIR */
 		`PROC_DE_STATE_ENTRY:begin
 			case(CIR[15:10])
 				6'b000001 : begin
 					/* ADD, ... */
 					if ( CIR[9:9] == 0 )begin
-						/* Add Immediate to accumulator */
+						/* Add Immediate word/byte to accumulator */
 						unaligned_access=~unaligned_access;
 						in1_sel=2'b00;
 						in2_sel=2'b01;
 						out_sel=2'b11;
-						reg_read_addr=3'b000;
-						reg_addr=3'b000;
-						reg_read_read=0;
+						reg_read_addr={CIR[8:8],3'b000};
+						reg_write_addr={CIR[8:8],3'b000};
+						reg_read_oe=0;
 						ALU_OUT=0;
-						state=`PROC_DE_LOAD_16_PARAM;
+						if(CIR[8:8]==1)
+							state=`PROC_DE_LOAD_16_PARAM;
+						else begin
+							`invalid_instruction /*do 8bit loads*/
+						end
 					end else begin
 						`invalid_instruction
 					end
@@ -165,7 +168,7 @@ always @(posedge clock) begin
 					/* ADD, ADC, SUB, SBB, CMP , AND, ... */
 					case (CIR[5:3])
 						3'b000 : begin
-							/* Add Immediate to register/memory */
+							/* Add Immediate word/byte to register/memory */
 							if(unaligned_access==0)begin
 								ProgCount=ProgCount+1;
 								external_address_bus <= ProgCount;
@@ -173,11 +176,16 @@ always @(posedge clock) begin
 							in1_sel=2'b00;
 							in2_sel=2'b01;
 							out_sel=CIR[7:6];
-							reg_read_addr=CIR[2:0];
-							reg_addr=CIR[2:0];
-							reg_read_read=0;
+							reg_read_addr={CIR[8:8],CIR[2:0]};
+							reg_write_addr={CIR[8:8],CIR[2:0]};
+							reg_read_oe=0;
 							ALU_OUT=0;
 							state=`PROC_DE_LOAD_16_PARAM;
+							if(CIR[8:8]==1)
+								state=`PROC_DE_LOAD_16_PARAM;
+							else begin
+								`invalid_instruction /*do 8bit loads*/
+							end
 						end
 						default:begin
 							`invalid_instruction
@@ -185,15 +193,30 @@ always @(posedge clock) begin
 					endcase
 				end
 				6'b101100,
-				6'b101101,
-				6'b101110,
-				6'b101111 : begin
-					/*Move Immediate to register*/
+					6'b101101:begin
+					/*Move Immediate byte to register*/
+					if(unaligned_access==0)begin
+						ProgCount=ProgCount+1;
+						external_address_bus <= ProgCount;
+					end
 					unaligned_access=~unaligned_access;
 					in1_sel=2'b00;
 					in2_sel=2'b00;
 					out_sel=2'b11;
-					reg_addr=CIR[10:8];
+					reg_write_addr={1'b0,CIR[10:8]};
+					PARAM1[7:0]=CIR[7:0];
+					PARAM2=0;
+					ALU_OUT=0;
+					state=`PROC_EX_STATE_ENTRY;
+				end
+				6'b101110,
+					6'b101111 : begin
+					/*Move Immediate word to register*/
+					unaligned_access=~unaligned_access;
+					in1_sel=2'b00;
+					in2_sel=2'b00;
+					out_sel=2'b11;
+					reg_write_addr={1'b1,CIR[10:8]};
 					ALU_OUT=0;
 					PARAM2=0;
 					state=`PROC_DE_LOAD_16_PARAM;
@@ -212,9 +235,9 @@ always @(posedge clock) begin
 								in2_sel=2'b01;
 								out_sel=CIR[7:6];
 								PARAM1=1;
-								reg_read_addr=CIR[2:0];
-								reg_addr=CIR[2:0];
-								reg_read_read=0;
+								reg_read_addr={1'b0,CIR[2:0]};
+								reg_write_addr={1'b0,CIR[2:0]};
+								reg_read_oe=0;
 								ALU_OUT=0;
 								state=`PROC_EX_STATE_ENTRY;
 							end
@@ -263,7 +286,7 @@ always @(posedge clock) begin
 			state=`PROC_EX_STATE_ENTRY;
 		end
 		`PROC_EX_STATE_ENTRY:begin
-			reg_data=ADDER16_1O;
+			reg_write_data=ADDER16_1O;
 			state=`PROC_EX_STATE_EXIT;
 			ERROR=0;
 		end
