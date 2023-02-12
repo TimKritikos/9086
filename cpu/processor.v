@@ -220,6 +220,7 @@ always @(posedge clock) begin
 							/* Add Immediate word/byte to register/memory */
 							/* 1 0 0 0  0 0 S W | MOD 0 0  0  R/M  |     < DISP LO >  |     < DISP HI >   |      DATA        |      DATA if W    |    */
 							`start_aligning_instruction
+							Wbit=CIR[8:8];
 							IN_MOD=2'b11;
 							in1_sel=2'b00;
 							in2_sel=2'b01;
@@ -321,6 +322,7 @@ always @(posedge clock) begin
 					/* INC - Increment Register */
 					/*   | 0 1 0 0  0  REG  |   */
 					`start_unaligning_instruction
+					Wbit=1;
 					in1_sel=2'b01;
 					in2_sel=2'b00;
 					out_sel=2'b11;
@@ -344,6 +346,7 @@ always @(posedge clock) begin
 								/*                          INC - Register/Memory                            */
 								/* 1 1 1 1  1 1 1 W | MOD 0 0  0  R/M  |    < DISP LO>    |    < DISP HI>    */
 								`start_aligning_instruction
+								Wbit=CIR[8:8];
 								IN_MOD=CIR[7:6];
 								in1_sel=2'b00;/* number 1 */
 								in2_sel=(CIR[7:6]==2'b11)? 2'b01 : 2'b00;
