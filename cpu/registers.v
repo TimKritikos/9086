@@ -1,3 +1,4 @@
+`include "config.v"
 
 /* Register address fromat:
 * [W-bit] [ 3-bit address] */
@@ -13,8 +14,6 @@ reg [15:0] registers [7:0];
 assign read_port1_data = !read_port1_oe ?
 	( read_port1_addr[3:3] ? registers[read_port1_addr[2:0]] :
 	( read_port1_addr[2:2] ? {8'b0,registers[read_port1_addr[2:0]][15:8]} : {8'b0,registers[read_port1_addr[2:0]][7:0]} ) ) : 'hz;
-
-`define DEBUG_REG_WRITES
 
 `ifdef DEBUG_REG_WRITES
 	string debug_name;

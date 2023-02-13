@@ -21,7 +21,7 @@ integer cycles=0;
 
 initial begin
 	$dumpfile("test.lx2");
-	$dumpvars(0,p);
+	$dumpvars(0,p,u1);
 	reset = 0;
 	clk_enable <= 1;
 
@@ -38,6 +38,7 @@ always @(posedge HALT) begin
 end
 
 always @(posedge ERROR) begin
+	clk_enable <= 0;
 	$display("PROCESSOR RUN INTO AN ERROR.\nCycles run for: %d",cycles);
 	$writememh("memdump.txt", bootrom.memory);
 	#(`CPU_SPEED) //Just for the waveform

@@ -1,5 +1,6 @@
 `include "proc_state_def.v"
 `include "alu_header.v"
+`include "config.v"
 
 module mux4 (in1,in2,in3,in4, sel,out); 
 input [0:1] sel;
@@ -72,6 +73,7 @@ always @(negedge reset) begin
 		@(negedge clock);
 		state=`PROC_IF_STATE_ENTRY;
 		IN_MOD=2'b11;
+		ERROR=0;
 	end
 end
 
@@ -168,8 +170,14 @@ always @(posedge clock) begin
 		`PROC_HALT_STATE:begin
 		end
 		`PROC_IF_STATE_ENTRY:begin
-			ERROR=0;
-			$display("Fetched instruction at %04x",{ProgCount[18:0],unaligned_access});
+			`ifdef DEBUG_PC_ADDRESS
+				/* Weird (possible bug) where even though the
+				* testbench stop the clock after ERROR gets
+				* raised the logic for the rising edge still
+				* gets triggered printing this debug message. */
+				if(ERROR!=1)
+					$display("Fetched instruction at %04x",{ProgCount[18:0],unaligned_access});
+			`endif
 			external_address_bus <= ProgCount;
 			read <= 0;
 			write <= 1;
@@ -565,7 +573,6 @@ always @(posedge clock) begin
 			reg_write_data=ALU_1O;
 			FLAGS[7:0] = ALU_FLAGS[7:0];
 			state=`PROC_EX_STATE_EXIT;
-			ERROR=0;
 		end
 	endcase
 end

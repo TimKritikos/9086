@@ -1,5 +1,5 @@
 SOURCES=processor.v testbench.v memory.v registers.v alu.v
-INCLUDES=proc_state_def.v
+INCLUDES=proc_state_def.v alu_header.v config.v
 VVP=processor.vvp
 
 .PHONY: brainf
