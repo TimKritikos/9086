@@ -32,7 +32,7 @@ ${VVP} : ${SOURCES} ${INCLUDES}
 
 .PHONY: disas
 disas: brainfuck.bin
-	objdump -D -b binary -m i8086 $^
+	objdump -D -b binary -m i8086 $^ | less
 
 .PHONY: clean
 clean:
