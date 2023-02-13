@@ -1,6 +1,25 @@
+/* registers.v - implementation of the architectural register file for the 9086 CPU
+
+   This file is part of the 9086 project.
+
+   Copyright (c) 2023 Efthymios Kritikos
+
+   This program is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation, either version 3 of the License, or
+   (at your option) any later version.
+
+   This program is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
+
 `include "config.v"
 
-/* Register address fromat:
+/* Register address format:
 * [W-bit] [ 3-bit address] */
 module register_file (write_port1_addr,write_port1_data,write_port1_we,read_port1_addr,read_port1_data,read_port1_oe);
 input [3:0] write_port1_addr,read_port1_addr;

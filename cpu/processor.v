@@ -1,3 +1,22 @@
+/* processor.v - implementation of most functions of the 9086 processor
+
+   This file is part of the 9086 project.
+
+   Copyright (c) 2023 Efthymios Kritikos
+
+   This program is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation, either version 3 of the License, or
+   (at your option) any later version.
+
+   This program is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
+
 `include "proc_state_def.v"
 `include "alu_header.v"
 `include "config.v"
@@ -42,14 +61,14 @@ reg [15:0]FLAGS;
 // S - Sign flag : set if the high order bit of the result is 1. aka the sign
 // of the result
 //
-// T - Trap flag : Set the cpu into single step mode where it generates an
+// T - Trap flag : Set the CPU into single step mode where it generates an
 // interrupt after each instruction
 //
 // I - Interrupt flag : 0: interrupts are masked
 //
 // D - Direction flag : 1: string instructions decrement 0: they increment
 //
-// O - Overflow flag : set on arythmetic overflow
+// O - Overflow flag : set on arithmetic overflow
 
 
 // Execution units
@@ -92,7 +111,7 @@ register_file register_file(reg_write_addr,reg_write_data,reg_write_we,reg_read_
 mux4 #(.WIDTH(16)) MUX16_1A(
 	PARAM1,
 	reg_read_data,
-	{ProgCount[14:0],unaligned_access}, /*THATS NOT ALL OF ADDR Bus, is that irrelevant with segmentation??*/
+	{ProgCount[14:0],unaligned_access}, /*THAT'S NOT ALL OF ADDR Bus, is that irrelevant with segmentation??*/
 	16'b0,
 	in1_sel,
 	ALU_1A);
@@ -100,7 +119,7 @@ mux4 #(.WIDTH(16)) MUX16_1A(
 mux4 #(.WIDTH(16)) MUX16_1B(
 	PARAM2,
 	reg_read_data,
-	{ProgCount[14:0],unaligned_access}, /*THATS NOT ALL OF ADDR Bus, is that irrelevant with segmentation??*/
+	{ProgCount[14:0],unaligned_access}, /*THAT'S NOT ALL OF ADDR Bus, is that irrelevant with segmentation??*/
 	16'b0,
 	in2_sel,
 	ALU_1B);
@@ -116,7 +135,7 @@ ALU ALU(ALU_1A,ALU_1B,ALU_1OE,ALU_1O,ALU_1OP,ALU_FLAGS,Wbit);
 /*** Processor stages ***/
 
 `define invalid_instruction state=`PROC_IF_STATE_ENTRY;ERROR=1;IN_MOD=2'b11;
-`define start_aligning_instruction if(unaligned_access==0)begin ProgCount=ProgCount+1; external_address_bus <= ProgCount; end /*we normally don't advance PC in case of singly byte unaligning instructions leasving us with two instructions in one read so do that here*/
+`define start_aligning_instruction if(unaligned_access==0)begin ProgCount=ProgCount+1; external_address_bus <= ProgCount; end /*we normally don't advance PC in case of singly byte unaligning instructions leaving us with two instructions in one read so do that here*/
 `define start_unaligning_instruction unaligned_access=~unaligned_access;
 
 always @(negedge clock) begin
@@ -191,8 +210,8 @@ always @(posedge clock) begin
 			state=`PROC_IF_STATE_EXTRA_FETCH;
 		end
 		/* 0 0 0 0  0 0 0 0 | 0 0 0 0  0 0 0 0 | 0 0 0 0  0 0 0 0 | 0 0 0 0  0 0 0 0 */
-		/* AFTER THE IF STAGE WE HAVE THE FRIST BYTE OF THE
-		* INSTRUCTION ADN THE ONE FOLLOWING, ALLIGNED CORRECTLY TO
+		/* AFTER THE IF STAGE WE HAVE THE FIRST BYTE OF THE
+		* INSTRUCTION AND THE ONE FOLLOWING, ALIGNED CORRECTLY TO
 		* CIR */
 		`PROC_DE_STATE_ENTRY:begin
 			case(CIR[15:10])

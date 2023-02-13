@@ -4,8 +4,8 @@ A CPU that aims to be binary compatible with the 8086 and with as many optimisat
 
 ### Progress
 * [X] Executing code
-* [ ] Is turing complete
-* [ ] can boot up MS-DOS / FreeDOS
+* [ ] Is Turing complete
+* [ ] Can boot up MS-DOS / FreeDOS
 * [ ] Is completely binary compatible
 * [ ] Is pipelined
 * [ ] Is Out of Order
@@ -22,3 +22,6 @@ At the time of development the versions used are :
 * GNU Make 4.3
 * xxd 2022-01-14
 * GNU coreutils 8.32
+
+### License
+All parts of this project are licensed under the GNU General Public License version 3 or later
