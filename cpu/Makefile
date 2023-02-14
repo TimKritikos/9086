@@ -22,6 +22,7 @@ VVP=processor.vvp
 .PHONY: brainf
 brainf: ${VVP} brainfuck.txt
 	vvp ${VVP} +BOOT_CODE=brainfuck.txt
+	grep -v '^//' memdump.txt | xxd -ps -c 2 -r > memdump.bin
 
 .PHONY: run
 run: ${VVP} boot_code.txt
@@ -34,6 +35,7 @@ build: ${VVP}
 wave: ${VVP} brainfuck.txt
 	vvp ${VVP} -lxt2  +BOOT_CODE=brainfuck.txt
 	gtkwave test.lx2 gtkwave_savefile.gtkw
+	grep -v '^//' memdump.txt | xxd -ps -c 2 -r > memdump.bin
 
 ${VVP} : ${SOURCES} ${INCLUDES}
 	iverilog -g2012 ${SOURCES} -o $@

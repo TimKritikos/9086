@@ -1,15 +1,15 @@
 [*]
 [*] GTKWave Analyzer v3.3.104 (w)1999-2020 BSI
-[*] Fri Feb 10 01:43:01 2023
+[*] Tue Feb 14 12:39:46 2023
 [*]
 [dumpfile] "/home/user/UNI_DATA/COMS30046_2022_TB-2/projects/9086/cpu/test.lx2"
-[dumpfile_mtime] "Fri Feb 10 01:42:12 2023"
-[dumpfile_size] 1058
+[dumpfile_mtime] "Tue Feb 14 12:37:32 2023"
+[dumpfile_size] 1922
 [savefile] "/home/user/UNI_DATA/COMS30046_2022_TB-2/projects/9086/cpu/gtkwave_savefile.gtkw"
 [timestart] 0
 [size] 1438 1059
 [pos] -1 -1
-*-21.795050 6163000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+*-23.795050 41712000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 [treeopen] tb.
 [treeopen] tb.p.
 [sst_width] 221
@@ -19,18 +19,17 @@
 @28
 tb.p.clock[0]
 tb.p.reset[0]
-tb.p.state[3:0]
+tb.p.state[4:0]
 @22
 tb.p.external_address_bus[19:0]
 tb.p.external_data_bus[15:0]
 tb.p.CIR[15:0]
-@28
-tb.p.EXCEPTION[0]
-@22
-tb.p.ADDER16_1.A[15:0]
-tb.p.ADDER16_1.B[15:0]
-tb.p.ADDER16_1.OUT[15:0]
+tb.p.PARAM1[15:0]
+tb.p.PARAM2[15:0]
 @29
-tb.p.reg_write[0]
+tb.p.read[0]
+@28
+tb.p.write[0]
+tb.p.ERROR[0]
 [pattern_trace] 1
 [pattern_trace] 0

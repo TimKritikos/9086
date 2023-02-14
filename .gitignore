@@ -8,3 +8,4 @@ cpu/boot_code.txt
 cpu/brainfuck.bin
 cpu/brainfuck.txt
 cpu/memdump.txt
+cpu/memdump.bin

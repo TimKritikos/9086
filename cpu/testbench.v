@@ -29,7 +29,7 @@ wire rd,wr,romcs,HALT;
 wire ERROR;
 
 processor p(clock,reset,address_bus,data_bus,rd,wr,HALT,ERROR);
-rom bootrom(address_bus,data_bus,rd,romcs);
+mem sysmem(address_bus,data_bus,rd,wr,romcs);
 
 `define CPU_SPEED 1000
 
@@ -51,7 +51,7 @@ end
 
 always @(posedge HALT) begin
 	$display("Processor halted.\nCycles run for: %d",cycles);
-	$writememh("memdump.txt", bootrom.memory);
+	$writememh("memdump.txt", sysmem.memory);
 	#(`CPU_SPEED) //Just for the waveform
 	$finish;
 end
@@ -59,7 +59,7 @@ end
 always @(posedge ERROR) begin
 	clk_enable <= 0;
 	$display("PROCESSOR RUN INTO AN ERROR.\nCycles run for: %d",cycles);
-	$writememh("memdump.txt", bootrom.memory);
+	$writememh("memdump.txt", sysmem.memory);
 	#(`CPU_SPEED) //Just for the waveform
 	$finish;
 end

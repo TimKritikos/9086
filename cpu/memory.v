@@ -17,7 +17,7 @@
    You should have received a copy of the GNU General Public License
    along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
 
-module rom(input [19:0] address,output wire [15:0] data ,input rd,input cs);
+module mem(input [19:0] address,inout wire [15:0] data ,input rd,input wr,input cs);
 reg [15:0] memory [0:599];
 initial begin
 	string boot_code;
@@ -25,5 +25,11 @@ initial begin
 		boot_code="boot_code.txt";
 	$readmemh(boot_code, memory);
 end
+
 assign data = !rd & !cs ? memory[address]: 'hz;
+
+always @(negedge wr) begin
+	memory[address]=data;
+end
+
 endmodule

@@ -34,9 +34,13 @@ endmodule
 
 module processor ( input clock, input reset, output reg [19:0] external_address_bus, inout [15:0] external_data_bus,output reg read, output reg write, output reg HALT,output reg ERROR);
 
+/*if we don't read, output the register to have the bus stable by the write falling edge*/
+reg [15:0] data_bus_output_register;
+assign external_data_bus=read?data_bus_output_register:'hz;
+
 /*** Global Definitions ***/
 // State
-reg [3:0] state;
+reg [`PROC_STATE_BITS-1:0] state;
 
 // Registers
 reg [19:0] ProgCount;
@@ -44,8 +48,8 @@ reg [15:0] CIR;
 reg [15:0] PARAM1;
 reg [15:0] PARAM2;
 reg unaligned_access;
-reg [1:0]IN_MOD;
-reg [2:0]IN_RM;
+reg [1:0]MOD;
+reg [2:0]RM;
 reg Wbit;
 reg [15:0]FLAGS;
 /* . . . . O D I T S Z . A . P . C */
@@ -69,6 +73,7 @@ reg [15:0]FLAGS;
 // D - Direction flag : 1: string instructions decrement 0: they increment
 //
 // O - Overflow flag : set on arithmetic overflow
+reg [15:0] BYTE_WRITE_TEMP_REG;//we read 16bits here if we want to change just 8 and leave the rest
 
 
 // Execution units
@@ -91,7 +96,7 @@ always @(negedge reset) begin
 		@(posedge reset)
 		@(negedge clock);
 		state=`PROC_IF_STATE_ENTRY;
-		IN_MOD=2'b11;
+		MOD=2'b11;
 		ERROR=0;
 	end
 end
@@ -134,7 +139,7 @@ ALU ALU(ALU_1A,ALU_1B,ALU_1OE,ALU_1O,ALU_1OP,ALU_FLAGS,Wbit);
 
 /*** Processor stages ***/
 
-`define invalid_instruction state=`PROC_IF_STATE_ENTRY;ERROR=1;IN_MOD=2'b11;
+`define invalid_instruction state=`PROC_IF_STATE_ENTRY;ERROR=1;MOD=2'b11;
 `define start_aligning_instruction if(unaligned_access==0)begin ProgCount=ProgCount+1; external_address_bus <= ProgCount; end /*we normally don't advance PC in case of singly byte unaligning instructions leaving us with two instructions in one read so do that here*/
 `define start_unaligning_instruction unaligned_access=~unaligned_access;
 
@@ -156,6 +161,50 @@ always @(negedge clock) begin
 		end
 		`PROC_EX_STATE_EXIT:begin
 			case(out_sel)
+				3'b000,
+					3'b001,
+					3'b010 : begin
+					case (RM) /* Duplicate code with write... */
+						3'b000:begin
+							/*[BX]+[SI]*/
+							`invalid_instruction
+						end
+						3'b001:begin
+							/*[BX]+[SI]*/
+							`invalid_instruction
+						end
+						3'b010:begin
+							/*[BP]+[SI]*/
+							`invalid_instruction
+						end
+						3'b011:begin
+							/*[BP]+[DI]*/
+							`invalid_instruction
+						end
+						3'b100:begin
+							/*[SI]*/
+							reg_read_addr=4'b1110;
+							reg_read_oe=0;
+							state=`PROC_MEMIO_WRITE;
+						end
+						3'b101:begin
+							/*[DI]*/
+							reg_read_addr=4'b1111;
+							reg_read_oe=0;
+							state=`PROC_MEMIO_WRITE;
+						end
+						3'b110:begin
+							/*d16 */
+							`invalid_instruction
+						end
+						3'b111:begin
+							/*[BX]*/
+							reg_read_addr=4'b1011;
+							reg_read_oe=0;
+							state=`PROC_MEMIO_WRITE;
+						end
+					endcase
+				end
 				3'b011:begin
 					reg_write_we=0;
 					state=`PROC_IF_STATE_ENTRY;
@@ -177,9 +226,17 @@ always @(negedge clock) begin
 			external_address_bus = ProgCount;
 			state=`PROC_DE_LOAD_16_EXTRA_FETCH;
 		end
-		`PROC_MEMIO_SETADDR:begin
+		`PROC_MEMIO_READ_SETADDR:begin
 			external_address_bus = {1'b0,reg_read_data[15:1]};
 			state=reg_read_data[0:0]?`PROC_MEMIO_GET_UNALIGNED_DATA:`PROC_MEMIO_GET_ALIGNED_DATA;
+		end
+		`PROC_MEMIO_PUT_BYTE:begin
+			BYTE_WRITE_TEMP_REG=external_data_bus;
+			state=`PROC_MEMIO_PUT_BYTE_STOP_READ;
+		end
+		`PROC_MEMIO_PUT_BYTE_WRITE:begin
+			write=0;
+			state=`PROC_IF_STATE_ENTRY;
 		end
 	endcase
 end
@@ -225,7 +282,7 @@ always @(posedge clock) begin
 							`start_unaligning_instruction
 						else
 							`start_aligning_instruction
-						IN_MOD=2'b11;
+						MOD=2'b11;
 						in1_sel=2'b00;
 						in2_sel=2'b01;
 						out_sel=3'b011;
@@ -252,7 +309,7 @@ always @(posedge clock) begin
 							/* 1 0 0 0  0 0 S W | MOD 0 0  0  R/M  |     < DISP LO >  |     < DISP HI >   |      DATA        |      DATA if W    |    */
 							`start_aligning_instruction
 							Wbit=CIR[8:8];
-							IN_MOD=2'b11;
+							MOD=2'b11;
 							in1_sel=2'b00;
 							in2_sel=2'b01;
 							out_sel={1'b0,CIR[7:6]};
@@ -282,7 +339,7 @@ always @(posedge clock) begin
 						`start_unaligning_instruction
 					else
 						`start_aligning_instruction
-					IN_MOD=2'b11;
+					MOD=2'b11;
 					in1_sel=2'b00;
 					in2_sel=2'b00;
 					out_sel=3'b011;
@@ -301,7 +358,7 @@ always @(posedge clock) begin
 						`start_unaligning_instruction
 					else
 						`start_aligning_instruction
-					IN_MOD=2'b11;
+					MOD=2'b11;
 					in1_sel=2'b00;
 					in2_sel=2'b00;
 					out_sel=3'b011;
@@ -316,13 +373,13 @@ always @(posedge clock) begin
 					/*                      MOV - Reg/Mem to/from register                        */
 					/* 1 0 0 0  1 0 D W | MOD   REG   REG  |    < DISP LO >   |    < DISP HI >   |*/
 					`start_aligning_instruction
-					IN_MOD=CIR[7:6];
-					IN_RM=CIR[2:0];
+					MOD=CIR[7:6];
+					RM=CIR[2:0];
 					Wbit=CIR[8:8];
 					if(CIR[9:9] == 1)begin
 						/* to reg */
-						IN_MOD=CIR[7:6];
-						if(IN_MOD==2'b11)begin
+						MOD=CIR[7:6];
+						if(MOD==2'b11)begin
 							in1_sel=2'b01;
 							reg_read_addr=CIR[2:0];
 						end else begin
@@ -339,7 +396,7 @@ always @(posedge clock) begin
 					ALU_1OP=`ALU_OP_ADD;
 					PARAM2=0;
 					state=`PROC_DE_LOAD_16_PARAM;
-					if ( IN_MOD == 2'b11 )
+					if ( MOD == 2'b11 )
 						state=`PROC_EX_STATE_ENTRY;
 					else
 						state=`RPOC_MEMIO_READ;
@@ -357,7 +414,7 @@ always @(posedge clock) begin
 					in1_sel=2'b01;
 					in2_sel=2'b00;
 					out_sel=3'b011;
-					IN_MOD=2'b11;
+					MOD=2'b11;
 					PARAM2=1;
 					reg_read_addr={1'b1,CIR[10:8]};
 					reg_write_addr={1'b1,CIR[10:8]};
@@ -378,14 +435,18 @@ always @(posedge clock) begin
 								/* 1 1 1 1  1 1 1 W | MOD 0 0  0  R/M  |    < DISP LO>    |    < DISP HI>    */
 								`start_aligning_instruction
 								Wbit=CIR[8:8];
-								IN_MOD=CIR[7:6];
-								in1_sel=2'b00;/* number 1 */
-								in2_sel=(CIR[7:6]==2'b11)? 2'b01 : 2'b00;
-								out_sel={1'b0,CIR[7:6]};
-								PARAM1=1;
-								reg_read_addr={1'b0,CIR[2:0]};
-								reg_write_addr={1'b0,CIR[2:0]};
+								MOD=CIR[7:6];
+								RM=CIR[2:0];
+								in1_sel=(MOD==2'b11)? 2'b01 : 2'b00;
+								in2_sel=2'b00;/* number 1 */
+								out_sel={1'b0,MOD};
+								PARAM2=1;
+
+								/*in case MOD=11 */
+								reg_read_addr={1'b0,RM};
+								reg_write_addr={1'b0,RM};
 								reg_read_oe=0;
+
 								ALU_1OE=0;
 								ALU_1OP=`ALU_OP_ADD;
 								if ( CIR[7:6] == 2'b11 )
@@ -408,7 +469,7 @@ always @(posedge clock) begin
 							/*     HLT - Halt     */
 							/* 1 1 1 1  0 1 0 0 | */
 							`start_unaligning_instruction
-							IN_MOD=2'b11;
+							MOD=2'b11;
 							HALT=1;
 							state=`PROC_HALT_STATE;
 						end
@@ -430,7 +491,7 @@ always @(posedge clock) begin
 							`start_unaligning_instruction
 						else
 							`start_aligning_instruction
-						IN_MOD=2'b11;
+						MOD=2'b11;
 						in1_sel=2'b00;
 						in2_sel=2'b01;
 						reg_read_addr={CIR[8:8],3'b000};
@@ -530,7 +591,7 @@ always @(posedge clock) begin
 		end
 		`RPOC_MEMIO_READ:begin
 			/*Decode MOD R/M, read the data and place it to PARAM1*/
-			case (IN_RM)
+			case (RM)
 				3'b000:begin
 					/*[BX]+[SI]*/
 					`invalid_instruction
@@ -551,13 +612,13 @@ always @(posedge clock) begin
 					/*[SI]*/
 					reg_read_addr=4'b1110;
 					reg_read_oe=0;
-					state=`PROC_MEMIO_SETADDR;
+					state=`PROC_MEMIO_READ_SETADDR;
 				end
 				3'b101:begin
 					/*[DI]*/
 					reg_read_addr=4'b1111;
 					reg_read_oe=0;
-					state=`PROC_MEMIO_SETADDR;
+					state=`PROC_MEMIO_READ_SETADDR;
 				end
 				3'b110:begin
 					/*d16 */
@@ -567,10 +628,10 @@ always @(posedge clock) begin
 					/*[BX]*/
 					reg_read_addr=4'b1011;
 					reg_read_oe=0;
-					state=`PROC_MEMIO_SETADDR;
+					state=`PROC_MEMIO_READ_SETADDR;
 				end
 			endcase
-			if(IN_MOD!=2'b00)begin
+			if(MOD!=2'b00)begin
 				/*Actually check if 01 and add the 8bits or if 10 add the 16bits ....*/
 				`invalid_instruction;
 			end
@@ -592,6 +653,18 @@ always @(posedge clock) begin
 			reg_write_data=ALU_1O;
 			FLAGS[7:0] = ALU_FLAGS[7:0];
 			state=`PROC_EX_STATE_EXIT;
+		end
+		`PROC_MEMIO_WRITE:begin
+			external_address_bus = {1'b0,reg_read_data[15:1]};
+			state = (Wbit==0) ? `PROC_MEMIO_PUT_BYTE : (reg_read_data[0:0]?`PROC_MEMIO_PUT_UNALIGNED_DATA:`PROC_MEMIO_PUT_ALIGNED_DATA) ;
+		end
+		`PROC_MEMIO_PUT_BYTE_STOP_READ:begin
+			read=1;
+			state=`PROC_MEMIO_PUT_BYTE_WRITE;
+			if(reg_read_data[0:0]==0)
+				data_bus_output_register={ALU_1O[7:0],BYTE_WRITE_TEMP_REG[7:0]};
+			else
+				data_bus_output_register={BYTE_WRITE_TEMP_REG[15:8],ALU_1O[7:0]};
 		end
 	endcase
 end
