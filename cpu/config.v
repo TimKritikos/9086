@@ -18,5 +18,6 @@
    along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
 
 //Runtime Verbosity
-`define DEBUG_REG_WRITES
-`define DEBUG_PC_ADDRESS
+//`define DEBUG_REG_WRITES
+//`define DEBUG_PC_ADDRESS
+//`define DEBUG_MEMORY_WRITES

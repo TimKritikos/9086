@@ -42,7 +42,7 @@ ${VVP} : ${SOURCES} ${INCLUDES}
 	iverilog -g2012 ${SOURCES} -o $@
 
 %.txt:%.bin
-	dd if=/dev/zero bs=1 count=1200 of=$(subst .bin,.stage,$^) status=none
+	dd if=/dev/zero bs=1 count=16384 of=$(subst .bin,.stage,$^) status=none
 	dd if=$^ of=$(subst .bin,.stage,$^) conv=notrunc,nocreat status=none
 	xxd -ps -c 2 $(subst .bin,.stage,$^) > $@
 	rm $(subst .bin,.stage,$^)

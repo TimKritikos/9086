@@ -1,3 +1,4 @@
+start:
 MOV AX,#0x0000
 MOV CX,#0x0000
 MOV BX,#0x0000
@@ -9,6 +10,12 @@ inc AL
 mov AX,#0x00FF
 inc ax
 ADD AX,#0x2200
-MOV SI,#0x0102
+MOV SI,#0x0101
 MOV [SI],AX
+inc [si]
+inc [si]
+inc [si]
+dec [si]
+cmp CX,#0x00
+jz start
 HLT

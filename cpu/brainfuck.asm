@@ -94,10 +94,8 @@ WAS_PR:
 mov AL,[BX]
 cmp AL,#0
 JZ EXIT_PR
-push SI
 MOV SI,CX
 mov ax,[SI]
-POP SI
 mov si,ax
 JMP INTERPRET
 

@@ -51,6 +51,7 @@ reg unaligned_access;
 reg [1:0]MOD;
 reg [2:0]RM;
 reg Wbit;
+reg Sbit;
 reg [15:0]FLAGS;
 /* . . . . O D I T S Z . A . P . C */
 // C - Carry flag : carry out or borrow into the high order bit (8bit/16bit)
@@ -258,6 +259,18 @@ always @(negedge clock) begin
 			BYTE_WRITE_TEMP_REG=external_data_bus;
 			state=`PROC_MEMIO_PUT_UNALIGNED_PREP_NEXT4;
 		end
+		`PROC_MEMIO_GET_SECOND_BYTE:begin
+			external_address_bus=external_address_bus+1;
+			state=`PROC_MEMIO_GET_SECOND_BYTE1;
+		end
+		`PROC_DE_LOAD_8_PARAM_UNALIGNED:begin
+				if({Sbit,Wbit}==2'b11)begin
+					PARAM1 = {{8{external_data_bus[15:15]}},external_data_bus[15:8]};
+				end else begin
+					PARAM1[7:0] = external_data_bus[15:8];
+				end
+				state=`PROC_EX_STATE_ENTRY;
+		end
 	endcase
 end
 
@@ -342,6 +355,30 @@ always @(posedge clock) begin
 							else begin
 								`invalid_instruction /*do 8bit loads*/
 							end
+						end
+						3'b111 : begin
+							/*                                  CMP - compare Immediate with register / memory                                        */
+							/* 1 0 0 0  0 0 S W | MOD 0 0  0  R/M  |     < DISP LO >  |     < DISP HI >   |      DATA        |      DATA if W    |    */
+							Wbit=CIR[8:8];
+							Sbit=CIR[9:9];
+							MOD=CIR[7:6];
+							if((Wbit==1)&&(CIR[9:9]==1))begin
+								`start_unaligning_instruction
+							end else begin
+								`invalid_instruction;
+							end
+							if(MOD==2'b11)begin
+								in_alu1_sel1=2'b00;
+								in_alu1_sel2=2'b01;
+								reg_read_port1_addr={CIR[8:8],CIR[2:0]};
+								out_alu1_sel=3'b100;
+								ALU_1OE=0;
+								ALU_1OP=`ALU_OP_SUB;
+								state=`PROC_DE_LOAD_8_PARAM;
+							end else begin
+								`invalid_instruction
+							end
+
 						end
 						default:begin
 							`invalid_instruction
@@ -459,9 +496,11 @@ always @(posedge clock) begin
 					/* INC */
 					if (CIR[9:9] == 1 ) begin
 						case (CIR[5:3])
-							3'b000 :begin
+							3'b000,3'b001 :begin
 								/*                          INC - Register/Memory                            */
 								/* 1 1 1 1  1 1 1 W | MOD 0 0  0  R/M  |    < DISP LO>    |    < DISP HI>    */
+								/*                          DEC - Register/Memory                            */
+								/* 1 1 1 1  1 1 1 W | MOD 0 0  1  R/M  |    < DISP LO>    |    < DISP HI>    */
 								`start_aligning_instruction
 								Wbit=CIR[8:8];
 								MOD=CIR[7:6];
@@ -476,7 +515,7 @@ always @(posedge clock) begin
 								reg_write_addr={1'b0,RM};
 
 								ALU_1OE=0;
-								ALU_1OP=`ALU_OP_ADD;
+								ALU_1OP=(CIR[3:3]==1)?`ALU_OP_SUB:`ALU_OP_ADD;
 								if ( CIR[7:6] == 2'b11 )
 									state=`PROC_EX_STATE_ENTRY;
 								else
@@ -624,6 +663,31 @@ always @(posedge clock) begin
 						end
 					endcase
 				end
+				6'b110011:begin
+					case(CIR[9:8])
+						2'b00:begin
+							`invalid_instruction
+						end
+						2'b01:begin
+							if(CIR[7:0]==8'h21) begin
+								/*    INT - execut interrupt handler    */
+								/* 1 1 0 0  1 1 0 1 |       DATA       |*/
+								`start_aligning_instruction
+								/* Emulate MS-DOS print routines */
+								$write("%s" ,register_file.registers[2][7:0]);
+								state=`PROC_IF_STATE_ENTRY;
+							end else begin
+								`invalid_instruction
+							end
+						end
+						2'b10:begin
+							`invalid_instruction
+						end
+						2'b11:begin
+							`invalid_instruction
+						end
+					endcase
+				end
 				default:begin
 					`invalid_instruction
 				end
@@ -632,6 +696,20 @@ always @(posedge clock) begin
 		`PROC_DE_LOAD_REG_TO_PARAM:begin
 			PARAM1=reg_read_port1_data;
 			state=`PROC_EX_STATE_ENTRY;
+		end
+		`PROC_DE_LOAD_8_PARAM:begin
+			ProgCount=ProgCount+1;
+			if(unaligned_access==0)begin
+				if({Sbit,Wbit}==2'b11)begin
+					PARAM1 = {{8{external_data_bus[7:7]}},external_data_bus[7:0]};
+				end else begin
+					PARAM1[7:0] = external_data_bus[7:0];
+				end
+				state=`PROC_EX_STATE_ENTRY;
+			end else begin
+				external_address_bus=ProgCount;
+				state=`PROC_DE_LOAD_8_PARAM_UNALIGNED;
+			end
 		end
 		`PROC_DE_LOAD_16_PARAM:begin
 			if(unaligned_access==1)begin
@@ -699,10 +777,10 @@ always @(posedge clock) begin
 			state=`PROC_EX_STATE_ENTRY;
 		end
 		`PROC_MEMIO_GET_UNALIGNED_DATA:begin
+			PARAM1={8'b00000000,external_data_bus[7:0]};
 			if(Wbit==1) begin
-				`invalid_instruction //easy to implement, get the other byte from the next address
+				state=`PROC_MEMIO_GET_SECOND_BYTE;
 			end else begin
-				PARAM1={8'b00000000,external_data_bus[7:0]};
 				state=`PROC_EX_STATE_ENTRY;
 			end
 		end
@@ -712,7 +790,9 @@ always @(posedge clock) begin
 		end
 		`PROC_MEMIO_WRITE:begin
 			/* ADDRESS: reg_read_port1_data   DATA:ALU1_O */
-			$display("Writing at %04x , %04x",reg_read_port1_data,ALU_1O);
+			`ifdef DEBUG_MEMORY_WRITES
+				$display("Writing at %04x , %04x",reg_read_port1_data,ALU_1O);
+			`endif
 			external_address_bus = {1'b0,reg_read_port1_data[15:1]};
 			state = (Wbit==0) ? `PROC_MEMIO_PUT_BYTE : (reg_read_port1_data[0:0]?`PROC_MEMIO_PUT_UNALIGNED_DATA:`PROC_MEMIO_PUT_ALIGNED_DATA) ;
 		end
@@ -739,6 +819,10 @@ always @(posedge clock) begin
 			read=1;
 			state=`PROC_MEMIO_WRITE_EXIT;
 			data_bus_output_register={ALU_1O[15:8],BYTE_WRITE_TEMP_REG[7:0]};
+		end
+		`PROC_MEMIO_GET_SECOND_BYTE1:begin
+			PARAM1[15:8]=external_data_bus[15:8];
+			state=`PROC_EX_STATE_ENTRY;
 		end
 	endcase
 end
