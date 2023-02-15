@@ -9,4 +9,6 @@ inc AL
 mov AX,#0x00FF
 inc ax
 ADD AX,#0x2200
+MOV SI,#0x0102
+MOV [SI],AX
 HLT

@@ -27,13 +27,14 @@ brainf: ${VVP} brainfuck.txt
 .PHONY: run
 run: ${VVP} boot_code.txt
 	vvp ${VVP}
+	grep -v '^//' memdump.txt | xxd -ps -c 2 -r > memdump.bin
 
 .PHONY: build
 build: ${VVP}
 
 .PHONY: wave
 wave: ${VVP} brainfuck.txt
-	vvp ${VVP} -lxt2  +BOOT_CODE=brainfuck.txt
+	vvp ${VVP} -lxt2  #+BOOT_CODE=brainfuck.txt
 	gtkwave test.lx2 gtkwave_savefile.gtkw
 	grep -v '^//' memdump.txt | xxd -ps -c 2 -r > memdump.bin
 
