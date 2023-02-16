@@ -1,3 +1,4 @@
+.PRECIOUS:${BOOT_CODE}
 QUIET=1
 
 ifeq "${QUIET}" "1"
@@ -12,14 +13,12 @@ else
 	Q =
 endif
 
-run: ${BOOT_CODE} ${SYSTEM_VVP}
-	${QUIET_VVP}
-	${Q}vvp "${SYSTEM_VVP}" -lxt2 +BOOT_CODE="$<" +WAVEFORM="$(subst .txt,.lx2,$<)" +MEMDUMP="$(subst .txt,.memdumptxt,$<)"
-	${Q}grep -v '^//' "$(subst .txt,.memdumptxt,$<)" | xxd -ps -c 2 -r > "$(subst .txt,.memdump,$<)"
-	${Q}rm "$(subst .txt,.memdumptxt,$<)"
 
+.PHONY: run wave disas
+run: $(subst .txt,.run,${BOOT_CODE})
 wave: $(subst .txt,.wave,${BOOT_CODE})
 disas: $(subst .txt,.disas,${BOOT_CODE})
+
 
 # Assembling code
 %.txt:%.bin
@@ -39,11 +38,13 @@ disas: $(subst .txt,.disas,${BOOT_CODE})
 	${Q}grep -v '^//' "$(subst .txt,.memdumptxt,$<)" | xxd -ps -c 2 -r > "$(subst .txt,.memdump,$<)"
 	${Q}rm "$(subst .txt,.memdumptxt,$<)"
 
-.PHONY: disas
+%.run: %.txt ${SYSTEM_VVP}
+	${QUIET_VVP}
+	${Q}vvp "${SYSTEM_VVP}" +BOOT_CODE="$<"
+
 %.disas: %.bin
 	objdump -D -b binary -m i8086 $^ | less
 
 # Tools
-.PHONY: %.wave
 %.wave : %.lx2
 	gtkwave "$<" "${GTKWSAVE}"

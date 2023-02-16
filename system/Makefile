@@ -26,7 +26,7 @@ include ../common.mk
 # COMPILING
 ${SYSTEM_VVP} : ${SOURCES} ${INCLUDES}
 	${QUIET_IVERILOG}
-	${Q}iverilog -g2012 ${SOURCES} -o $@
+	${Q}iverilog -g2012 -o "$@" ${SOURCES}
 
 
 .PHONY: clean

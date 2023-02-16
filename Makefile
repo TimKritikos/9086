@@ -24,12 +24,18 @@ GTKWSAVE=./gtkwave_savefile.gtkw
 include common.mk
 
 
-boot_code/%txt:
+.PHONY:${BOOT_CODE}
+${BOOT_CODE}:
 	${Q}make ${MAKEOPTS} -C boot_code $(subst boot_code/,,$@)
 
+boot_code/%.txt:
+	${Q}make ${MAKEOPTS} -C boot_code $(subst boot_code/,,$@)
+
+.PHONY:${SYSTEM_VVP}
 ${SYSTEM_VVP}:
 	${Q}make ${MAKEOPTS} -C system system.vvp
 
+.PHONY: clean
 clean:
 	${Q}make ${MAKEOPTS} -C system clean
 	${Q}make ${MAKEOPTS} -C boot_code clean
