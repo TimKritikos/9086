@@ -38,9 +38,17 @@ clock_gen #(.FREQ(1000)) u1(clk_enable, clock);
 assign romcs=0;
 integer cycles=0;
 
+string memdump_name;
 initial begin
-	$dumpfile("test.lx2");
+	string waveform_name;
+	if(!$value$plusargs("WAVEFORM=%s",waveform_name))begin
+		waveform_name="waveform.lx2";
+	end
+	$dumpfile(waveform_name);
 	$dumpvars(0,p,u1);
+	if(!$value$plusargs("MEMDUMP=%s",memdump_name))begin
+		memdump_name="memdump.txt";
+	end
 	reset = 0;
 	clk_enable <= 1;
 
@@ -51,7 +59,7 @@ end
 
 always @(posedge HALT) begin
 	$display("Processor halted.\nCycles run for: %d",cycles);
-	$writememh("memdump.txt", sysmem.memory);
+	$writememh(memdump_name, sysmem.memory);
 	#(`CPU_SPEED) //Just for the waveform
 	$finish;
 end
@@ -59,7 +67,7 @@ end
 always @(posedge ERROR) begin
 	clk_enable <= 0;
 	$display("PROCESSOR RUN INTO AN ERROR.\nCycles run for: %d",cycles);
-	$writememh("memdump.txt", sysmem.memory);
+	$writememh(memdump_name, sysmem.memory);
 	#(`CPU_SPEED) //Just for the waveform
 	$finish;
 end

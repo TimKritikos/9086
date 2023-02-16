@@ -12,8 +12,7 @@ A CPU that aims to be binary compatible with the 8086 and with as many optimisat
 * [ ] Is superscalar
 
 ### Building it
-To build it you need Icarus Verilog, bin86, GNU make, xxd and the posix coreutils.
-Go into the cpu directory and run `make`
+To build this project you need Icarus Verilog, bin86, GNU make, xxd and the posix coreutils and run `make` on the top level directory.
 
 At the time of development the versions used are :
 

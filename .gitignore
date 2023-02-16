@@ -3,9 +3,11 @@
 *.lx2
 *.o
 *.swp
-cpu/boot_code.bin
-cpu/boot_code.txt
-cpu/brainfuck.bin
-cpu/brainfuck.txt
-cpu/memdump.txt
-cpu/memdump.bin
+*.memdump
+*.lxt # Not sure when those crop up
+boot_code/brainfuck.bin
+boot_code/brainfuck.txt
+boot_code/brainfuck_mandelbrot.bin
+boot_code/brainfuck_mandelbrot.txt
+system/boot_code.bin
+system/boot_code.txt

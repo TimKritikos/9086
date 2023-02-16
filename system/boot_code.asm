@@ -16,6 +16,7 @@ inc [si]
 inc [si]
 inc [si]
 dec [si]
+dec cx
 cmp CX,#0x00
 jz start
 HLT
