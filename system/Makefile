@@ -15,7 +15,7 @@
 #   You should have received a copy of the GNU General Public License
 #   along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
-SOURCES=processor.v testbench.v memory.v registers.v alu.v
+SOURCES=processor.v testbench.v memory.v registers.v alu.v decoder.v
 INCLUDES=proc_state_def.v alu_header.v config.v
 SYSTEM_VVP=system.vvp
 BOOT_CODE=boot_code.txt

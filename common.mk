@@ -40,7 +40,7 @@ disas: $(subst .txt,.disas,${BOOT_CODE})
 
 %.run: %.txt ${SYSTEM_VVP}
 	${QUIET_VVP}
-	${Q}vvp "${SYSTEM_VVP}" +BOOT_CODE="$<"
+	${Q}vvp -i "${SYSTEM_VVP}" +BOOT_CODE="$<"
 
 %.disas: %.bin
 	objdump -D -b binary -m i8086 $^ | less

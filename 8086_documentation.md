@@ -23,6 +23,8 @@ On some instructions:
 * **V**-bit : V-bit decides the number of shifts for rotate and shift instructions. If V = 0, then count = 1; if V = 1, the count is in CL register. For example, if V = 1 and CL = 2 then shift or rotate instruction shifts or rotates 2-bits
 * **Z**-bit : Used as a compare bit with the zero flag in conditional repeat and loop instructions. ex branch if zero is set or clear.
 
+No instruction has parts of its opcode past the first 2 bytes I.e. all bytes after the first two are additional data bytes
+
 | Register ID / REG   | Register Name |
 |:-------------------:|:-------------:|
 |    0 0 0            |    AL AX      |
