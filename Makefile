@@ -19,6 +19,7 @@
 SYSTEM_VVP=system/system.vvp
 BOOT_CODE=boot_code/brainfuck.txt
 GTKWSAVE=./gtkwave_savefile.gtkw
+MICROCODE=system/ucode.hex
 
 
 include common.mk

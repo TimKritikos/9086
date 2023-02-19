@@ -34,13 +34,13 @@ disas: $(subst .txt,.disas,${BOOT_CODE})
 # Running simulation
 %.lx2 %.memdump: %.txt ${SYSTEM_VVP}
 	${QUIET_VVP}
-	${Q}vvp "${SYSTEM_VVP}" -lxt2 +BOOT_CODE="$<" +WAVEFORM="$(subst .txt,.lx2,$<)" +MEMDUMP="$(subst .txt,.memdumptxt,$<)"
+	${Q}vvp "${SYSTEM_VVP}" -lxt2 +BOOT_CODE="$<" +WAVEFORM="$(subst .txt,.lx2,$<)" +MEMDUMP="$(subst .txt,.memdumptxt,$<)" +MICROCODE="${MICROCODE}"
 	${Q}grep -v '^//' "$(subst .txt,.memdumptxt,$<)" | xxd -ps -c 2 -r > "$(subst .txt,.memdump,$<)"
 	${Q}rm "$(subst .txt,.memdumptxt,$<)"
 
 %.run: %.txt ${SYSTEM_VVP}
 	${QUIET_VVP}
-	${Q}vvp -i "${SYSTEM_VVP}" +BOOT_CODE="$<"
+	${Q}vvp -i "${SYSTEM_VVP}" +BOOT_CODE="$<" +MICROCODE="${MICROCODE}"
 
 %.disas: %.bin
 	objdump -D -b binary -m i8086 $^ | less

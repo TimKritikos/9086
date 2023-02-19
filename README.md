@@ -11,6 +11,7 @@ A CPU that aims to be binary compatible with the 8086 and with as many optimisat
 * [ ] Is pipelined
 * [ ] Is Out of Order
 * [ ] Is superscalar
+* [ ] Has been successfully synthesized
 
 ### Simulating it
 To simulate this project you need Icarus Verilog, bin86, GNU make, xxd and the posix coreutils.
