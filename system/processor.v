@@ -297,7 +297,7 @@ always @(posedge clock) begin
 			 * word of the instruction which contains no useful
 			 * data anymore but the ProgCount has the correct
 			 * address so update it now so that whatever the case
-			 * external_data_bus contains at leat some unkown data */
+			 * external_data_bus contains at least some unknown data */
 			one_byte_instruction=(!has_operands)&&(!opcode_size);
 			external_address_bus = ProgCount;
 			state=next_state;

@@ -45,7 +45,7 @@ Example instructions:
 |  Bytecode  |   AT&T Syntax   |                         meaning                            |
 | ---------- | --------------- | ---------------------------------------------------------- |
 |81 c0 aa 55 | add $0x55aa,%ax | add 0x55aa to register ax                                  |
-|03 06 aa 55 | add 0x55aa,%ax  | add the contents of memory locaton 0x55aa to register ax   |
+|03 06 aa 55 | add 0x55aa,%ax  | add the contents of memory location 0x55aa to register ax  |
 |fe c0       | inc %al         | increment register al                                      |
 |ff c0       | inc %ax         | increment register ax                                      |
 |40          | inc %ax         | increment register ax                                      |

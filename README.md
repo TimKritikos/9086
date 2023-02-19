@@ -1,6 +1,5 @@
-<img width="186" height="70" align="left" style="float: left; margin: 0 10px 0 0;" alt="9086 logo" src="readme_files/9086_design1.svg">
+<img width="186" height="70" style=" margin: 10px 0px 10px 10px;" alt="9086 logo" src="readme_files/9086_design1.svg">
 
-# 
 
 A CPU that aims to be binary compatible with the 8086 and with as many optimisations as possible
 
@@ -13,8 +12,9 @@ A CPU that aims to be binary compatible with the 8086 and with as many optimisat
 * [ ] Is Out of Order
 * [ ] Is superscalar
 
-### Building it
-To build this project you need Icarus Verilog, bin86, GNU make, xxd and the posix coreutils and run `make` on the top level directory.
+### Simulating it
+To simulate this project you need Icarus Verilog, bin86, GNU make, xxd and the posix coreutils.
+After that you can run `make` on the top level directory and it should build everything and start the simulation
 
 At the time of development the versions used are :
 

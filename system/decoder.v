@@ -381,7 +381,7 @@ always @( CIR ) begin
 					`invalid_instruction
 				end
 				2'b01: begin
-					/*     JMP - Uncoditional Jump direct within segment       */
+					/*     JMP - Unconditional Jump direct within segment      */
 					/* 1 1 1 0  1 0 0 1 |     IP-INC-LO    |     IP-INC-HI    |*/
 					`invalid_instruction
 				end
@@ -413,7 +413,7 @@ always @( CIR ) begin
 				end
 				2'b01:begin
 					if(CIR[7:0]==8'h21) begin
-						/*    INT - execut interrupt handler    */
+						/*    INT - execute interrupt handler   */
 						/* 1 1 0 0  1 1 0 1 |       DATA       |*/
 						has_operands=1;
 						opcode_size=0;

@@ -124,6 +124,6 @@ JMP INTERPRET
 PROG_END:
 hlt
 
-bootup_msg: .ASCII 'Brainfuck interpeter v0\n'
+bootup_msg: .ASCII 'Brainfuck interpreter v0\n'
 bracket: .BLKB 280
 data: .BLKB 560
