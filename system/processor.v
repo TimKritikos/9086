@@ -21,25 +21,14 @@
 `include "alu_header.v"
 `include "config.v"
 
-module mux4 (in1,in2,in3,in4, sel,out); 
-input [0:1] sel;
-parameter WIDTH=16;
-input [WIDTH-1:0] in1,in2,in3,in4;
-output [WIDTH-1:0] out;
-assign out = (sel == 'b00) ? in1 :
-	(sel == 'b01) ? in2 :
-	(sel == 'b10) ? in3 :
-	in4;
-endmodule
-
 module processor ( input clock, input reset, output reg [19:0] external_address_bus, inout [15:0] external_data_bus,output reg read, output reg write, output reg HALT,output reg ERROR);
 
 /*if we don't read, output the register to have the bus stable by the write falling edge*/
 reg [15:0] data_bus_output_register;
-assign external_data_bus=read?data_bus_output_register:'hz;
+assign external_data_bus=read?data_bus_output_register:16'hz;
 
 /*** Global Definitions ***/
-// State
+
 reg [`PROC_STATE_BITS-1:0] state;
 
 /* Decoder */
@@ -70,27 +59,7 @@ reg one_byte_instruction;
 reg unaligned_access;
 
 reg [15:0]FLAGS;
-/* . . . . O D I T S Z . A . P . C */
-// C - Carry flag : carry out or borrow into the high order bit (8bit/16bit)
-//
-// P - Parity flag : is set if result has even parity
-//
-// A - Auxiliary flag : carry out from the low nibble to the high nibble or
-// an equiv borrow. Used by decimal arithmetic instructions
-//
-// Z - Zero flag : Set when result of Operation is zero
-//
-// S - Sign flag : set if the high order bit of the result is 1. aka the sign
-// of the result
-//
-// T - Trap flag : Set the CPU into single step mode where it generates an
-// interrupt after each instruction
-//
-// I - Interrupt flag : 0: interrupts are masked
-//
-// D - Direction flag : 1: string instructions decrement 0: they increment
-//
-// O - Overflow flag : set on arithmetic overflow
+
 reg [15:0] BYTE_WRITE_TEMP_REG;//we read 16bits here if we want to change just 8 and leave the rest
 
 
@@ -103,7 +72,6 @@ always @(negedge reset) begin
 		HALT=0;
 		reg_write_we=1;
 		unaligned_access=0;
-		ALU_1OE=1;
 		@(posedge reset)
 		@(negedge clock);
 		state=`PROC_IF_STATE_ENTRY;
@@ -156,9 +124,8 @@ wire [15:0] ALU_1A;
 wire [15:0] ALU_1B;
 wire [15:0] ALU_1O;
 reg [`ALU_OP_BITS-1:0]ALU_1OP;
-reg ALU_1OE;
 wire [7:0] ALU_1FLAGS;
-ALU ALU1(ALU_1A,ALU_1B,ALU_1OE,ALU_1O,ALU_1OP,ALU_1FLAGS,Wbit);
+ALU ALU1(ALU_1A,ALU_1B,ALU_1O,ALU_1OP,ALU_1FLAGS,Wbit);
 
 /*** Processor stages ***/
 `define invalid_instruction state=`PROC_IF_STATE_ENTRY;ERROR=1;
@@ -183,7 +150,6 @@ always @(negedge clock) begin
 		`PROC_IF_STATE_EXTRA_FETCH:begin
 			CIR[7:0] <= external_data_bus[15:8];
 			state=`PROC_DE_STATE_ENTRY;
-			ALU_1OE=0;
 		end
 		`PROC_EX_STATE_EXIT:begin
 			unaligned_access=unaligning_instruction^unaligned_access;
@@ -234,7 +200,7 @@ always @(negedge clock) begin
 					state=`PROC_IF_STATE_ENTRY;
 				end
 				3'b101:begin
-					ProgCount=ALU_1O[15:1];
+					ProgCount={5'b00000,ALU_1O[15:1]};
 					unaligned_access=ALU_1O[0:0];
 					state=`PROC_IF_STATE_ENTRY;
 				end
@@ -251,7 +217,7 @@ always @(negedge clock) begin
 			state=`PROC_DE_LOAD_16_EXTRA_FETCH;
 		end
 		`PROC_MEMIO_READ_SETADDR:begin
-			external_address_bus = {1'b0,reg_read_port1_data[15:1]};
+			external_address_bus = {5'b00000,reg_read_port1_data[15:1]};
 			state=reg_read_port1_data[0:0]?`PROC_MEMIO_GET_UNALIGNED_DATA:`PROC_MEMIO_GET_ALIGNED_DATA;
 		end
 		`PROC_MEMIO_PUT_BYTE:begin
@@ -292,6 +258,8 @@ always @(negedge clock) begin
 				end
 				state=`PROC_EX_STATE_ENTRY;
 		end
+		default:begin
+		end
 	endcase
 end
 
@@ -309,21 +277,20 @@ always @(posedge clock) begin
 				if(ERROR!=1)
 					$display("Fetched instruction at %04x",{ProgCount[18:0],unaligned_access});
 			`endif
-			external_address_bus <= ProgCount;
-			read <= 0;
-			write <= 1;
+			external_address_bus = ProgCount;
+			read = 0;
+			write = 1;
 			reg_write_we=1;
-			ALU_1OE=1;
 			state=`PROC_IF_WRITE_CIR;
 			reg_write_in_sel=2'b00;
 		end
 		`PROC_IF_STATE_EXTRA_FETCH_SET:begin
 			ProgCount=ProgCount+1;
-			external_address_bus <= ProgCount;
+			external_address_bus = ProgCount;
 			state=`PROC_IF_STATE_EXTRA_FETCH;
 		end
 		`PROC_DE_STATE_ENTRY:begin
-			/* IF we are unaligned, the address bus contains the
+			/* If we are unaligned, the address bus contains the
 			 * ProgCount and points to the second word containing
 			 * the nest unread byte in extenral_data_bus[7:0]. If
 			 * we are aligned the address bus points to the first
@@ -332,7 +299,7 @@ always @(posedge clock) begin
 			 * address so update it now so that whatever the case
 			 * external_data_bus contains at leat some unkown data */
 			one_byte_instruction=(!has_operands)&&(!opcode_size);
-			external_address_bus <= ProgCount;
+			external_address_bus = ProgCount;
 			state=next_state;
 			PARAM1=DE_PARAM1;
 			PARAM2=DE_PARAM2;
@@ -441,7 +408,7 @@ always @(posedge clock) begin
 
 		end
 		`PROC_MEMIO_GET_ALIGNED_DATA:begin
-			PARAM1=(Wbit==1)? external_data_bus : {8'b00000000,external_data_bus[15:8]} ;
+			PARAM1=(Wbit==1)? {external_data_bus[7:0],external_data_bus[15:8]} : {8'b00000000,external_data_bus[15:8]} ;
 			state=`PROC_EX_STATE_ENTRY;
 		end
 		`PROC_MEMIO_GET_UNALIGNED_DATA:begin
@@ -461,7 +428,7 @@ always @(posedge clock) begin
 			`ifdef DEBUG_MEMORY_WRITES
 				$display("Writing at %04x , %04x",reg_read_port1_data,ALU_1O);
 			`endif
-			external_address_bus = {1'b0,reg_read_port1_data[15:1]};
+			external_address_bus = {5'b00000,reg_read_port1_data[15:1]};
 			state = (Wbit==0) ? `PROC_MEMIO_PUT_BYTE : (reg_read_port1_data[0:0]?`PROC_MEMIO_PUT_UNALIGNED_DATA:`PROC_MEMIO_PUT_ALIGNED_DATA) ;
 		end
 		`PROC_MEMIO_PUT_BYTE_STOP_READ:begin
@@ -491,6 +458,8 @@ always @(posedge clock) begin
 		`PROC_MEMIO_GET_SECOND_BYTE1:begin
 			PARAM1[15:8]=external_data_bus[15:8];
 			state=`PROC_EX_STATE_ENTRY;
+		end
+		default:begin
 		end
 	endcase
 end

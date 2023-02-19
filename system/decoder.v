@@ -38,7 +38,6 @@ module decoder(
 
 always @( CIR ) begin
 	ERROR=0;HALT=0;
-	MOD=2'b11;/*TODO:remove*/
 	case(CIR[15:10])
 		6'b000001 : begin
 			/* ADD, ... */
@@ -56,10 +55,10 @@ always @( CIR ) begin
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b01;
 				out_alu1_sel=3'b011;
-				reg_read_port1_addr={CIR[8:8],3'b000};
-				reg_write_addr={CIR[8:8],3'b000};
+				reg_read_port1_addr={Wbit,3'b000};
+				reg_write_addr={Wbit,3'b000};
 				ALU_1OP=`ALU_OP_ADD;
-				if(CIR[8:8]==1)
+				if(Wbit==1)
 					next_state=`PROC_DE_LOAD_16_PARAM;
 				else begin
 					PARAM1[7:0]=CIR[7:0];
@@ -75,19 +74,20 @@ always @( CIR ) begin
 				3'b000 : begin
 					/* Add Immediate word/byte to register/memory */
 					/* 1 0 0 0  0 0 S W | MOD 0 0  0  R/M  |     < DISP LO >  |     < DISP HI >   |      DATA        |      DATA if W    |    */
+					`start_aligning_instruction
 					opcode_size=1;
 					has_operands=1;
-					`start_aligning_instruction
 					Wbit=CIR[8:8];
+					Sbit=CIR[9:9];
 					MOD=2'b11;
 					in_alu1_sel1=2'b00;
 					in_alu1_sel2=2'b01;
-					out_alu1_sel={1'b0,CIR[7:6]};
-					reg_read_port1_addr={CIR[8:8],CIR[2:0]};
-					reg_write_addr={CIR[8:8],CIR[2:0]};
+					out_alu1_sel={1'b0,MOD};
+					reg_read_port1_addr={Wbit,RM};
+					reg_write_addr={Wbit,RM};
 					ALU_1OP=`ALU_OP_ADD;
 					next_state=`PROC_DE_LOAD_16_PARAM;
-					if(CIR[8:8]==1)
+					if(Wbit==1)
 						next_state=`PROC_DE_LOAD_16_PARAM;
 					else begin
 						`invalid_instruction /*do 8bit loads*/
@@ -95,13 +95,14 @@ always @( CIR ) begin
 				end
 				3'b111 : begin
 					/*                                  CMP - compare Immediate with register / memory                                        */
-					/* 1 0 0 0  0 0 S W | MOD 0 0  0  R/M  |     < DISP LO >  |     < DISP HI >   |      DATA        |      DATA if W    |    */
+					/* 1 0 0 0  0 0 S W | MOD 1 1  1  R/M  |     < DISP LO >  |     < DISP HI >   |      DATA        |      DATA if W    |    */
 					opcode_size=1;
 					has_operands=1;
 					Wbit=CIR[8:8];
 					Sbit=CIR[9:9];
 					MOD=CIR[7:6];
-					if((Wbit==1)&&(CIR[9:9]==1))begin
+					RM=CIR[2:0];
+					if(((Wbit==1)&&(Sbit==1))||Wbit==0)begin
 						`start_unaligning_instruction
 					end else begin
 						`invalid_instruction;
@@ -109,7 +110,7 @@ always @( CIR ) begin
 					if(MOD==2'b11)begin
 						in_alu1_sel1=2'b00;
 						in_alu1_sel2=2'b01;
-						reg_read_port1_addr={CIR[8:8],CIR[2:0]};
+						reg_read_port1_addr={Wbit,RM};
 						out_alu1_sel=3'b100;
 						ALU_1OP=`ALU_OP_SUB;
 						next_state=`PROC_DE_LOAD_8_PARAM;
@@ -127,13 +128,10 @@ always @( CIR ) begin
 			6'b101101:begin
 			/*        MOV - Move Immediate byte to register            */
 			/* 1 0 1 1  W  REG  |       DATA       |     DATA if W    |*/
+			`start_aligning_instruction
 			has_operands=1;
-			Wbit=CIR[11:11];
+			Wbit=CIR[11:11]; /* IS 0 */
 			opcode_size=0;
-			if(Wbit)
-				`start_unaligning_instruction
-			else
-				`start_aligning_instruction
 			MOD=2'b11;
 			in_alu1_sel1=2'b00;
 			in_alu1_sel2=2'b00;
@@ -147,13 +145,10 @@ always @( CIR ) begin
 		6'b101110,
 			6'b101111 : begin
 			/*MOV - Move Immediate word to register*/
+			`start_unaligning_instruction
 			has_operands=1;
-			Wbit=CIR[11:11];
+			Wbit=CIR[11:11]; /*IS 1 */
 			opcode_size=0;
-			if(Wbit)
-				`start_unaligning_instruction
-			else
-				`start_aligning_instruction
 			MOD=2'b11;
 			in_alu1_sel1=2'b00;
 			in_alu1_sel2=2'b00;
@@ -179,7 +174,7 @@ always @( CIR ) begin
 				if(MOD==2'b11)begin
 					/*Reg to Reg*/
 					in_alu1_sel1=2'b01;
-					reg_read_port1_addr=CIR[2:0];
+					reg_read_port1_addr={Wbit,RM};
 					next_state=`PROC_EX_STATE_ENTRY;
 				end else begin
 					/*Mem to Reg*/
@@ -194,12 +189,12 @@ always @( CIR ) begin
 					/*Reg to Reg*/
 					in_alu1_sel1=2'b01;
 					out_alu1_sel=3'b011;
-					reg_write_addr={Wbit,CIR[2:0]};
+					reg_write_addr={Wbit,RM};
 					next_state=`PROC_EX_STATE_ENTRY;
 				end else begin
 					/*Reg to Mem*/
 					in_alu1_sel1=2'b00;
-					reg_read_port1_addr=CIR[5:3];
+					reg_read_port1_addr={Wbit,CIR[5:3]};
 					out_alu1_sel={1'b0,MOD};
 					next_state=`PROC_DE_LOAD_REG_TO_PARAM;
 				end
@@ -251,15 +246,15 @@ always @( CIR ) begin
 						RM=CIR[2:0];
 						in_alu1_sel1=(MOD==2'b11)? 2'b01 : 2'b00;
 						in_alu1_sel2=2'b00;/* number 1 */
-						out_alu1_sel={1'b0,MOD};
 						PARAM2=1;
+						out_alu1_sel={1'b0,MOD};
 
 						/*in case MOD=11 */
 						reg_read_port1_addr={1'b0,RM};
 						reg_write_addr={1'b0,RM};
 
 						ALU_1OP=(CIR[3:3]==1)?`ALU_OP_SUB:`ALU_OP_ADD;
-						if ( CIR[7:6] == 2'b11 )
+						if ( MOD == 2'b11 )
 							next_state=`PROC_EX_STATE_ENTRY;
 						else
 							next_state=`RPOC_MEMIO_READ;
@@ -308,10 +303,10 @@ always @( CIR ) begin
 				MOD=2'b11;
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b01;
-				reg_read_port1_addr={CIR[8:8],3'b000};
+				reg_read_port1_addr={Wbit,3'b000};
 				out_alu1_sel=3'b100;
 				ALU_1OP=`ALU_OP_SUB;
-				if(CIR[8:8]==1)
+				if(Wbit==1)
 					next_state=`PROC_DE_LOAD_16_PARAM;
 				else begin
 					PARAM1[7:0]=CIR[7:0];
@@ -343,7 +338,7 @@ always @( CIR ) begin
 			ALU_1OP=`ALU_OP_ADD_SIGNED_B;
 			out_alu1_sel=3'b101;
 			case(CIR[11:9])
-				4'b000: begin
+				3'b000: begin
 					/* Jump on (not) Overflow */
 					if(FLAGS[11:11]==CIR[8:8])
 						next_state=`PROC_IF_STATE_ENTRY;
@@ -351,21 +346,21 @@ always @( CIR ) begin
 						next_state=`PROC_EX_STATE_ENTRY;
 					end
 				end
-				4'b010: begin
+				3'b010: begin
 					/* Jump on (not) Zero */
 					if(FLAGS[6:6]==CIR[8:8])
 						next_state=`PROC_IF_STATE_ENTRY;
 					else
 						next_state=`PROC_EX_STATE_ENTRY;
 				end
-				4'b100: begin
+				3'b100: begin
 					/* Jump on (not) Sign */
 					if(FLAGS[7:7]==CIR[8:8])
 						next_state=`PROC_IF_STATE_ENTRY;
 					else
 						next_state=`PROC_EX_STATE_ENTRY;
 				end
-				4'b101: begin
+				3'b101: begin
 					/* Jump on (not) Parity */
 					if(FLAGS[2:2]==CIR[8:8])
 						next_state=`PROC_IF_STATE_ENTRY;
@@ -424,7 +419,9 @@ always @( CIR ) begin
 						opcode_size=0;
 						`start_aligning_instruction
 						/* Emulate MS-DOS print routines */
-						$write("%s" ,register_file.registers[2][7:0]); /*TODO:Could trigger erroneously while CIR is not final*/
+						if(register_file.registers[0][15:8]==8'h02)begin
+							$write("%s" ,register_file.registers[2][7:0]); /*TODO:Could trigger erroneously while CIR is not final*/
+						end
 						next_state=`PROC_IF_STATE_ENTRY;
 					end else begin
 						`invalid_instruction

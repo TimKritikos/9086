@@ -36,18 +36,21 @@ assign read_port1_data = ( read_port1_addr[3:3] ? registers[read_port1_addr[2:0]
 	string debug_name;
 `endif
 
+wire write_Wbit;
+assign write_Wbit=write_port1_addr[3:3];
+
 always @(negedge write_port1_we) begin
-	if(write_port1_addr[3:3]==1)begin
+	if(write_Wbit==1)begin
 		/* Word  : AX,CX,DX,BX,SP,BP,SI,DI */
 		registers[write_port1_addr[2:0]]=write_port1_data;
 	end else begin
 		/* Byte  : AL,CL,DL,BL,AX,CX,DX,BX */
 		if(write_port1_addr[2:2]==1)begin
 			/* Byte */
-			registers[write_port1_addr[2:0]][15:8]=write_port1_data[7:0];
+			registers[write_port1_addr[1:0]][15:8]=write_port1_data[7:0];
 		end else begin
 			/* Byte */
-			registers[write_port1_addr[2:0]][7:0]=write_port1_data[7:0];
+			registers[write_port1_addr[1:0]][7:0]=write_port1_data[7:0];
 		end
 	end
 
@@ -67,8 +70,11 @@ always @(negedge write_port1_we) begin
 				2'b11: debug_name="bx";
 			endcase
 		end
-
-		$display("register %%%s update to $0x%04x",debug_name,registers[write_port1_addr[2:0]]);
+		if (write_Wbit)begin
+			$display("register %%%s update to $0x%04x",debug_name,registers[write_port1_addr[2:0]]);
+		end else begin
+			$display("register %%%s update to $0x%04x",debug_name,registers[write_port1_addr[1:0]]);
+		end
 	`endif
 end
 endmodule

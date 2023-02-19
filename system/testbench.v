@@ -46,7 +46,7 @@ initial begin
 		$dumpvars(0,p,u1);
 	end
 	reset = 0;
-	clk_enable <= 1;
+	clk_enable = 1;
 
 	#($random%500)
 	#(`CPU_SPEED) 
@@ -100,8 +100,8 @@ end
 
 // Initialise variables to zero
 initial begin
-	clk <= 0;
-	start_clk <= 0;
+	clk = 0;
+	start_clk = 0;
 end
 
 // When clock is enabled, delay driving the clock to one in order

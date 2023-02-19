@@ -1,4 +1,6 @@
-# 9086
+<img width="186" height="70" align="left" style="float: left; margin: 0 10px 0 0;" alt="9086 logo" src="readme_files/9086_design1.svg">
+
+# 
 
 A CPU that aims to be binary compatible with the 8086 and with as many optimisations as possible
 

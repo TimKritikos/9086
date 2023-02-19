@@ -28,10 +28,10 @@ initial begin
 	$readmemh(boot_code, memory);
 end
 
-assign data = !rd & !cs ? memory[address]: 'hz;
+assign data = !rd & !cs ? memory[address[12:0]]: 16'hz;
 
 always @(negedge wr) begin
-	memory[address]=data;
+	memory[address[12:0]]=data;
 end
 
 endmodule
