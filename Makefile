@@ -20,13 +20,15 @@ SYSTEM_VVP=system/system.vvp
 BOOT_CODE=boot_code/brainfuck.txt
 GTKWSAVE=./gtkwave_savefile.gtkw
 MICROCODE=system/ucode.txt
+BOOTABLES=boot_code/brainfuck_compiled.txt boot_code/brainfuck_mandelbrot.txt ${BOOT_CODE}
 
-
+NO_ASM=1
 include common.mk
 
+.PHONY: ${BOOTABLES}
+.PHONY: ${subst .txt,.bin,${BOOTABLES}}
 
-.PHONY:${BOOT_CODE}
-${BOOT_CODE}:
+${BOOTABLES} ${subst .txt,.bin,${BOOTABLES}} :
 	${Q}make ${MAKEOPTS} -C boot_code $(subst boot_code/,,$@)
 
 boot_code/%.txt:

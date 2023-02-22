@@ -27,9 +27,11 @@ disas: $(subst .txt,.disas,${BOOT_CODE})
 	${Q}xxd -ps -c 2 "$(subst .bin,.stage,$<)" > "$@"
 	${Q}rm "$(subst .bin,.stage,$<)"
 
+ifeq "${NO_ASM}" "0"
 %.bin:%.asm
 	${QUIET_AS}
 	${Q}as86 -0 "$<" -b "$@"
+endif
 
 # Running simulation
 %.lx2 %.memdump: %.txt ${SYSTEM_VVP}

@@ -22,6 +22,7 @@ BOOT_CODE=boot_code.txt
 GTKWSAVE=../gtkwave_savefile.gtkw
 MICROCODE=ucode.txt
 
+NO_ASM=0
 include ../common.mk
 
 # COMPILING
