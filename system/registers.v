@@ -21,16 +21,22 @@
 
 /* Register address format:
 * [W-bit] [ 3-bit address] */
-module register_file (write_port1_addr,write_port1_data,write_port1_we,read_port1_addr,read_port1_data);
-input [3:0] write_port1_addr,read_port1_addr;
+module register_file (write_port1_addr,write_port1_data,write_port1_we,read_port1_addr,read_port1_data,read_port2_addr,read_port2_data);
+input [3:0] write_port1_addr;
+input [3:0] read_port1_addr;
+input [3:0] read_port2_addr;
 input [15:0]  write_port1_data;
 output [15:0] read_port1_data;
+output [15:0] read_port2_data;
 input write_port1_we;
 
 reg [15:0] registers [7:0];
 
 assign read_port1_data = ( read_port1_addr[3:3] ? registers[read_port1_addr[2:0]] :
 	( read_port1_addr[2:2] ? {8'b0,registers[read_port1_addr[2:0]][15:8]} : {8'b0,registers[read_port1_addr[2:0]][7:0]} ) );
+
+assign read_port2_data = ( read_port2_addr[3:3] ? registers[read_port2_addr[2:0]] :
+	( read_port2_addr[2:2] ? {8'b0,registers[read_port2_addr[2:0]][15:8]} : {8'b0,registers[read_port2_addr[2:0]][7:0]} ) );
 
 `ifdef DEBUG_REG_WRITES
 	string debug_name;

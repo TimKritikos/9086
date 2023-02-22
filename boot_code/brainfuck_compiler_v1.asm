@@ -17,6 +17,7 @@
 ;   You should have received a copy of the GNU General Public License
 ;   along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+mov sp,#STACK
 mov bx,#bootup_msg
 mov ah,#0x02
 bootup_print:
@@ -239,4 +240,6 @@ RET
 
 bootup_msg: .ASCII 'Native brainfuck compiler v1\n'
 DATA: .BLKB 560
+ .BLKB 200
+STACK:
 output_program: .BLKB 600

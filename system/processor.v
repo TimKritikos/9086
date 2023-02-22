@@ -20,6 +20,7 @@
 `include "proc_state_def.v"
 `include "alu_header.v"
 `include "config.v"
+`include "ucode_header.v"
 
 module processor ( input clock, input reset, output reg [19:0] external_address_bus, inout [15:0] external_data_bus,output reg read, output reg write, output reg HALT,output reg ERROR);
 
@@ -31,56 +32,59 @@ assign external_data_bus=read?data_bus_output_register:16'hz;
 
 reg [`PROC_STATE_BITS-1:0] state;
 
-/* Decoder */
-wire Wbit, Sbit, unaligning_instruction;
+/*############ Decoder ########################################################## */
+wire Wbit, Sbit, unaligning_instruction,opcode_size, has_operands;
 wire [`PROC_STATE_BITS-1:0] next_state;
 wire [1:0]MOD;
 wire [2:0]RM;
-wire [15:0]DE_PARAM1;
+wire [15:0]DE_PARAM1;// Input param1 form decoder to alu
 wire [15:0]DE_PARAM2;
 wire DE_ERROR,DE_HALT;
-wire [3:0]DE_reg_read_port1_addr,DE_reg_write_addr;
-wire opcode_size;
-wire has_operands;
+wire [3:0]DE_reg_read_port1_addr,DE_reg_write_addr,DE_reg_read_port2_addr;
+wire [11:0]DE_REGISTER_CONTROL;
+wire [4:0]INSTRUCTION_INFO;
+wire [1:0]DECODER_SIGNALS;
+wire [`UCODE_ADDR_BITS-1:0] ucode_seq_addr_entry;
+
+reg SIMPLE_MICRO; /* otuput simple decodings (=0) or microcode data (=1) */
+
 decoder decoder(
-	CIR,FLAGS,Wbit,Sbit,unaligning_instruction,opcode_size,DE_ERROR,next_state
-	,MOD,RM,DE_PARAM1,DE_PARAM2,DE_HALT,has_operands
+	CIR,FLAGS,INSTRUCTION_INFO,DECODER_SIGNALS,next_state
+	,MOD,RM,DE_PARAM1,DE_PARAM2
 	,in_alu1_sel1,in_alu1_sel2,out_alu1_sel
-	,DE_reg_read_port1_addr,DE_reg_write_addr
+	,DE_REGISTER_CONTROL
 	,ALU_1OP
+	,ucode_seq_addr_entry,SIMPLE_MICRO,ucode_seq_addr
 );
 
-// Registers
-reg [19:0] ProgCount; /*TODO consider having single circuit to increment PC instead of having possible lots of adders all over the code*/
+assign Wbit=INSTRUCTION_INFO[4:4];
+assign Sbit=INSTRUCTION_INFO[3:3];
+assign unaligning_instruction=INSTRUCTION_INFO[2:2];
+assign opcode_size=INSTRUCTION_INFO[1:1];
+assign has_operands=INSTRUCTION_INFO[0:0];
+
+assign DE_reg_write_addr=DE_REGISTER_CONTROL[11:8];
+assign DE_reg_read_port1_addr=DE_REGISTER_CONTROL[7:4];
+assign DE_reg_read_port2_addr=DE_REGISTER_CONTROL[3:0];
+
+assign DE_HALT=DECODER_SIGNALS[0:0];
+assign DE_ERROR=DECODER_SIGNALS[1:1];
+
+reg [`UCODE_ADDR_BITS-1:0] ucode_seq_addr;
+
+/*############ REGISTERS ########################################################## */
+
+reg [19:0] ProgCount; //TODO: do i create a lot of adders each place i increment it?
 reg [15:0] CIR;
 reg [15:0] PARAM1;
 reg [15:0] PARAM2;
 reg one_byte_instruction;
 reg unaligned_access;
+reg we_jumped; /*Only used to signify that a microcoded instruction jumped and we should not update the unaligned_access bit after the end of the instruction*/
 
 reg [15:0]FLAGS;
 
 reg [15:0] BYTE_WRITE_TEMP_REG;//we read 16bits here if we want to change just 8 and leave the rest
-
-
-/*** RESET LOGIC ***/
-always @(negedge reset) begin
-	if (reset==0) begin
-		@(posedge clock);
-		state=`PROC_HALT_STATE;
-		ProgCount=0;//TODO: Reset Vector
-		HALT=0;
-		reg_write_we=1;
-		unaligned_access=0;
-		@(posedge reset)
-		@(negedge clock);
-		state=`PROC_IF_STATE_ENTRY;
-		one_byte_instruction=0;
-		ERROR=0;
-	end
-end
-
-/*** ALU and EXEC stage logic ***/
 
 //Architectural Register file
 reg [3:0] reg_write_addr;
@@ -88,6 +92,8 @@ wire [15:0] reg_write_data;
 reg reg_write_we;
 reg [3:0] reg_read_port1_addr;
 reg [15:0] reg_read_port1_data;
+reg [3:0] reg_read_port2_addr;
+reg [15:0] reg_read_port2_data;
 reg [1:0] reg_write_in_sel;
 mux4 #(.WIDTH(16)) REG_FILE_WRITE_IN_MUX(
 	ALU_1O,
@@ -96,9 +102,10 @@ mux4 #(.WIDTH(16)) REG_FILE_WRITE_IN_MUX(
 	16'hz,
 	reg_write_in_sel,
 	reg_write_data);
-register_file register_file(reg_write_addr,reg_write_data,reg_write_we,reg_read_port1_addr,reg_read_port1_data);
+register_file register_file(reg_write_addr,reg_write_data,reg_write_we,reg_read_port1_addr,reg_read_port1_data,reg_read_port2_addr,reg_read_port2_data);
 
-/****   ALU 1  ******/
+/*############ ALU / Execution units ########################################################## */
+//  ALU 1
 reg [1:0] in_alu1_sel1;
 reg [1:0] in_alu1_sel2;
 /* out_alu1_sel : { EXTRA_FUNCTIONS_BIT[0:0], MOD_OR_EXTRA_FUNCTION[1:0] } */
@@ -107,16 +114,16 @@ reg [2:0] out_alu1_sel;
 mux4 #(.WIDTH(16)) MUX16_1A(
 	PARAM1,
 	reg_read_port1_data,
-	{ProgCount[14:0],unaligned_access},
-	16'b0,
+	{ProgCount[14:0],unaligned_access^unaligning_instruction},
+	16'b0000000000000000, /*0 Constant*/
 	in_alu1_sel1,
 	ALU_1A);
 
 mux4 #(.WIDTH(16)) MUX16_1B(
 	PARAM2,
-	reg_read_port1_data,
-	{ProgCount[14:0],unaligned_access},
-	16'b0,
+	reg_read_port2_data,
+	{ProgCount[14:0],unaligned_access^unaligning_instruction},
+	16'b0000000000000001, /*1 Constant*/
 	in_alu1_sel2,
 	ALU_1B);
 
@@ -126,6 +133,27 @@ wire [15:0] ALU_1O;
 reg [`ALU_OP_BITS-1:0]ALU_1OP;
 wire [7:0] ALU_1FLAGS;
 ALU ALU1(ALU_1A,ALU_1B,ALU_1O,ALU_1OP,ALU_1FLAGS,Wbit);
+
+/*############ Processor state machine ########################################################## */
+
+/*** RESET LOGIC ***/
+always @(negedge reset) begin
+	if (reset==0) begin
+		@(posedge clock);
+		state=`PROC_HALT_STATE;
+		ucode_seq_addr=`UCODE_NO_INSTRUCTION;
+		ProgCount=0;//TODO: Reset Vector
+		HALT=0;
+		reg_write_we=1;
+		unaligned_access=0;
+		@(posedge reset)
+		@(negedge clock);
+		state=`PROC_IF_STATE_ENTRY;
+		one_byte_instruction=0;
+		ERROR=0;
+		SIMPLE_MICRO=0;
+	end
+end
 
 /*** Processor stages ***/
 `define invalid_instruction state=`PROC_IF_STATE_ENTRY;ERROR=1;
@@ -152,7 +180,11 @@ always @(negedge clock) begin
 			state=`PROC_DE_STATE_ENTRY;
 		end
 		`PROC_EX_STATE_EXIT:begin
-			unaligned_access=unaligning_instruction^unaligned_access;
+			/*Don't update the unaligned_access for Instruction
+			* Fetch if we are doing microcode execution, it will
+			* be done by decode at the end*/
+			if (ucode_seq_addr==`UCODE_NO_INSTRUCTION)
+				unaligned_access=unaligning_instruction^unaligned_access;
 			case(out_alu1_sel) /*TODO: use RM*/
 				3'b000,
 					3'b001,
@@ -197,15 +229,31 @@ always @(negedge clock) begin
 				end
 				3'b011:begin
 					reg_write_we=0;
-					state=`PROC_IF_STATE_ENTRY;
+					if (ucode_seq_addr==`UCODE_NO_INSTRUCTION)
+						state=`PROC_IF_STATE_ENTRY;
+					else
+						state=`PROC_NEXT_MICROCODE;
 				end
-				3'b101:begin
+				3'b100:begin /*No output*/
+					if (ucode_seq_addr==`UCODE_NO_INSTRUCTION)
+						state=`PROC_IF_STATE_ENTRY;
+					else
+						state=`PROC_NEXT_MICROCODE;
+				end
+				3'b101:begin /* Program Counter*/
+					//if(SIMPLE_MICRO==1)
+					//	ERROR=1;
 					ProgCount={5'b00000,ALU_1O[15:1]};
 					unaligned_access=ALU_1O[0:0];
-					state=`PROC_IF_STATE_ENTRY;
+					we_jumped=1;
+					if (ucode_seq_addr==`UCODE_NO_INSTRUCTION)
+						state=`PROC_IF_STATE_ENTRY;
+					else
+						state=`PROC_NEXT_MICROCODE;
 				end
-				3'b100:begin
-					state=`PROC_IF_STATE_ENTRY;
+				3'b110:begin /* Indirect write on SP */
+					reg_read_port1_addr=4'b1100;
+					state=`PROC_MEMIO_WRITE;
 				end
 				default:begin
 					`invalid_instruction
@@ -226,7 +274,10 @@ always @(negedge clock) begin
 		end
 		`PROC_MEMIO_WRITE_EXIT:begin
 			write=0;
-			state=`PROC_IF_STATE_ENTRY;
+			if (ucode_seq_addr==`UCODE_NO_INSTRUCTION)
+				state=`PROC_IF_STATE_ENTRY;
+			else
+				state=`PROC_NEXT_MICROCODE;
 		end
 		`PROC_MEMIO_PUT_ALIGNED_DATA:begin
 			read=1;
@@ -283,6 +334,7 @@ always @(posedge clock) begin
 			reg_write_we=1;
 			state=`PROC_IF_WRITE_CIR;
 			reg_write_in_sel=2'b00;
+			we_jumped=0;
 		end
 		`PROC_IF_STATE_EXTRA_FETCH_SET:begin
 			ProgCount=ProgCount+1;
@@ -300,13 +352,28 @@ always @(posedge clock) begin
 			 * external_data_bus contains at least some unknown data */
 			one_byte_instruction=(!has_operands)&&(!opcode_size);
 			external_address_bus = ProgCount;
-			state=next_state;
-			PARAM1=DE_PARAM1;
-			PARAM2=DE_PARAM2;
+			if(SIMPLE_MICRO==0)begin
+				/* We cannot set these directly within
+				* microcode so don't overwirte useful values
+				* each time the next microcode is executed.
+				* Note this still allows to set initial values
+				* at the start of the microcode */
+				PARAM1=DE_PARAM1;
+				PARAM2=DE_PARAM2;
+			end
 			ERROR=DE_ERROR;
 			HALT=DE_HALT;
 			reg_read_port1_addr=DE_reg_read_port1_addr;
+			reg_read_port2_addr=DE_reg_read_port2_addr;
 			reg_write_addr=DE_reg_write_addr;
+			if ( (ucode_seq_addr==`UCODE_NO_INSTRUCTION) && (ucode_seq_addr_entry!=`UCODE_NO_INSTRUCTION) )begin
+				/*switch to microcode decoding*/
+				ucode_seq_addr=ucode_seq_addr_entry;
+				SIMPLE_MICRO=1;
+				/*keep state the same and rerun decode this time with all the data from the microcode rom*/
+			end else begin
+				state=next_state;
+			end
 		end
 		`PROC_DE_LOAD_REG_TO_PARAM:begin
 			PARAM1=reg_read_port1_data;
@@ -458,6 +525,21 @@ always @(posedge clock) begin
 		`PROC_MEMIO_GET_SECOND_BYTE1:begin
 			PARAM1[15:8]=external_data_bus[15:8];
 			state=`PROC_EX_STATE_ENTRY;
+		end
+		`PROC_NEXT_MICROCODE:begin
+			read=0;
+			write=1; // maybe we are coming from MEMIO_WRITE
+			ucode_seq_addr=ucode_seq_addr_entry; /*Reused for next address*/
+			if( ucode_seq_addr == `UCODE_NO_INSTRUCTION )begin
+				/*Finished microcode*/
+				if(we_jumped==0)
+					unaligned_access=unaligning_instruction^unaligned_access;
+				SIMPLE_MICRO=0;
+				state=`PROC_IF_STATE_ENTRY;
+			end else begin
+				state=`PROC_DE_STATE_ENTRY;
+			end
+
 		end
 		default:begin
 		end

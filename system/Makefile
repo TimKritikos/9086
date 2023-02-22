@@ -16,11 +16,11 @@
 #   along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 SOURCES=processor.v testbench.v memory.v registers.v alu.v decoder.v general.v
-INCLUDES=proc_state_def.v alu_header.v config.v ucode_header.v ucode.hex
+INCLUDES=proc_state_def.v alu_header.v config.v ucode_header.v ${MICROCODE}
 SYSTEM_VVP=system.vvp
 BOOT_CODE=boot_code.txt
 GTKWSAVE=../gtkwave_savefile.gtkw
-MICROCODE=ucode.hex
+MICROCODE=ucode.txt
 
 include ../common.mk
 
