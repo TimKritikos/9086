@@ -35,7 +35,6 @@ reg [`PROC_STATE_BITS-1:0] state;
 /*############ Decoder ########################################################## */
 wire Wbit, Sbit, unaligning_instruction,opcode_size, has_operands;
 wire [`PROC_STATE_BITS-1:0] next_state;
-wire [1:0]MOD;
 wire [2:0]RM;
 wire [15:0]DE_PARAM1;// Input param1 form decoder to alu
 wire [15:0]DE_PARAM2;
@@ -50,8 +49,8 @@ reg SIMPLE_MICRO; /* otuput simple decodings (=0) or microcode data (=1) */
 
 decoder decoder(
 	CIR,FLAGS,INSTRUCTION_INFO,DECODER_SIGNALS,next_state
-	,MOD,RM,DE_PARAM1,DE_PARAM2
-	,in_alu1_sel1,in_alu1_sel2,out_alu1_sel
+	,IN_MOD,RM,DE_PARAM1,DE_PARAM2
+	,in_alu1_sel1,in_alu1_sel2,OUT_MOD
 	,DE_REGISTER_CONTROL
 	,ALU_1OP
 	,ucode_seq_addr_entry,SIMPLE_MICRO,ucode_seq_addr
@@ -108,8 +107,9 @@ register_file register_file(reg_write_addr,reg_write_data,reg_write_we,reg_read_
 //  ALU 1
 reg [1:0] in_alu1_sel1;
 reg [1:0] in_alu1_sel2;
-/* out_alu1_sel : { EXTRA_FUNCTIONS_BIT[0:0], MOD_OR_EXTRA_FUNCTION[1:0] } */
-reg [2:0] out_alu1_sel;
+/* OUT_MOD : { EXTRA_FUNCTIONS_BIT[0:0], MOD_OR_EXTRA_FUNCTION[1:0] } */
+reg [2:0] IN_MOD;
+reg [2:0] OUT_MOD;
 
 mux4 #(.WIDTH(16)) MUX16_1A(
 	PARAM1,
@@ -123,7 +123,7 @@ mux4 #(.WIDTH(16)) MUX16_1B(
 	PARAM2,
 	reg_read_port2_data,
 	{ProgCount[14:0],unaligned_access^unaligning_instruction},
-	16'b0000000000000001, /*1 Constant*/
+	16'b0000000000000000, /*0 Constant*/
 	in_alu1_sel2,
 	ALU_1B);
 
@@ -185,7 +185,7 @@ always @(negedge clock) begin
 			* be done by decode at the end*/
 			if (ucode_seq_addr==`UCODE_NO_INSTRUCTION)
 				unaligned_access=unaligning_instruction^unaligned_access;
-			case(out_alu1_sel) /*TODO: use RM*/
+			case(OUT_MOD) /*TODO: use RM*/
 				3'b000,
 					3'b001,
 					3'b010 : begin
@@ -241,8 +241,6 @@ always @(negedge clock) begin
 						state=`PROC_NEXT_MICROCODE;
 				end
 				3'b101:begin /* Program Counter*/
-					//if(SIMPLE_MICRO==1)
-					//	ERROR=1;
 					ProgCount={5'b00000,ALU_1O[15:1]};
 					unaligned_access=ALU_1O[0:0];
 					we_jumped=1;
@@ -431,47 +429,60 @@ always @(posedge clock) begin
 		end
 		`RPOC_MEMIO_READ:begin
 			/*Decode MOD R/M, read the data and place it to PARAM1*/
-			case (RM)
-				3'b000:begin
-					/*[BX]+[SI]*/
-					`invalid_instruction
+			case (IN_MOD)
+				3'b000,
+					3'b001,
+					3'b010:begin
+					case (RM)
+						3'b000:begin
+							/*[BX]+[SI]*/
+							`invalid_instruction
+						end
+						3'b001:begin
+							/*[BX]+[SI]*/
+							`invalid_instruction
+						end
+						3'b010:begin
+							/*[BP]+[SI]*/
+							`invalid_instruction
+						end
+						3'b011:begin
+							/*[BP]+[DI]*/
+							`invalid_instruction
+						end
+						3'b100:begin
+							/*[SI]*/
+							reg_read_port1_addr=4'b1110;
+							state=`PROC_MEMIO_READ_SETADDR;
+						end
+						3'b101:begin
+							/*[DI]*/
+							reg_read_port1_addr=4'b1111;
+							state=`PROC_MEMIO_READ_SETADDR;
+						end
+						3'b110:begin
+							/*d16 */
+							`invalid_instruction
+						end
+						3'b111:begin
+							/*[BX]*/
+							reg_read_port1_addr=4'b1011;
+							state=`PROC_MEMIO_READ_SETADDR;
+						end
+					endcase
+					if(IN_MOD!=3'b000)begin
+						/*Actually check if 01 and add the 8bits or if 10 add the 16bits ....*/
+						`invalid_instruction;
+					end
 				end
-				3'b001:begin
-					/*[BX]+[SI]*/
-					`invalid_instruction
-				end
-				3'b010:begin
-					/*[BP]+[SI]*/
-					`invalid_instruction
-				end
-				3'b011:begin
-					/*[BP]+[DI]*/
-					`invalid_instruction
-				end
-				3'b100:begin
-					/*[SI]*/
-					reg_read_port1_addr=4'b1110;
+				3'b110:begin /* Indirect write on SP */
+					reg_read_port1_addr=4'b1100;
 					state=`PROC_MEMIO_READ_SETADDR;
 				end
-				3'b101:begin
-					/*[DI]*/
-					reg_read_port1_addr=4'b1111;
-					state=`PROC_MEMIO_READ_SETADDR;
-				end
-				3'b110:begin
-					/*d16 */
+				default:begin
 					`invalid_instruction
-				end
-				3'b111:begin
-					/*[BX]*/
-					reg_read_port1_addr=4'b1011;
-					state=`PROC_MEMIO_READ_SETADDR;
 				end
 			endcase
-			if(MOD!=2'b00)begin
-				/*Actually check if 01 and add the 8bits or if 10 add the 16bits ....*/
-				`invalid_instruction;
-			end
 
 		end
 		`PROC_MEMIO_GET_ALIGNED_DATA:begin

@@ -44,8 +44,8 @@ endmodule
 
 module decoder(
 	input wire [15:0] CIR,input wire [15:0] FLAGS, output wire [4:0] INSTRUCTION_INFO, output wire [1:0]DECODER_SIGNALS,output reg [`PROC_STATE_BITS-1:0]next_state
-	,output reg [1:0]MOD, output reg [2:0]RM, output reg [15:0] PARAM1,output reg [15:0] PARAM2
-	,output reg [1:0]in_alu1_sel1,output reg [1:0]in_alu1_sel2,output reg [2:0]out_alu1_sel
+	,output reg [2:0]IN_MOD, output reg [2:0]RM, output reg [15:0] PARAM1,output reg [15:0] PARAM2
+	,output reg [1:0]in_alu1_sel1,output reg [1:0]in_alu1_sel2,output reg [2:0]OUT_MOD
 	,output wire [11:0]REGISTER_FILE_CONTROL
 	,output reg [2:0]ALU_1OP
 	,output reg [`UCODE_ADDR_BITS-1:0] seq_addr_entry, input wire SIMPLE_MICRO, input wire [`UCODE_ADDR_BITS-1:0] seq_addr_input
@@ -71,7 +71,7 @@ microcode ucode(seq_addr_input,ucode_data);
 
 /* 0 0 0 0  0 0 0 0 | 0 0 0 0  0 0 0 0 | 0 0 0 0  0 0 0 0 | 0 0 0 0  0 0 0 0 */
 
-`define invalid_instruction next_state=`PROC_IF_STATE_ENTRY;ERROR=1;MOD=2'b11;
+`define invalid_instruction next_state=`PROC_IF_STATE_ENTRY;ERROR=1;IN_MOD=2'b11;
 `define start_aligning_instruction unaligning=0;
 `define start_unaligning_instruction unaligning=1;
 
@@ -91,10 +91,10 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					`start_unaligning_instruction
 				else
 					`start_aligning_instruction
-				MOD=2'b11;
+				IN_MOD=2'b11;
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b01;
-				out_alu1_sel=3'b011;
+				OUT_MOD=3'b011;
 				reg_read_port2_addr={Wbit,3'b000};
 				reg_write_addr={Wbit,3'b000};
 				ALU_1OP=`ALU_OP_ADD;
@@ -114,10 +114,10 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				has_operands=1;
 				Wbit=CIR[8:8];
 				Sbit=CIR[9:9];
-				MOD=2'b11;
+				IN_MOD=2'b11;
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b01;
-				out_alu1_sel={1'b0,MOD};
+				OUT_MOD={1'b0,IN_MOD};
 				reg_read_port2_addr={Wbit,RM};
 				reg_write_addr={Wbit,RM};
 				ALU_1OP=`ALU_OP_ADD;
@@ -136,18 +136,18 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				has_operands=1;
 				Wbit=CIR[8:8];
 				Sbit=CIR[9:9];
-				MOD=CIR[7:6];
+				IN_MOD=CIR[7:6];
 				RM=CIR[2:0];
 				if(((Wbit==1)&&(Sbit==1))||Wbit==0)begin
 					`start_unaligning_instruction
 				end else begin
 					`invalid_instruction;
 				end
-				if(MOD==2'b11)begin
+				if(IN_MOD==2'b11)begin
 					in_alu1_sel1=2'b00;
 					in_alu1_sel2=2'b01;
 					reg_read_port2_addr={Wbit,RM};
-					out_alu1_sel=3'b100;
+					OUT_MOD=3'b100;
 					ALU_1OP=`ALU_OP_SUB;
 					next_state=`PROC_DE_LOAD_8_PARAM;
 				end else begin
@@ -162,10 +162,10 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				has_operands=1;
 				Wbit=CIR[11:11]; /* IS 0 */
 				opcode_size=0;
-				MOD=2'b11;
+				IN_MOD=2'b11;
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b00;
-				out_alu1_sel=3'b011;
+				OUT_MOD=3'b011;
 				reg_write_addr={1'b0,CIR[10:8]};
 				PARAM1[7:0]=CIR[7:0];
 				PARAM2=0;
@@ -179,10 +179,10 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				has_operands=1;
 				Wbit=CIR[11:11]; /*IS 1 */
 				opcode_size=0;
-				MOD=2'b11;
+				IN_MOD=2'b11;
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b00;
-				out_alu1_sel=3'b011;
+				OUT_MOD=3'b011;
 				reg_write_addr={1'b1,CIR[10:8]};
 				ALU_1OP=`ALU_OP_ADD;
 				PARAM2=0;
@@ -196,13 +196,13 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				has_operands=0;
 				`start_aligning_instruction
 				opcode_size=1;
-				MOD=CIR[7:6];
+				IN_MOD=CIR[7:6];
 				RM=CIR[2:0];
 				Wbit=CIR[8:8];
 				in_alu1_sel2=2'b00;
 				if(CIR[9:9] == 1)begin
 					/* Mem/Reg to reg */
-					if(MOD==2'b11)begin
+					if(IN_MOD==2'b11)begin
 						/*Reg to Reg*/
 						in_alu1_sel1=2'b01;
 						reg_read_port1_addr={Wbit,RM};
@@ -212,21 +212,21 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 						in_alu1_sel1=2'b00;
 						next_state=`RPOC_MEMIO_READ;
 					end
-					out_alu1_sel=3'b011;
+					OUT_MOD=3'b011;
 					reg_write_addr={Wbit,CIR[5:3]};
 				end else begin
 					/* Reg to Mem/Reg */
-					if(MOD==2'b11)begin
+					if(IN_MOD==2'b11)begin
 						/*Reg to Reg*/
 						in_alu1_sel1=2'b01;
-						out_alu1_sel=3'b011;
+						OUT_MOD=3'b011;
 						reg_write_addr={Wbit,RM};
 						next_state=`PROC_EX_STATE_ENTRY;
 					end else begin
 						/*Reg to Mem*/
 						in_alu1_sel1=2'b00;
 						reg_read_port1_addr={Wbit,CIR[5:3]};
-						out_alu1_sel={1'b0,MOD};
+						OUT_MOD={1'b0,IN_MOD};
 						next_state=`PROC_DE_LOAD_REG_TO_PARAM;
 					end
 					reg_read_port1_addr={Wbit,CIR[5:3]};
@@ -247,8 +247,8 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				Wbit=1;
 				in_alu1_sel1=2'b01;
 				in_alu1_sel2=2'b00;
-				out_alu1_sel=3'b011;
-				MOD=2'b11;
+				OUT_MOD=3'b011;
+				IN_MOD=2'b11;
 				PARAM2=1;
 				reg_read_port1_addr={1'b1,CIR[10:8]};
 				reg_write_addr={1'b1,CIR[10:8]};
@@ -268,19 +268,19 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				opcode_size=1;
 				`start_aligning_instruction
 				Wbit=CIR[8:8];
-				MOD=CIR[7:6];
+				IN_MOD=CIR[7:6];
 				RM=CIR[2:0];
-				in_alu1_sel1=(MOD==2'b11)? 2'b01 : 2'b00;
+				in_alu1_sel1=(IN_MOD==2'b11)? 2'b01 : 2'b00;
 				in_alu1_sel2=2'b00;/* number 1 */
 				PARAM2=1;
-				out_alu1_sel={1'b0,MOD};
+				OUT_MOD={1'b0,IN_MOD};
 
-				/*in case MOD=11 */
+				/*in case IN_MOD=11 */
 				reg_read_port1_addr={1'b0,RM};
 				reg_write_addr={1'b0,RM};
 
 				ALU_1OP=(CIR[3:3]==1)?`ALU_OP_SUB:`ALU_OP_ADD;
-				if ( MOD == 2'b11 )
+				if ( IN_MOD == 2'b11 )
 					next_state=`PROC_EX_STATE_ENTRY;
 				else
 					next_state=`RPOC_MEMIO_READ;
@@ -292,7 +292,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				has_operands=0;
 				opcode_size=0;
 				`start_unaligning_instruction
-				MOD=2'b11;
+				IN_MOD=2'b11;
 				HALT=1;
 				next_state=`PROC_HALT_STATE;
 			end
@@ -310,11 +310,11 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					`start_unaligning_instruction
 				else
 					`start_aligning_instruction
-				MOD=2'b11;
+				IN_MOD=2'b11;
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b01;
 				reg_read_port2_addr={Wbit,3'b000};
-				out_alu1_sel=3'b100;
+				OUT_MOD=3'b100;
 				ALU_1OP=`ALU_OP_SUB;
 				if(Wbit==1)
 					next_state=`PROC_DE_LOAD_16_PARAM;
@@ -341,7 +341,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu1_sel2=2'b00;
 				PARAM2={{8{CIR[7:7]}},CIR[7:0]};
 				ALU_1OP=`ALU_OP_ADD_SIGNED_B;
-				out_alu1_sel=3'b101;
+				OUT_MOD=3'b101;
 				case(CIR[11:9])
 					3'b000: begin
 						/* Jump on (not) Overflow */
@@ -389,7 +389,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu1_sel2=2'b00;
 				PARAM2={{8{CIR[7:7]}},CIR[7:0]};
 				ALU_1OP=`ALU_OP_ADD_SIGNED_B;
-				out_alu1_sel=3'b101;
+				OUT_MOD=3'b101;
 				next_state=`PROC_EX_STATE_ENTRY;
 			end
 			11'b1100_1101_xxx:begin
@@ -418,6 +418,24 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				PARAM2=2; //substract from sp
 				seq_addr_entry=`UCODE_CALL_ENTRY;
 			end
+			11'b11000011_xxx:begin
+				/*  RET - Return from call within segment */
+				/*           | 1 1 0 0  0 0 1 1 |         */
+
+				// Microcode instruction
+				`start_unaligning_instruction
+				opcode_size=0;
+				/* TODO: This is a hack to prevent IF from
+				* thinking it can retrieve half of the opcode
+				* from CIR and the previous byte on the data
+				* bus. We are jumping so all that data has to
+				* be thrown away */
+				has_operands=1;
+				Wbit=1;
+				Sbit=0;
+				PARAM2=2;
+				seq_addr_entry=`UCODE_RET_ENTRY;
+			end
 			default:begin
 				`invalid_instruction
 			end
@@ -431,12 +449,12 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			2'b00: next_state=`PROC_EX_STATE_ENTRY;
 			2'b01: next_state=`PROC_DE_LOAD_16_PARAM;
 			2'b10: next_state=`PROC_DE_LOAD_8_PARAM;
-			2'b11: next_state=`PROC_DE_LOAD_REG_TO_PARAM;
+			2'b11: next_state=`RPOC_MEMIO_READ;
 		endcase
 		reg_write_addr=ucode_data[11:8 ];
 		in_alu1_sel1  =ucode_data[13:12];
 		in_alu1_sel2  =ucode_data[15:14];
-		out_alu1_sel  =ucode_data[18:16];
+		OUT_MOD       =ucode_data[18:16];
 		/*1:1 map essentially but I want to keep the spec for these bits seperate
 		* from the alu op select bits*/
 		case(ucode_data[21:19])
@@ -448,6 +466,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			3'b101: ALU_1OP=`ALU_OP_ADD_SIGNED_B;
 		endcase
 		reg_read_port1_addr=ucode_data[25:22];
+		IN_MOD             =ucode_data[28:26];
 	end
 end
 
