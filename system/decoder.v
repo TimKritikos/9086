@@ -445,6 +445,18 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				PARAM2=2;
 				seq_addr_entry=`UCODE_RET_ENTRY;
 			end
+			11'b1010101x_xxx:begin
+				/*  STOS - Write byte/word to [DI] and increment accordingly */
+				/*                     | 1 0 1 0  1 0 1 W |                  */
+				`start_unaligning_instruction
+				opcode_size=0;
+				has_operands=0;
+				Wbit=CIR[8:8];
+				Sbit=0;
+				RM=101;
+				seq_addr_entry=`UCODE_STOS_ENTRY;
+				PARAM2=(Wbit==1)?2:1;
+			end
 			default:begin
 				`invalid_instruction
 			end
@@ -477,7 +489,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 		endcase
 		reg_read_port1_addr=ucode_data[25:22];
 		IN_MOD             =ucode_data[28:26];
-		reg_read_port1_addr=ucode_data[32:29];
+		reg_read_port2_addr=ucode_data[32:29];
 	end
 end
 

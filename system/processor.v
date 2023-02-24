@@ -112,18 +112,18 @@ reg [2:0] IN_MOD;
 reg [2:0] OUT_MOD;
 
 mux4 #(.WIDTH(16)) MUX16_1A(
-	PARAM1,
-	reg_read_port1_data,
-	{ProgCount[14:0],unaligned_access^unaligning_instruction},
-	16'b0000000000000000, /*0 Constant*/
+/*0*/	PARAM1,
+/*1*/	reg_read_port1_data,
+/*2*/	{ProgCount[14:0],unaligned_access^unaligning_instruction},
+/*3*/	16'b0000000000000000, /*0 Constant*/
 	in_alu1_sel1,
 	ALU_1A);
 
 mux4 #(.WIDTH(16)) MUX16_1B(
-	PARAM2,
-	reg_read_port2_data,
-	{ProgCount[14:0],unaligned_access^unaligning_instruction},
-	16'b0000000000000000, /*0 Constant*/
+/*0*/	PARAM2,
+/*1*/	reg_read_port2_data,
+/*2*/	{ProgCount[14:0],unaligned_access^unaligning_instruction},
+/*3*/	16'b0000000000000000, /*0 Constant*/
 	in_alu1_sel2,
 	ALU_1B);
 
