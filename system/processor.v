@@ -185,7 +185,7 @@ always @(negedge clock) begin
 			* be done by decode at the end*/
 			if (ucode_seq_addr==`UCODE_NO_INSTRUCTION)
 				unaligned_access=unaligning_instruction^unaligned_access;
-			case(OUT_MOD) /*TODO: use RM*/
+			case(OUT_MOD)
 				3'b000,
 					3'b001,
 					3'b010 : begin
@@ -507,7 +507,7 @@ always @(posedge clock) begin
 			end
 		end
 		`PROC_EX_STATE_ENTRY:begin
-			FLAGS[7:0] = ALU_1FLAGS[7:0];
+			FLAGS[7:0] = ALU_1FLAGS[7:0]; //TODO, we should probably move all the ...STATE_EXIT stuff here
 			state=`PROC_EX_STATE_EXIT;
 		end
 		`PROC_MEMIO_WRITE:begin

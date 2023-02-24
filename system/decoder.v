@@ -273,7 +273,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/*                          DEC - Register/Memory                            */
 				/* 1 1 1 1  1 1 1 W | MOD 0 0  1  R/M  |    < DISP LO>    |    < DISP HI>    */
 				seq_addr_entry=`UCODE_NO_INSTRUCTION;
-				has_operands=1;
+				has_operands=0;
 				opcode_size=1;
 				`start_aligning_instruction
 				Wbit=CIR[8:8];
@@ -414,7 +414,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				end
 				next_state=`PROC_IF_STATE_ENTRY;
 			end
-			11'b11101000_xxx:begin
+			11'b1110_1000_xxx:begin
 				/*            CALL - Direct call within segment            */
 				/* 1 1 1 0  1 0 0 0 |    IP-INC-LO     |    IP-INC-HI     |*/
 
@@ -427,7 +427,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				PARAM2=2; //substract from sp
 				seq_addr_entry=`UCODE_CALL_ENTRY;
 			end
-			11'b11000011_xxx:begin
+			11'b1100_0011_xxx:begin
 				/*  RET - Return from call within segment */
 				/*           | 1 1 0 0  0 0 1 1 |         */
 
@@ -442,10 +442,10 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				has_operands=1;
 				Wbit=1;
 				Sbit=0;
-				PARAM2=2;
+				PARAM1=2;
 				seq_addr_entry=`UCODE_RET_ENTRY;
 			end
-			11'b1010101x_xxx:begin
+			11'b1010_101x_xxx:begin
 				/*  STOS - Write byte/word to [DI] and increment accordingly */
 				/*                     | 1 0 1 0  1 0 1 W |                  */
 				`start_unaligning_instruction
@@ -456,6 +456,18 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				RM=101;
 				seq_addr_entry=`UCODE_STOS_ENTRY;
 				PARAM2=(Wbit==1)?2:1;
+			end
+			11'b0101_0xxx_xxx:begin
+				/*  PUSH -  SP-=2; [SP]=REG   */
+				/*    | 0 1 0 1  0  REG  |    */
+				`start_unaligning_instruction
+				opcode_size=0;
+				has_operands=0;
+				Wbit=1;
+				Sbit=0;
+				PARAM2=2;
+				reg_read_port2_addr={1'b1,CIR[10:8]};
+				seq_addr_entry=`UCODE_PUSH_ENTRY;
 			end
 			default:begin
 				`invalid_instruction
@@ -487,9 +499,13 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			3'b101: ALU_1OP=`ALU_OP_ADD_SIGNED_B;
 			3'b110: ALU_1OP=`ALU_OP_SUB_REVERSE;
 		endcase
-		reg_read_port1_addr=ucode_data[25:22];
-		IN_MOD             =ucode_data[28:26];
-		reg_read_port2_addr=ucode_data[32:29];
+		if(ucode_data[33:33]==0)
+			reg_read_port1_addr=ucode_data[25:22];
+		IN_MOD=ucode_data[28:26];
+		if(ucode_data[34:34]==0)
+			reg_read_port2_addr=ucode_data[32:29];
+		if(ucode_data[36:36]==1)
+			Wbit=ucode_data[35:35];
 	end
 end
 
