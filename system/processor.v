@@ -305,7 +305,10 @@ always @(negedge clock) begin
 				end else begin
 					PARAM1[7:0] = external_data_bus[15:8];
 				end
-				state=`PROC_EX_STATE_ENTRY;
+				case(IN_MOD)
+					3'b000,3'b001,3'b010: state=`PROC_MEMIO_READ;
+					default:              state=`PROC_EX_STATE_ENTRY;
+				endcase
 		end
 		default:begin
 		end
@@ -385,7 +388,10 @@ always @(posedge clock) begin
 				end else begin
 					PARAM1[7:0] = CIR[7:0];
 				end
-				state=`PROC_EX_STATE_ENTRY;
+				case(IN_MOD)
+					3'b000,3'b001,3'b010: state=`PROC_MEMIO_READ;
+					default:              state=`PROC_EX_STATE_ENTRY;
+				endcase
 			end else begin
 				if(unaligned_access==1)begin
 					if({Sbit,Wbit}==2'b11)begin
@@ -395,7 +401,10 @@ always @(posedge clock) begin
 						PARAM1[7:0] = external_data_bus[7:0];
 					end
 					ProgCount=ProgCount+1;
-					state=`PROC_EX_STATE_ENTRY;
+					case(IN_MOD)
+						3'b000,3'b001,3'b010: state=`PROC_MEMIO_READ;
+						default:              state=`PROC_EX_STATE_ENTRY;
+					endcase
 				end else begin
 					external_address_bus=ProgCount;
 					state=`PROC_DE_LOAD_8_PARAM_UNALIGNED;

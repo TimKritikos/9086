@@ -110,7 +110,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/*                                  ADD - Add Immediate word/byte to register/memory                                      */
 				/* 1 0 0 0  0 0 S W | MOD 0 0  0  R/M  |     < DISP LO >  |     < DISP HI >   |      DATA        |      DATA if W    |    */
 				/*                                  SUB - Subtract mmediate word/byte from register/memory                                */
-				/* 1 0 0 0  0 0 S W | MOD 0 0  0  R/M  |     < DISP LO >  |     < DISP HI >   |      DATA        |      DATA if W    |    */
+				/* 1 0 0 0  0 0 S W | MOD 1 0  1  R/M  |     < DISP LO >  |     < DISP HI >   |      DATA        |      DATA if W    |    */
 				opcode_size=1;
 				has_operands=1;
 				Wbit=CIR[8:8];
@@ -118,10 +118,14 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				IN_MOD=CIR[7:6];
 				RM=CIR[2:0];
 				in_alu1_sel1=2'b00;
-				in_alu1_sel2=2'b01;
+				if(IN_MOD==2'b11)begin
+					in_alu1_sel2=2'b01;
+					reg_read_port2_addr={Wbit,RM};
+					reg_write_addr={Wbit,RM};
+				end else begin
+					in_alu1_sel2=2'b00;
+				end
 				OUT_MOD={1'b0,IN_MOD};
-				reg_read_port2_addr={Wbit,RM};
-				reg_write_addr={Wbit,RM};
 				case({Sbit,Wbit})
 					2'b00,2'b11:begin
 						`start_unaligning_instruction
