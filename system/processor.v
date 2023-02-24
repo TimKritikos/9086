@@ -559,7 +559,7 @@ always @(posedge clock) begin
 			end else begin
 				state=`PROC_DE_STATE_ENTRY;
 			end
-
+			reg_write_we=1;
 		end
 		default:begin
 		end

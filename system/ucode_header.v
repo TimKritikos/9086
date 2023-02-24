@@ -18,8 +18,8 @@
    along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
 
 `define UCODE_ADDR_BITS 5
-`define UCODE_DATA_BITS 37
-`define UCODE_SIZE 10
+`define UCODE_DATA_BITS 38
+`define UCODE_SIZE 12
 
 /* DEFINE ADDRESSES IN THE MICROCODE */
 `define UCODE_NO_INSTRUCTION	5'b00000
@@ -27,3 +27,4 @@
 `define UCODE_RET_ENTRY		5'b00100
 `define UCODE_STOS_ENTRY	5'b00110
 `define UCODE_PUSH_ENTRY        5'b01000
+`define UCODE_POP_ENTRY		5'b01010

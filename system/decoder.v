@@ -484,6 +484,18 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				endcase
 				OUT_MOD=3'b100;/*NULL*/
 			end
+			11'b0101_1xxx_xxx:begin
+				/*  POP - REG=[SP]; SP+=2   */
+				/*    | 0 1 0 1  1  REG  |    */
+				`start_unaligning_instruction
+				opcode_size=0;
+				has_operands=0;
+				Wbit=1;
+				Sbit=0;
+				PARAM1=2;
+				reg_write_addr={1'b1,CIR[10:8]};
+				seq_addr_entry=`UCODE_POP_ENTRY;
+			end
 			default:begin
 				`invalid_instruction
 			end
@@ -499,7 +511,8 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			2'b10: next_state=`PROC_DE_LOAD_8_PARAM;
 			2'b11: next_state=`PROC_MEMIO_READ;
 		endcase
-		reg_write_addr=ucode_data[11:8 ];
+		if(ucode_data[35:35]==0)
+			reg_write_addr=ucode_data[11:8 ];
 		in_alu1_sel1  =ucode_data[13:12];
 		in_alu1_sel2  =ucode_data[15:14];
 		OUT_MOD       =ucode_data[18:16];
@@ -519,8 +532,8 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 		IN_MOD=ucode_data[28:26];
 		if(ucode_data[34:34]==0)
 			reg_read_port2_addr=ucode_data[32:29];
-		if(ucode_data[36:36]==1)
-			Wbit=ucode_data[35:35];
+		if(ucode_data[37:37]==1)
+			Wbit=ucode_data[36:36];
 	end
 end
 
