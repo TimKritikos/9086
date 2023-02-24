@@ -56,7 +56,7 @@ end
 always @(posedge HALT) begin
 	$display("Processor halted.\nCycles run for: %d",cycles);
 	if($value$plusargs("MEMDUMP=%s",memdump_name))begin
-		$writememh(memdump_name, sysmem.memory);
+		$writememh(memdump_name, sysmem.memory,0,32767);
 	end
 	#(`CPU_SPEED) //Just for the waveform
 	$finish;
@@ -66,7 +66,7 @@ always @(posedge ERROR) begin
 	clk_enable <= 0;
 	$display("PROCESSOR RUN INTO AN ERROR.\nCycles run for: %d",cycles);
 	if($value$plusargs("MEMDUMP=%s",memdump_name))begin
-		$writememh(memdump_name, sysmem.memory);
+		$writememh(memdump_name, sysmem.memory,0,32767);
 	end
 	#(`CPU_SPEED) //Just for the waveform
 	$finish;

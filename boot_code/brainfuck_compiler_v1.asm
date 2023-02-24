@@ -242,4 +242,3 @@ bootup_msg: .ASCII 'Native brainfuck compiler v1\n'
 DATA: .BLKB 560
  .BLKB 200
 STACK:
-output_program: .BLKB 600
