@@ -34,6 +34,7 @@ always @ ( * ) begin
 			`ALU_OP_ADD: {C_FLAG,OUT}=A+B;
 			`ALU_OP_ADD_SIGNED_B: {C_FLAG,OUT}=A+SIGNED_B;
 			`ALU_OP_SUB: {C_FLAG,OUT}=A-B;
+			`ALU_OP_SUB_REVERSE: {C_FLAG,OUT}=B-A;
 			`ALU_OP_AND: OUT=A&B;
 			`ALU_OP_OR:  OUT=A|B;
 			`ALU_OP_XOR: OUT=A^B;
@@ -47,6 +48,7 @@ always @ ( * ) begin
 			`ALU_OP_ADD: {C_FLAG,OUT[7:0]}=A[7:0]+B[7:0];
 			`ALU_OP_ADD_SIGNED_B: {C_FLAG,OUT[7:0]}=A[7:0]+SIGNED_8B;
 			`ALU_OP_SUB: {C_FLAG,OUT[7:0]}=A[7:0]-B[7:0];
+			`ALU_OP_SUB_REVERSE: {C_FLAG,OUT[7:0]}=B[7:0]-A[7:0];
 			`ALU_OP_AND: OUT=A&B;
 			`ALU_OP_OR:  OUT=A|B;
 			`ALU_OP_XOR: OUT=A^B;

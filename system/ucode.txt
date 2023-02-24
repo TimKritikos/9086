@@ -28,6 +28,7 @@
 //    011:ALU_OP_OR
 //    100:ALU_OP_XOR
 //    101:ALU_OP_ADD_SIGNED_B
+//    110:ALU_OP_SUB_REVERSE
 //
 //a1o: OUT_MOD. Handled in `PROC_EX_STATE_EXIT
 //
@@ -41,18 +42,18 @@
 //     00: PROC_EX_STATE_ENTRY
 //     01: PROC_DE_LOAD_16_PARAM
 //     10: PROC_DE_LOAD_8_PARAM
-//     11: RPOC_MEMIO_READ
+//     11: PROC_MEMIO_READ
 //
 //Nxt M: Next microcode address
 
 @000 0000_000_000__00__00_0000__00_000000
 
-//   28  25  21  18  15  13  11   7   5     0
-//   imd|rr1 |a1f|a1o|a12|a11|rwa |nxs|Nxt M |
-@001 011_1100_001_011__00__01_1100__01_000010 // ALU_1: SP           ALU_2: PARAM2 (2) ALU_OP:SUB  ALU_out: SP   (also fetch the opcode argument to PARAM1)
-@002 011_zzzz_000_110__10__11_zzzz__00_000011 // ALU_1: 0            ALU_2: PC         ALU_OP:ADD  ALU_out: [SP]
-@003 011_zzzz_000_101__10__00_zzzz__00_000000 // ALU_1: PARAM1 (arg) ALU_2: PC         ALU_OP:ADD  ALU_out: PC
+//   32   28  25  21  18  15  13  11   7   5     0
+//   rr2 |imd|rr1 |a1f|a1o|a12|a11|rwa |nxs|Nxt M |
+@001 0000_011_1100_001_011__00__01_1100__01_000010 // ALU_1: SP           ALU_2: PARAM2 (2) ALU_OP:SUB  ALU_out: SP   (also fetch the opcode argument to PARAM1)
+@002 0000_011_zzzz_000_110__10__11_zzzz__00_000011 // ALU_1: 0            ALU_2: PC         ALU_OP:ADD  ALU_out: [SP]
+@003 0000_011_zzzz_000_101__10__00_zzzz__00_000000 // ALU_1: PARAM1 (arg) ALU_2: PC         ALU_OP:ADD  ALU_out: PC
 
-//   imd|rr1 |a1f|a1o|a12|a11|rwa |nxs|Nxt M |
-@004 110_zzzz_000_101__11__00_zzzz__11_000101 // ALU_1: PARAM1 ([SP]) ALU_2: 0           ALU_OP:ADD  ALU_out: PC
-@005 011_1100_000_011__00__01_1100__00_000000 // ALU_1: SP            ALU_2: PARAM2 (2)  ALU_OP:ADD  ALU_out: SP
+//   rr2|imd|rr1 |a1f|a1o|a12|a11|rwa |nxs|Nxt M |
+@004 0000_110_zzzz_000_101__00__11_zzzz__11_000101 // ALU_1: 0           ALU_2: PARAM2 ([SP) ALU_OP:ADD  ALU_out: PC (also read [SP] to PARAM2)
+@005 0000_011_1100_000_011__01__00_1100__00_000000 // ALU_1: PARAM1 (2)  ALU_2: SP           ALU_OP:ADD  ALU_out: SP

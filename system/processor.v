@@ -249,7 +249,7 @@ always @(negedge clock) begin
 					else
 						state=`PROC_NEXT_MICROCODE;
 				end
-				3'b110:begin /* Indirect write on SP */
+				3'b110:begin /* SP Indirect write*/
 					reg_read_port1_addr=4'b1100;
 					state=`PROC_MEMIO_WRITE;
 				end
@@ -374,7 +374,7 @@ always @(posedge clock) begin
 			end
 		end
 		`PROC_DE_LOAD_REG_TO_PARAM:begin
-			PARAM1=reg_read_port1_data;
+			PARAM2=reg_read_port2_data;
 			state=`PROC_EX_STATE_ENTRY;
 		end
 		`PROC_DE_LOAD_8_PARAM:begin
@@ -407,11 +407,14 @@ always @(posedge clock) begin
 				if(unaligned_access==1)begin
 					PARAM1 = {external_data_bus[7:0],external_data_bus[15:8]};
 					ProgCount=ProgCount+1;
-					state=`PROC_EX_STATE_ENTRY;
 				end else begin
 					PARAM1 = {external_data_bus[15:8],CIR[7:0]};
-					state=`PROC_EX_STATE_ENTRY;
 				end
+				case(IN_MOD)
+					3'b000,3'b001,3'b010: state=`PROC_MEMIO_READ;
+					default:              state=`PROC_EX_STATE_ENTRY;
+				endcase
+
 			end else begin
 				ProgCount=ProgCount+1;
 				if(unaligned_access==1)begin
@@ -419,15 +422,21 @@ always @(posedge clock) begin
 					state=`PROC_DE_LOAD_16_EXTRA_FETCH_SET;
 				end else begin
 					PARAM1 = {external_data_bus[7:0],external_data_bus[15:8]};
-					state=`PROC_EX_STATE_ENTRY;
+					case(IN_MOD)
+						3'b000,3'b001,3'b010: state=`PROC_MEMIO_READ;
+						default:              state=`PROC_EX_STATE_ENTRY;
+					endcase
 				end
 			end
 		end
 		`PROC_DE_LOAD_16_EXTRA_FETCH:begin
 			PARAM1[15:8] = external_data_bus[15:8];
-			state=`PROC_EX_STATE_ENTRY;
+			case(IN_MOD)
+				3'b000,3'b001,3'b010: state=`PROC_MEMIO_READ;
+				default:              state=`PROC_EX_STATE_ENTRY;
+			endcase
 		end
-		`RPOC_MEMIO_READ:begin
+		`PROC_MEMIO_READ:begin
 			/*Decode MOD R/M, read the data and place it to PARAM1*/
 			case (IN_MOD)
 				3'b000,
@@ -475,7 +484,7 @@ always @(posedge clock) begin
 						`invalid_instruction;
 					end
 				end
-				3'b110:begin /* Indirect write on SP */
+				3'b110:begin /* SP Indirect read*/
 					reg_read_port1_addr=4'b1100;
 					state=`PROC_MEMIO_READ_SETADDR;
 				end
@@ -486,11 +495,11 @@ always @(posedge clock) begin
 
 		end
 		`PROC_MEMIO_GET_ALIGNED_DATA:begin
-			PARAM1=(Wbit==1)? {external_data_bus[7:0],external_data_bus[15:8]} : {8'b00000000,external_data_bus[15:8]} ;
+			PARAM2=(Wbit==1)? {external_data_bus[7:0],external_data_bus[15:8]} : {8'b00000000,external_data_bus[15:8]} ;
 			state=`PROC_EX_STATE_ENTRY;
 		end
 		`PROC_MEMIO_GET_UNALIGNED_DATA:begin
-			PARAM1={8'b00000000,external_data_bus[7:0]};
+			PARAM2={8'b00000000,external_data_bus[7:0]};
 			if(Wbit==1) begin
 				state=`PROC_MEMIO_GET_SECOND_BYTE;
 			end else begin
@@ -534,7 +543,7 @@ always @(posedge clock) begin
 			data_bus_output_register={ALU_1O[15:8],BYTE_WRITE_TEMP_REG[7:0]};
 		end
 		`PROC_MEMIO_GET_SECOND_BYTE1:begin
-			PARAM1[15:8]=external_data_bus[15:8];
+			PARAM2[15:8]=external_data_bus[15:8];
 			state=`PROC_EX_STATE_ENTRY;
 		end
 		`PROC_NEXT_MICROCODE:begin

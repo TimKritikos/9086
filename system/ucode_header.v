@@ -18,7 +18,7 @@
    along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
 
 `define UCODE_ADDR_BITS 5
-`define UCODE_DATA_BITS 32
+`define UCODE_DATA_BITS 33
 `define UCODE_SIZE 6
 
 /* DEFINE ADDRESSES IN THE MICROCODE */

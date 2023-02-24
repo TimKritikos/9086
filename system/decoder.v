@@ -138,20 +138,30 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				Sbit=CIR[9:9];
 				IN_MOD=CIR[7:6];
 				RM=CIR[2:0];
-				if(((Wbit==1)&&(Sbit==1))||Wbit==0)begin
-					`start_unaligning_instruction
-				end else begin
-					`invalid_instruction;
-				end
+				case({Sbit,Wbit})
+					2'b00,2'b11:begin
+						`start_unaligning_instruction
+					end
+					2'b01:begin
+						`start_aligning_instruction
+					end
+					2'b10:begin
+						`invalid_instruction
+					end
+				endcase
+				in_alu1_sel1=2'b00;
+				OUT_MOD=3'b100;
+				ALU_1OP=`ALU_OP_SUB;
 				if(IN_MOD==2'b11)begin
-					in_alu1_sel1=2'b00;
+					/*compare register with param*/
 					in_alu1_sel2=2'b01;
 					reg_read_port2_addr={Wbit,RM};
-					OUT_MOD=3'b100;
-					ALU_1OP=`ALU_OP_SUB;
 					next_state=`PROC_DE_LOAD_8_PARAM;
 				end else begin
-					`invalid_instruction
+					/*compare register indirect access
+					* with param */
+					in_alu1_sel2=2'b00;
+					next_state=`PROC_DE_LOAD_16_PARAM; /*will the call MEMIO_READ*/
 				end
 			end
 			11'b1011_0xxx_xxx : begin
@@ -199,18 +209,19 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				IN_MOD=CIR[7:6];
 				RM=CIR[2:0];
 				Wbit=CIR[8:8];
-				in_alu1_sel2=2'b00;
+				in_alu1_sel1=2'b00;
+				PARAM1=0;
 				if(CIR[9:9] == 1)begin
 					/* Mem/Reg to reg */
 					if(IN_MOD==2'b11)begin
 						/*Reg to Reg*/
-						in_alu1_sel1=2'b01;
-						reg_read_port1_addr={Wbit,RM};
+						in_alu1_sel2=2'b01;
+						reg_read_port2_addr={Wbit,RM};
 						next_state=`PROC_EX_STATE_ENTRY;
 					end else begin
 						/*Mem to Reg*/
-						in_alu1_sel1=2'b00;
-						next_state=`RPOC_MEMIO_READ;
+						in_alu1_sel2=2'b00;
+						next_state=`PROC_MEMIO_READ;
 					end
 					OUT_MOD=3'b011;
 					reg_write_addr={Wbit,CIR[5:3]};
@@ -218,22 +229,20 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					/* Reg to Mem/Reg */
 					if(IN_MOD==2'b11)begin
 						/*Reg to Reg*/
-						in_alu1_sel1=2'b01;
+						in_alu1_sel2=2'b01;
 						OUT_MOD=3'b011;
 						reg_write_addr={Wbit,RM};
 						next_state=`PROC_EX_STATE_ENTRY;
 					end else begin
 						/*Reg to Mem*/
-						in_alu1_sel1=2'b00;
-						reg_read_port1_addr={Wbit,CIR[5:3]};
+						in_alu1_sel2=2'b00;
 						OUT_MOD={1'b0,IN_MOD};
 						next_state=`PROC_DE_LOAD_REG_TO_PARAM;
 					end
-					reg_read_port1_addr={Wbit,CIR[5:3]};
+					reg_read_port2_addr={Wbit,CIR[5:3]};
 				end
 
 				ALU_1OP=`ALU_OP_ADD;
-				PARAM2=0;
 			end
 			11'b0100_xxxx_xxx:begin//DEC
 				/* DEC - Decrement Register */
@@ -270,20 +279,20 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				Wbit=CIR[8:8];
 				IN_MOD=CIR[7:6];
 				RM=CIR[2:0];
-				in_alu1_sel1=(IN_MOD==2'b11)? 2'b01 : 2'b00;
-				in_alu1_sel2=2'b00;/* number 1 */
-				PARAM2=1;
+				in_alu1_sel2=(IN_MOD==2'b11)? 2'b01 : 2'b00;
+				in_alu1_sel1=2'b00;/* number 1 */
+				PARAM1=1;
 				OUT_MOD={1'b0,IN_MOD};
 
 				/*in case IN_MOD=11 */
-				reg_read_port1_addr={1'b0,RM};
+				reg_read_port2_addr={1'b0,RM};
 				reg_write_addr={1'b0,RM};
 
-				ALU_1OP=(CIR[3:3]==1)?`ALU_OP_SUB:`ALU_OP_ADD;
+				ALU_1OP=(CIR[3:3]==1)?`ALU_OP_SUB_REVERSE:`ALU_OP_ADD;
 				if ( IN_MOD == 2'b11 )
 					next_state=`PROC_EX_STATE_ENTRY;
 				else
-					next_state=`RPOC_MEMIO_READ;
+					next_state=`PROC_MEMIO_READ;
 			end
 			11'b1111_0100_xxx : begin
 				/*     HLT - Halt     */
@@ -449,7 +458,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			2'b00: next_state=`PROC_EX_STATE_ENTRY;
 			2'b01: next_state=`PROC_DE_LOAD_16_PARAM;
 			2'b10: next_state=`PROC_DE_LOAD_8_PARAM;
-			2'b11: next_state=`RPOC_MEMIO_READ;
+			2'b11: next_state=`PROC_MEMIO_READ;
 		endcase
 		reg_write_addr=ucode_data[11:8 ];
 		in_alu1_sel1  =ucode_data[13:12];
@@ -464,9 +473,11 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			3'b011: ALU_1OP=`ALU_OP_OR;
 			3'b100: ALU_1OP=`ALU_OP_XOR;
 			3'b101: ALU_1OP=`ALU_OP_ADD_SIGNED_B;
+			3'b110: ALU_1OP=`ALU_OP_SUB_REVERSE;
 		endcase
 		reg_read_port1_addr=ucode_data[25:22];
 		IN_MOD             =ucode_data[28:26];
+		reg_read_port1_addr=ucode_data[32:29];
 	end
 end
 
