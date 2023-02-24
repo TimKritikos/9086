@@ -18,5 +18,15 @@ inc [si]
 dec [si]
 dec cx
 cmp CX,#0x00
-jz start
-HLT
+MOV CH,#0x9A
+TEST CH,#0x70
+jz WAZZ
+mov ah,#2
+mov dl,#'1
+int #0x21
+hlt
+WAZZ:
+mov ah,#2
+mov dl,#'0
+int #0x21
+hlt
