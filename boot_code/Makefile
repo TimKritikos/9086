@@ -8,8 +8,8 @@ BUILD_FILES+=$(subst .asm,.bin,${SOURCE})
 all: ${BINARIES}
 
 brainfuck.bin: brainfuck_interpreter_v0.asm
-brainfuck_mandelbrot.bin: brainfuck_interpreter_v0.asm
 brainfuck_compiled.bin: brainfuck_compiler_v1.asm
+brainfuck_mandelbrot.bin: brainfuck_compiler_v1.asm
 
 NO_ASM=0
 include ../common.mk

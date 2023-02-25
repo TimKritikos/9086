@@ -20,12 +20,21 @@
 mov sp,#STACK
 mov bx,#bootup_msg
 mov ah,#0x02
-bootup_print:
+print1:
 mov dl,[bx]
 int #0x21
 inc bx
 cmp dl,#0x0A
-jne bootup_print
+jne print1
+
+mov bx,#compiling
+mov ah,#0x02
+print2:
+mov dl,[bx]
+int #0x21
+inc bx
+cmp dl,#0
+jne print2
 
 MOV SI,#prog
 MOV DI,#output_program
@@ -33,21 +42,6 @@ MOV DI,#output_program
 MOV CX,#0
 JMP COMPILE ; Moving some functions above the main switch to make shot jumps work
 
-;;;;;;;;;   .   ;;;;;;;;;
-WAS_PRINT:
-CALL FLUSH_MOVES
-CALL FLUSH_WRITES
-
-MOV AX,#0x02B4 ; mov $0x2,%ah
-STOSW
-
-MOV AX,#0x178A ; mov (%bx),%dl
-STOSW
-
-MOV AX,#0x21CD ; int $0x21
-STOSW
-
-JMP COMPILE
 
 ;;;;;;;;;   ]   ;;;;;;;;;
 WAS_PR:
@@ -78,55 +72,6 @@ STOSW
 
 MOV [BX],DI
 
-JMP COMPILE
-
-;;;;;;;;;;;  ACTUAL START  ;;;;;;;;;;;;;;;
-COMPILE:
-MOV AL,[SI]
-INC SI
-CMP AL,#'+
-JZ WAS_PLUS
-CMP AL,#'-
-JZ WAS_MINUS
-CMP AL,#'>
-JZ WAS_MR
-CMP AL,#'<
-JZ WAS_ML
-CMP AL,#'[
-JZ WAS_PL
-CMP AL,#']
-JZ WAS_PR
-CMP AL,#'.
-JZ WAS_PRINT
-
-MOV AL,#0xF4 ; hlt
-MOV [DI],AL
-MOV BX,#DATA
-MOV AX,#output_program
-JMP AX
-
-;;;;;;;;;   +   ;;;;;;;;;
-WAS_PLUS:
-CALL FLUSH_MOVES
-INC CL
-JMP COMPILE
-
-;;;;;;;;;   -   ;;;;;;;;;
-WAS_MINUS:
-CALL FLUSH_MOVES
-DEC CL
-JMP COMPILE
-
-;;;;;;;;;   >   ;;;;;;;;;
-WAS_MR:
-CALL FLUSH_WRITES
-INC CH
-JMP COMPILE
-
-;;;;;;;;;   <   ;;;;;;;;;
-WAS_ML:
-CALL FLUSH_WRITES
-DEC CH
 JMP COMPILE
 
 ;;;;;;;;;   [   ;;;;;;;;;
@@ -168,6 +113,80 @@ INC DI
 MOV AX,#0xe0ff ; jmp *%ax
 STOSW
 
+JMP COMPILE
+
+
+;;;;;;;;;;;  ACTUAL START  ;;;;;;;;;;;;;;;
+COMPILE:
+MOV AL,[SI]
+INC SI
+CMP AL,#'+
+JZ WAS_PLUS
+CMP AL,#'-
+JZ WAS_MINUS
+CMP AL,#'>
+JZ WAS_MR
+CMP AL,#'<
+JZ WAS_ML
+CMP AL,#'[
+JZ WAS_PL
+CMP AL,#']
+JZ WAS_PR
+CMP AL,#'.
+JZ WAS_PRINT
+
+mov bx,#compiled
+mov ah,#0x02
+print3:
+mov dl,[bx]
+int #0x21
+inc bx
+cmp dl,#0x0A
+jne print3
+
+MOV AL,#0xF4 ; hlt
+MOV [DI],AL
+MOV BX,#DATA
+MOV AX,#output_program
+JMP AX
+
+;;;;;;;;;   .   ;;;;;;;;;
+WAS_PRINT:
+CALL FLUSH_MOVES
+CALL FLUSH_WRITES
+
+MOV AX,#0x02B4 ; mov $0x2,%ah
+STOSW
+
+MOV AX,#0x178A ; mov (%bx),%dl
+STOSW
+
+MOV AX,#0x21CD ; int $0x21
+STOSW
+
+JMP COMPILE
+;;;;;;;;;   +   ;;;;;;;;;
+WAS_PLUS:
+CALL FLUSH_MOVES
+INC CL
+JMP COMPILE
+
+;;;;;;;;;   -   ;;;;;;;;;
+WAS_MINUS:
+CALL FLUSH_MOVES
+DEC CL
+JMP COMPILE
+
+;;;;;;;;;   >   ;;;;;;;;;
+WAS_MR:
+CALL FLUSH_WRITES
+INC CH
+JMP COMPILE
+
+;;;;;;;;;   <   ;;;;;;;;;
+WAS_ML:
+CALL FLUSH_WRITES
+DEC CH
 JMP COMPILE
 
 
@@ -238,7 +257,9 @@ MOVES_FLUSHED:
 MOV CH,#0
 RET
 
-bootup_msg: .ASCII 'Native brainfuck compiler v1\n'
+bootup_msg: .ASCII 'Native 8086 brainfuck compiler v1\n'
+compiling: .ASCII 'Compiling...\0'
+compiled: .ASCII '\rCompiled!   \n'
 DATA: .BLKB 560
  .BLKB 200
 STACK:

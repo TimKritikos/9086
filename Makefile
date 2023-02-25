@@ -17,10 +17,10 @@
 #
 
 SYSTEM_VVP=system/system.vvp
-BOOT_CODE=boot_code/brainfuck.txt
+BOOT_CODE=boot_code/brainfuck_mandelbrot.txt
 GTKWSAVE=./gtkwave_savefile.gtkw
 MICROCODE=system/ucode.txt
-BOOTABLES=boot_code/brainfuck_compiled.txt boot_code/brainfuck_mandelbrot.txt ${BOOT_CODE}
+BOOTABLES=boot_code/brainfuck_compiled.txt boot_code/brainfuck.txt ${BOOT_CODE}
 
 NO_ASM=1
 include common.mk
