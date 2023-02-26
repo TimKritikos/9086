@@ -109,7 +109,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				11'b1000_00xx_000 : /* ADD */ begin
 				/*                                  ADD - Add Immediate word/byte to register/memory                                      */
 				/* 1 0 0 0  0 0 S W | MOD 0 0  0  R/M  |     < DISP LO >  |     < DISP HI >   |      DATA        |      DATA if W    |    */
-				/*                                  SUB - Subtract mmediate word/byte from register/memory                                */
+				/*                                  SUB - Subtract immediate word/byte from register/memory                               */
 				/* 1 0 0 0  0 0 S W | MOD 1 0  1  R/M  |     < DISP LO >  |     < DISP HI >   |      DATA        |      DATA if W    |    */
 				opcode_size=1;
 				has_operands=1;
@@ -433,7 +433,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				has_operands=1;
 				Wbit=1;
 				Sbit=1;
-				PARAM2=2; //substract from sp
+				PARAM2=2; //subtract from sp
 				seq_addr_entry=`UCODE_CALL_ENTRY;
 			end
 			11'b1100_0011_xxx:begin
@@ -580,7 +580,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 		in_alu1_sel1  =ucode_data[13:12];
 		in_alu1_sel2  =ucode_data[15:14];
 		OUT_MOD       =ucode_data[18:16];
-		/*1:1 map essentially but I want to keep the spec for these bits seperate
+		/*1:1 map essentially but I want to keep the spec for these bits separate
 		* from the alu op select bits*/
 		case(ucode_data[21:19])
 			3'b000: ALU_1OP=`ALU_OP_ADD;

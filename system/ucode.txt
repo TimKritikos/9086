@@ -1,4 +1,4 @@
-/* ucode.txt - The contents of the microcode rom for the 9086 cpu
+/* ucode.txt - The contents of the microcode rom for the 9086 CPU
 
    This file is part of the 9086 project.
 
