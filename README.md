@@ -20,10 +20,10 @@ After that you can run `make` on the top level directory and it should build eve
 At the time of development the versions used are :
 
 * Icarus Verilog version 11.0 (stable)
-* bin86 version: 0.16.17
-* GNU Make 4.3
+* bin86 version: 0.16.21
+* GNU Make 4.4.1
 * xxd 2022-01-14
-* GNU coreutils 8.32
+* GNU coreutils 9.1
 
 ### License
 All parts of this project are licensed under the GNU General Public License version 3 or later

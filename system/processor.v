@@ -52,7 +52,7 @@ wire [3:0]INSTRUCTION_INFO;
 wire [1:0]DECODER_SIGNALS;
 wire [`UCODE_ADDR_BITS-1:0] ucode_seq_addr_entry;
 
-reg SIMPLE_MICRO; /* otuput simple decodings (=0) or microcode data (=1) */
+reg SIMPLE_MICRO; /* output simple decodings (=0) or microcode data (=1) */
 wire [2:0] DE_instruction_size;
 reg instruction_size_init;
 wire [2:0] instruction_size;
@@ -265,7 +265,7 @@ always @(posedge clock) begin
 			if(SIMPLE_MICRO==0)begin
 				/*This flag is set at reset and jump because
 				 * at IF we need to know the size of the
-				 * previous instruction (specificly if it was
+				 * previous instruction (specifically if it was
 				 * a single byte and the value would be
 				 * incorrect in both cases. So when it gets
 				 * set reset it only at the start of the next
