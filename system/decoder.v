@@ -43,12 +43,13 @@ assign DATA=ucode[ADDR];
 endmodule
 
 module decoder(
-	input wire [15:0] CIR,input wire [15:0] FLAGS, output wire [4:0] INSTRUCTION_INFO, output wire [1:0]DECODER_SIGNALS,output reg [`PROC_STATE_BITS-1:0]next_state
+	input wire [15:0] CIR,input wire [15:0] FLAGS, output wire [3:0] INSTRUCTION_INFO, output wire [1:0]DECODER_SIGNALS,output reg [`PROC_STATE_BITS-1:0]next_state
 	,output reg [2:0]IN_MOD, output reg [2:0]RM, output reg [15:0] PARAM1,output reg [15:0] PARAM2
 	,output reg [1:0]in_alu1_sel1,output reg [1:0]in_alu1_sel2,output reg [2:0]OUT_MOD
 	,output wire [11:0]REGISTER_FILE_CONTROL
 	,output reg [2:0]ALU_1OP
 	,output reg [`UCODE_ADDR_BITS-1:0] seq_addr_entry, input wire SIMPLE_MICRO, input wire [`UCODE_ADDR_BITS-1:0] seq_addr_input
+	,output reg [2:0]instruction_size
 );
 
 reg [3:0]reg_read_port1_addr;
@@ -57,8 +58,8 @@ reg [3:0]reg_write_addr;
 assign REGISTER_FILE_CONTROL={reg_write_addr,reg_read_port1_addr,reg_read_port2_addr};
 
 /* For correct fetching of instructions and global options for the alu */
-reg Wbit,Sbit,unaligning,opcode_size,has_operands;
-assign INSTRUCTION_INFO={Wbit,Sbit,unaligning,opcode_size,has_operands};
+reg Wbit,Sbit,unaligning,opcode_size;
+assign INSTRUCTION_INFO={Wbit,Sbit,unaligning,opcode_size};
 
 reg ERROR, HALT;
 assign DECODER_SIGNALS={ERROR,HALT};
@@ -87,12 +88,14 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/*     ADD - Add Immediate word/byte to accumulator       */
 				/* 0 0 0 0  0 1 0 W |       DATA       |     DATA if W   |*/
 				opcode_size=0;
-				has_operands=1;
 				Wbit=CIR[8:8];
-				if(Wbit)
+				if(Wbit)begin
 					`start_unaligning_instruction
-				else
+					instruction_size=3;
+				end else begin
 					`start_aligning_instruction
+					instruction_size=2;
+				end
 				IN_MOD=2'b11;
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b01;
@@ -112,7 +115,6 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/*                                  SUB - Subtract immediate word/byte from register/memory                               */
 				/* 1 0 0 0  0 0 S W | MOD 1 0  1  R/M  |     < DISP LO >  |     < DISP HI >   |      DATA        |      DATA if W    |    */
 				opcode_size=1;
-				has_operands=1;
 				Wbit=CIR[8:8];
 				Sbit=CIR[9:9];
 				IN_MOD=CIR[7:6];
@@ -130,10 +132,12 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					2'b00,2'b11:begin
 						`start_unaligning_instruction
 						next_state=`PROC_DE_LOAD_8_PARAM;
+						instruction_size=3;
 					end
 					2'b01:begin
 						`start_aligning_instruction
 						next_state=`PROC_DE_LOAD_16_PARAM;
+						instruction_size=4;
 					end
 					default:begin
 						`invalid_instruction
@@ -152,16 +156,17 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/*                                  CMP - compare Immediate with register / memory                                        */
 				/* 1 0 0 0  0 0 S W | MOD 1 1  1  R/M  |     < DISP LO >  |     < DISP HI >   |      DATA        |      DATA if W    |    */
 				opcode_size=1;
-				has_operands=1;
 				Wbit=CIR[8:8];
 				Sbit=CIR[9:9];
 				IN_MOD=CIR[7:6];
 				RM=CIR[2:0];
 				case({Sbit,Wbit})
 					2'b00,2'b11:begin
+						instruction_size=3;
 						`start_unaligning_instruction
 					end
 					2'b01:begin
+						instruction_size=4;
 						`start_aligning_instruction
 					end
 					2'b10:begin
@@ -187,8 +192,8 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/*        MOV - Move Immediate byte to register            */
 				/* 1 0 1 1  W  REG  |       DATA       |     DATA if W    |*/
 				`start_aligning_instruction
-				has_operands=1;
 				Wbit=CIR[11:11]; /* IS 0 */
+				instruction_size=2;
 				opcode_size=0;
 				IN_MOD=2'b11;
 				in_alu1_sel1=2'b00;
@@ -203,8 +208,8 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			11'b1011_1xxx_xxx : begin
 				/*MOV - Move Immediate word to register*/
 				`start_unaligning_instruction
-				has_operands=1;
 				Wbit=CIR[11:11]; /*IS 1 */
+				instruction_size=3;
 				opcode_size=0;
 				IN_MOD=2'b11;
 				in_alu1_sel1=2'b00;
@@ -219,16 +224,16 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			11'b1000_10xx_xxx : begin
 				/*                      MOV - Reg/Mem to/from register                        */
 				/* 1 0 0 0  1 0 D W | MOD   REG    RM  |    < DISP LO >   |    < DISP HI >   |*/
-				has_operands=0;
 				`start_aligning_instruction
 				opcode_size=1;
-				IN_MOD=CIR[7:6];
+				instruction_size=2;
 				RM=CIR[2:0];
 				Wbit=CIR[8:8];
 				in_alu1_sel1=2'b00;
 				PARAM1=0;
 				if(CIR[9:9] == 1)begin
 					/* Mem/Reg to reg */
+					IN_MOD={1'b0,CIR[7:6]};
 					if(IN_MOD==2'b11)begin
 						/*Reg to Reg*/
 						in_alu1_sel2=2'b01;
@@ -243,16 +248,16 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					reg_write_addr={Wbit,CIR[5:3]};
 				end else begin
 					/* Reg to Mem/Reg */
+					IN_MOD=3'b011;
+					OUT_MOD={1'b0,CIR[7:6]};
 					if(IN_MOD==2'b11)begin
 						/*Reg to Reg*/
 						in_alu1_sel2=2'b01;
-						OUT_MOD=3'b011;
 						reg_write_addr={Wbit,RM};
 						next_state=`PROC_EX_STATE_ENTRY;
 					end else begin
 						/*Reg to Mem*/
 						in_alu1_sel2=2'b00;
-						OUT_MOD={1'b0,IN_MOD};
 						next_state=`PROC_DE_LOAD_REG_TO_PARAM;
 					end
 					reg_read_port2_addr={Wbit,CIR[5:3]};
@@ -265,7 +270,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/*   | 0 1 0 0  1  REG  |   */
 				/* INC - Increment Register */
 				/*   | 0 1 0 0  0  REG  |   */
-				has_operands=0;
+				instruction_size=1;
 				opcode_size=0;
 				`start_unaligning_instruction
 				Wbit=1;
@@ -287,7 +292,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/* 1 1 1 1  1 1 1 W | MOD 0 0  0  R/M  |    < DISP LO>    |    < DISP HI>    */
 				/*                          DEC - Register/Memory                            */
 				/* 1 1 1 1  1 1 1 W | MOD 0 0  1  R/M  |    < DISP LO>    |    < DISP HI>    */
-				has_operands=0;
+				instruction_size=2;
 				opcode_size=1;
 				`start_aligning_instruction
 				Wbit=CIR[8:8];
@@ -311,7 +316,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			11'b1111_0100_xxx : begin
 				/*     HLT - Halt     */
 				/* 1 1 1 1  0 1 0 0 | */
-				has_operands=0;
+				instruction_size=1;
 				opcode_size=0;
 				`start_unaligning_instruction
 				IN_MOD=2'b11;
@@ -326,11 +331,13 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/* W flag and my assembler seem to disagree                */
 				Wbit=CIR[8:8];
 				opcode_size=0;
-				has_operands=1;
-				if(Wbit)
+				if(Wbit)begin
+					instruction_size=3;
 					`start_unaligning_instruction
-				else
+				end else begin
+					instruction_size=2;
 					`start_aligning_instruction
+				end
 				IN_MOD=2'b11;
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b01;
@@ -353,7 +360,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/*       JNS -Jump on not Sign          */
 				/* 0 1 1 1  1 0 0 1 |     IP-INC8      |*/
 				/*                ....                  */
-				has_operands=1;
+				instruction_size=2;
 				`start_aligning_instruction
 				Wbit=1;
 				opcode_size=0;
@@ -401,8 +408,8 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/* JMP - Unconditional jump direct within segment (short) */
 				/*        | 1 1 1 0  1 0 1 1 |     IP-INC-LO    |         */
 				`start_aligning_instruction
+				instruction_size=2;
 				opcode_size=0;
-				has_operands=1;
 				Wbit=1;
 				in_alu1_sel1=2'b10;
 				in_alu1_sel2=2'b00;
@@ -414,7 +421,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			11'b1100_1101_xxx:begin
 				/*    INT - execute interrupt handler   */
 				/* 1 1 0 0  1 1 0 1 |       DATA       |*/
-				has_operands=1;
+				instruction_size=2;
 				opcode_size=0;
 				`start_aligning_instruction
 				/* Emulate MS-DOS print routines */
@@ -428,9 +435,9 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/* 1 1 1 0  1 0 0 0 |    IP-INC-LO     |    IP-INC-HI     |*/
 
 				// Microcode instruction
+				instruction_size=3;
 				`start_unaligning_instruction
 				opcode_size=0;
-				has_operands=1;
 				Wbit=1;
 				Sbit=1;
 				PARAM2=2; //subtract from sp
@@ -442,13 +449,8 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 
 				// Microcode instruction
 				`start_unaligning_instruction
+				instruction_size=1;
 				opcode_size=0;
-				/* TODO: This is a hack to prevent IF from
-				* thinking it can retrieve half of the opcode
-				* from CIR and the previous byte on the data
-				* bus. We are jumping so all that data has to
-				* be thrown away */
-				has_operands=1;
 				Wbit=1;
 				Sbit=0;
 				PARAM1=2;
@@ -459,7 +461,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/*                     | 1 0 1 0  1 0 1 W |                  */
 				`start_unaligning_instruction
 				opcode_size=0;
-				has_operands=0;
+				instruction_size=1;
 				Wbit=CIR[8:8];
 				Sbit=0;
 				RM=101;
@@ -471,7 +473,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/*    | 0 1 0 1  0  REG  |    */
 				`start_unaligning_instruction
 				opcode_size=0;
-				has_operands=0;
+				instruction_size=1;
 				Wbit=1;
 				Sbit=0;
 				PARAM2=2;
@@ -482,14 +484,15 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/*                                     TEST - Bitwise AND affecting only flags                                     */
 				/* 1 1 1 1  0 1 1 W | MOD 0 0  0  R/M  |    < DISP-LO >   |    < DISP-HI >   |       DATA       |    DATA if W     */
 				opcode_size=1;
-				has_operands=1;
 				Wbit=CIR[8:8];
 				IN_MOD={1'b0,CIR[7:6]};
 				RM={CIR[2:0]};
 				if(Wbit==1)begin
 					`start_aligning_instruction
+					instruction_size=4;
 					next_state=`PROC_DE_LOAD_16_PARAM;
 				end else begin
+					instruction_size=3;
 					`start_unaligning_instruction
 					next_state=`PROC_DE_LOAD_8_PARAM;
 				end
@@ -511,7 +514,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/*    | 0 1 0 1  1  REG  |    */
 				`start_unaligning_instruction
 				opcode_size=0;
-				has_operands=0;
+				instruction_size=1;
 				Wbit=1;
 				Sbit=0;
 				PARAM1=2;
@@ -523,7 +526,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/* 1 1 1 1  1 1 1 1 | MOD 1 0  0  R/M  |   < DISP-LO >    |    < DISP-HI >   */
 				`start_aligning_instruction
 				opcode_size=1;
-				has_operands=0;
+				instruction_size=2;
 				Wbit=1;
 				IN_MOD={1'b0,CIR[7:6]};
 				RM=CIR[2:0];
@@ -544,13 +547,14 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				/* 1 1 0 0  0 1 1 W | MOD 0 0  0  R/M  |    < DISP-LO >   |    < DISP-HI >   |       DATA       |    DATA if W     */
 				Wbit=CIR[8:8];
 				opcode_size=1;
-				has_operands=1;
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b11;
 				if(Wbit==1)begin
+					instruction_size=4;
 					`start_aligning_instruction;
 					next_state=`PROC_DE_LOAD_16_PARAM;
 				end else begin
+					instruction_size=3;
 					`start_unaligning_instruction;
 					next_state=`PROC_DE_LOAD_8_PARAM;
 				end

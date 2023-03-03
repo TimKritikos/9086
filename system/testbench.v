@@ -27,9 +27,10 @@ wire [19:0]address_bus;
 wire [15:0]data_bus;
 wire rd,wr,romcs,HALT;
 wire ERROR;
+wire IOMEM;
 
-processor p(clock,reset,address_bus,data_bus,rd,wr,HALT,ERROR);
-mem sysmem(address_bus,data_bus,rd,wr,romcs);
+processor p(clock,reset,address_bus,data_bus,rd,wr,BHE,IOMEM,HALT,ERROR);
+doublemem sysmem(address_bus,data_bus,rd,wr,BHE,IOMEM);
 
 `define CPU_SPEED 1000
 

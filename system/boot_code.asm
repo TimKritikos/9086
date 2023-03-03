@@ -1,8 +1,9 @@
 start:
+MOV SP,#STACK
 MOV AX,#0x0000
 MOV CX,#0x0000
 MOV BX,#0x0000
-ADD AX,#0xDEAD
+CALL TEST_
 ADD CX,#0xBEEF
 ADD CX,#0x4111
 mov AX,#0x00FF
@@ -30,3 +31,9 @@ mov ah,#2
 mov dl,#'0
 int #0x21
 hlt
+TEST_:
+ADD AX,#0xDEAD
+RET
+
+ .BLKB 10
+STACK:

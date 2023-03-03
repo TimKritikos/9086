@@ -73,3 +73,21 @@ Flag register:
 * D - Direction flag : 1: string instructions decrement 0: they increment
 
 * O - Overflow flag : set on arithmetic overflow
+
+### Memory addressing
+Memory is split into two 8bit banks and can be addresses separately with the A0 line and BHE pin
+
+|   BHE |  A0  |            OPERATION          |
+|:-----:|:----:|-------------------------------|
+| 0     |   0  |Both bytes addresses           |
+| 0     |   1  |Only higher 15:8 bits addressed|
+| 1     |   0  |Only lower 7:0 bits addressed  |
+| 1     |   1  |No bits are addressed          |
+
+Essentially address bits 19:1 address a 16bit memory while bits A0 and BHE select what byte(s) will be read or written
+
+|A1,A2| HBE=0 A0=1 | HBE=1 A0=0 |
+|-----|:----------:|:----------:|
+| 0,0 |     B1     |     B0     |
+| 0,1 |     B3     |     B2     |
+| 1,0 |     B5     |     B4     |
