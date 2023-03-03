@@ -2,6 +2,7 @@
 *.vpi
 *.lx2
 *.o
+*.bf.asm
 *.swp
 *.memdump
 *.lxt # Not sure when those crop up
