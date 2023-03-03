@@ -40,7 +40,7 @@ assign external_data_bus=read?data_bus_output_register:16'hz;
 reg [`PROC_STATE_BITS-1:0] state;
 
 /*############ Decoder ########################################################## */
-wire Wbit, Sbit, unaligning_instruction,opcode_size;
+wire Wbit, Sbit, opcode_size;
 wire [`PROC_STATE_BITS-1:0] next_state;
 wire [2:0]RM;
 wire [15:0]DE_PARAM1;// Input param1 form decoder to alu
@@ -48,7 +48,7 @@ wire [15:0]DE_PARAM2;
 wire DE_ERROR,DE_HALT;
 wire [3:0]DE_reg_read_port1_addr,DE_reg_write_addr,DE_reg_read_port2_addr;
 wire [11:0]DE_REGISTER_CONTROL;
-wire [3:0]INSTRUCTION_INFO;
+wire [2:0]INSTRUCTION_INFO;
 wire [1:0]DECODER_SIGNALS;
 wire [`UCODE_ADDR_BITS-1:0] ucode_seq_addr_entry;
 
@@ -79,9 +79,8 @@ decoder decoder(
 	.instruction_size(DE_instruction_size)
 );
 
-assign Wbit=INSTRUCTION_INFO[3:3];
-assign Sbit=INSTRUCTION_INFO[2:2];
-assign unaligning_instruction=INSTRUCTION_INFO[1:1];
+assign Wbit=INSTRUCTION_INFO[2:2];
+assign Sbit=INSTRUCTION_INFO[1:1];
 assign opcode_size=INSTRUCTION_INFO[0:0];
 
 assign DE_reg_write_addr=DE_REGISTER_CONTROL[11:8];
