@@ -17,6 +17,7 @@
 #
 
 SYSTEM_VVP=system/system.vvp
+VERILATOR_BIN=system/obj_dir/Vsystem
 BOOT_CODE=boot_code/brainfuck_mandelbrot.txt
 GTKWSAVE=./gtkwave_savefile.gtkw
 MICROCODE=system/ucode.txt
@@ -37,6 +38,10 @@ boot_code/%.txt:
 .PHONY:${SYSTEM_VVP}
 ${SYSTEM_VVP}:
 	${Q}make ${MAKEOPTS} -C system system.vvp
+
+.PHONY:${VERILATOR_BIN}
+${VERILATOR_BIN}:
+	${Q}make ${MAKEOPTS} -C system obj_dir/Vsystem
 
 .PHONY: clean
 clean:

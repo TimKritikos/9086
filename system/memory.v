@@ -17,8 +17,13 @@
    You should have received a copy of the GNU General Public License
    along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
 
+// don't ask for the full 1MiB especially since we don't even have segmentation
+/* verilator lint_off UNUSEDSIGNAL */
 module doublemem(input [19:0] address,inout wire [15:0] data ,input rd,input wr,input BHE,input cs);
+/* verilator lint_on UNUSEDSIGNAL */
+
 reg [15:0] memory [0:32768];
+
 initial begin
 	string boot_code;
 	if(!$value$plusargs("BOOT_CODE=%s",boot_code))begin
@@ -28,15 +33,15 @@ initial begin
 	$readmemh(boot_code, memory,0,16383);
 end
 
-assign data[7:0] = !address[0:0] & !rd & !cs ? memory[address[15:1]][15:8]  : 16'hz;
+assign data[7:0] = !address[0:0] & !rd & !cs ? memory[address[16:1]][15:8]  : 8'hz;
 
-assign data[15:8] =     !BHE     & !rd & !cs ? memory[address[15:1]][7:0] : 16'hz;
+assign data[15:8] =     !BHE     & !rd & !cs ? memory[address[16:1]][7:0] : 8'hz;
 
 always @(negedge wr) begin
 	if(BHE==0)
-		memory[address[15:1]][7:0]=data[15:8];
+		memory[address[16:1]][7:0]<=data[15:8];
 	if(address[0]==0)
-		memory[address[15:1]][15:8]=data[7:0];
+		memory[address[16:1]][15:8]<=data[7:0];
 end
 
 endmodule

@@ -25,18 +25,25 @@ reg reset;
 reg  clk_enable;
 wire [19:0]address_bus;
 wire [15:0]data_bus;
-wire rd,wr,romcs,HALT;
+wire rd,wr,HALT;
 wire ERROR;
 wire IOMEM;
 
-processor p(clock,reset,address_bus,data_bus,rd,wr,BHE,IOMEM,HALT,ERROR);
-doublemem sysmem(address_bus,data_bus,rd,wr,BHE,IOMEM);
+system system( .clock(clock),
+	.reset(reset),
+	.address_bus(address_bus),
+	.data_bus(data_bus),
+	.rd(rd),
+	.wr(wr),
+	.HALT(HALT),
+	.ERROR(ERROR),
+	.IOMEM(IOMEM)
+);
 
 `define CPU_SPEED 1000
 
 clock_gen #(.FREQ(1000)) u1(clk_enable, clock);
 
-assign romcs=0;
 integer cycles=0;
 
 string memdump_name;
@@ -44,7 +51,7 @@ initial begin
 	string waveform_name;
 	if($value$plusargs("WAVEFORM=%s",waveform_name))begin
 		$dumpfile(waveform_name);
-		$dumpvars(0,p,u1);
+		$dumpvars(0,system);
 	end
 	clk_enable = 1;
 
@@ -56,20 +63,12 @@ initial begin
 	reset = 1;
 end
 
-always @(posedge HALT) begin
-	$display("Processor halted.\nCycles run for: %d",cycles);
-	if($value$plusargs("MEMDUMP=%s",memdump_name))begin
-		$writememh(memdump_name, sysmem.memory,0,32767);
-	end
-	#(`CPU_SPEED) //Just for the waveform
-	$finish;
-end
 
 always @(posedge ERROR) begin
 	clk_enable <= 0;
 	$display("PROCESSOR RUN INTO AN ERROR.\nCycles run for: %d",cycles);
 	if($value$plusargs("MEMDUMP=%s",memdump_name))begin
-		$writememh(memdump_name, sysmem.memory,0,32767);
+		$writememh(memdump_name, system.sysmem.memory,0,32767);
 	end
 	#(`CPU_SPEED) //Just for the waveform
 	$finish;
