@@ -34,11 +34,11 @@ reg [15:0] registers [7:0];
 
 assign read_port1_data[15:8] = read_port1_addr[3:3] ? registers[read_port1_addr[2:0]][15:8] : 8'hz ;
 assign read_port1_data[7:0] = ( read_port1_addr[3:3] ? registers[read_port1_addr[2:0]][7:0] :
-	( read_port1_addr[2:2] ? {8'b0,registers[read_port1_addr[1:0]][15:8]} : {8'b0,registers[read_port1_addr[1:0]][7:0]} ) );
+	( read_port1_addr[2:2] ? registers[ {1'b0,read_port1_addr[1:0]} ][15:8] : registers[ {1'b0,read_port1_addr[1:0]} ][7:0] ) );
 
 assign read_port2_data[15:8] = read_port2_addr[3:3] ? registers[read_port2_addr[2:0]][15:8] : 8'hz ;
 assign read_port2_data[7:0] = ( read_port2_addr[3:3] ? registers[read_port2_addr[2:0]][7:0] :
-	( read_port2_addr[2:2] ? {8'b0,registers[read_port2_addr[1:0]][15:8]} : {8'b0,registers[read_port2_addr[1:0]][7:0]} ) );
+	( read_port2_addr[2:2] ? registers[ {1'b0,read_port2_addr[1:0]} ][15:8] : registers[ {1'b0,read_port2_addr[1:0]} ][7:0] ) );
 
 `ifdef DEBUG_REG_WRITES
 	string debug_name;
@@ -50,15 +50,15 @@ assign write_Wbit=write_port1_addr[3:3];
 always @(negedge write_port1_we) begin
 	if(write_Wbit==1)begin
 		/* Word  : AX,CX,DX,BX,SP,BP,SI,DI */
-		registers[write_port1_addr[2:0]]=write_port1_data;
+		registers[write_port1_addr[2:0]] <= write_port1_data;
 	end else begin
 		/* Byte  : AL,CL,DL,BL,AX,CX,DX,BX */
 		if(write_port1_addr[2:2]==1)begin
 			/* Byte */
-			registers[write_port1_addr[1:0]][15:8]=write_port1_data[7:0];
+			registers[ {1'b0,write_port1_addr[1:0]} ][15:8] <= write_port1_data[7:0];
 		end else begin
 			/* Byte */
-			registers[write_port1_addr[1:0]][7:0]=write_port1_data[7:0];
+			registers[ {1'b0,write_port1_addr[1:0]} ][7:0] <= write_port1_data[7:0];
 		end
 	end
 

@@ -46,10 +46,12 @@ initial begin
 		$dumpfile(waveform_name);
 		$dumpvars(0,p,u1);
 	end
-	reset = 0;
 	clk_enable = 1;
 
-	#($random%500)
+	reset = 1;
+	#(`CPU_SPEED*2)
+	reset = 0;
+	#($random%1000)
 	#(`CPU_SPEED) 
 	reset = 1;
 end
@@ -76,6 +78,8 @@ end
 always @(posedge clock)begin
 	if(reset==1)
 		cycles=cycles+1;
+	else
+		cycles=0;
 end
 
 endmodule

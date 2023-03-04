@@ -29,19 +29,20 @@ module microcode(
 initial begin
 	string ucode_path;
 	if($value$plusargs("MICROCODE=%s",ucode_path))begin
-		$readmemb(ucode_path,ucode,0,`UCODE_SIZE-1);
+		$readmemb(ucode_path,ucode_rom,0,`UCODE_SIZE-1);
 	end else begin
 		$display("Please supply microcode rom file as a runtime vvp argument +MICROCODE=<path>");
 		$finish;
 	end
 end
 
-reg [`UCODE_DATA_BITS-1:0] ucode [ 0:`UCODE_SIZE-1 ];
+reg [`UCODE_DATA_BITS-1:0] ucode_rom [ 0:`UCODE_SIZE-1 ];
 
-assign DATA=ucode[ADDR];
+assign DATA=ucode_rom[ADDR];
 
 endmodule
 
+// verilator lint_off UNUSEDSIGNAL
 module decoder(
 	input wire [15:0] CIR,input wire [15:0] FLAGS, output wire [2:0] INSTRUCTION_INFO, output wire [1:0]DECODER_SIGNALS,output reg [`PROC_STATE_BITS-1:0]next_state
 	,output reg [2:0]IN_MOD, output reg [2:0]RM, output reg [15:0] PARAM1,output reg [15:0] PARAM2
@@ -51,6 +52,7 @@ module decoder(
 	,output reg [`UCODE_ADDR_BITS-1:0] seq_addr_entry, input wire SIMPLE_MICRO, input wire [`UCODE_ADDR_BITS-1:0] seq_addr_input
 	,output reg [2:0]instruction_size
 );
+// verilator lint_on UNUSEDSIGNAL
 
 reg [3:0]reg_read_port1_addr;
 reg [3:0]reg_read_port2_addr;
@@ -66,23 +68,31 @@ assign DECODER_SIGNALS={ERROR,HALT};
 
 
 
+// verilator lint_off UNUSEDSIGNAL
 wire [`UCODE_DATA_BITS-1:0] ucode_data;
-reg [`UCODE_ADDR_BITS-1:0] UCODE_ADDR;
+// verilator lint_on UNUSEDSIGNAL
+
 microcode ucode(seq_addr_input,ucode_data);
 
 /* 0 0 0 0  0 0 0 0 | 0 0 0 0  0 0 0 0 | 0 0 0 0  0 0 0 0 | 0 0 0 0  0 0 0 0 */
 
-`define invalid_instruction next_state=`PROC_IF_STATE_ENTRY;ERROR=1;IN_MOD=2'b11;
+`define invalid_instruction next_state=`PROC_IF_STATE_ENTRY;ERROR<=1;IN_MOD=3'b011;seq_addr_entry<=`UCODE_NO_INSTRUCTION;
+
 
 //TODO: A possible optimisation for instruction with 8bit parameter and
 //opcode_size=0 would be to set PARAM1 here instead of sending execution over
 //to PROC_DE_LOAD_8_PARAM
 
+`define normal_instruction seq_addr_entry<=`UCODE_NO_INSTRUCTION;ERROR<=0;HALT<=0;
+
+// I use blocking for basically putting names on the different fields of CIR and
+// then branching off of that instead of the raw bits. otherwise the code
+// would be identical
+// verilator lint_off BLKSEQ
 always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 	if (SIMPLE_MICRO==0)begin
-		ERROR=0;HALT=0;seq_addr_entry=`UCODE_NO_INSTRUCTION;
-		casex({CIR[15:8],CIR[5:3]})
-			11'b0000_010x_xxx : begin
+		casez({CIR[15:8],CIR[5:3]})
+			11'b0000_010?_??? : begin
 				/*     ADD - Add Immediate word/byte to accumulator       */
 				/* 0 0 0 0  0 1 0 W |       DATA       |     DATA if W   |*/
 				opcode_size=0;
@@ -92,7 +102,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				end else begin
 					instruction_size=2;
 				end
-				IN_MOD=2'b11;
+				IN_MOD=3'b011;
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b01;
 				OUT_MOD=3'b011;
@@ -103,9 +113,10 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					next_state=`PROC_DE_LOAD_16_PARAM;
 				else
 					next_state=`PROC_DE_LOAD_8_PARAM;
+				`normal_instruction;
 			end
-			11'b1000_00xx_101, /* SUB */
-				11'b1000_00xx_000 : /* ADD */ begin
+			11'b1000_00??_101, /* SUB */
+				11'b1000_00??_000 : /* ADD */ begin
 				/*                                  ADD - Add Immediate word/byte to register/memory                                      */
 				/* 1 0 0 0  0 0 S W | MOD 0 0  0  R/M  |     < DISP LO >  |     < DISP HI >   |      DATA        |      DATA if W    |    */
 				/*                                  SUB - Subtract immediate word/byte from register/memory                               */
@@ -113,17 +124,17 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				opcode_size=1;
 				Wbit=CIR[8:8];
 				Sbit=CIR[9:9];
-				IN_MOD=CIR[7:6];
+				IN_MOD={1'b0,CIR[7:6]};
 				RM=CIR[2:0];
 				in_alu1_sel1=2'b00;
-				if(IN_MOD==2'b11)begin
+				if(IN_MOD==3'b011)begin
 					in_alu1_sel2=2'b01;
 					reg_read_port2_addr={Wbit,RM};
 					reg_write_addr={Wbit,RM};
 				end else begin
 					in_alu1_sel2=2'b00;
 				end
-				OUT_MOD={1'b0,IN_MOD};
+				OUT_MOD=IN_MOD;
 				case({Sbit,Wbit})
 					2'b00,2'b11:begin
 						next_state=`PROC_DE_LOAD_8_PARAM;
@@ -145,14 +156,15 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 						`invalid_instruction
 					end
 				endcase
+				`normal_instruction;
 			end
-			11'b1000_00xx_111 : begin
+			11'b1000_00??_111 : begin
 				/*                                  CMP - compare Immediate with register / memory                                        */
 				/* 1 0 0 0  0 0 S W | MOD 1 1  1  R/M  |     < DISP LO >  |     < DISP HI >   |      DATA        |      DATA if W    |    */
 				opcode_size=1;
 				Wbit=CIR[8:8];
 				Sbit=CIR[9:9];
-				IN_MOD=CIR[7:6];
+				IN_MOD={1'b0,CIR[7:6]};
 				RM=CIR[2:0];
 				case({Sbit,Wbit})
 					2'b00,2'b11:begin
@@ -168,7 +180,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu1_sel1=2'b00;
 				OUT_MOD=3'b100;
 				ALU_1OP=`ALU_OP_SUB;
-				if(IN_MOD==2'b11)begin
+				if(IN_MOD==3'b011)begin
 					/*compare register with param*/
 					in_alu1_sel2=2'b01;
 					reg_read_port2_addr={Wbit,RM};
@@ -179,14 +191,15 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					in_alu1_sel2=2'b00;
 					next_state=`PROC_DE_LOAD_16_PARAM; /*will the call MEMIO_READ*/
 				end
+				`normal_instruction;
 			end
-			11'b1011_0xxx_xxx : begin
+			11'b1011_0???_??? : begin
 				/*        MOV - Move Immediate byte to register            */
 				/* 1 0 1 1  W  REG  |       DATA       |     DATA if W    |*/
 				Wbit=CIR[11:11]; /* IS 0 */
 				instruction_size=2;
 				opcode_size=0;
-				IN_MOD=2'b11;
+				IN_MOD=3'b011;
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b00;
 				OUT_MOD=3'b011;
@@ -195,13 +208,14 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				PARAM2=0;
 				ALU_1OP=`ALU_OP_ADD;
 				next_state=`PROC_EX_STATE_ENTRY;
+				`normal_instruction;
 			end
-			11'b1011_1xxx_xxx : begin
+			11'b1011_1???_??? : begin
 				/*MOV - Move Immediate word to register*/
 				Wbit=CIR[11:11]; /*IS 1 */
 				instruction_size=3;
 				opcode_size=0;
-				IN_MOD=2'b11;
+				IN_MOD=3'b011;
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b00;
 				OUT_MOD=3'b011;
@@ -209,9 +223,9 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				ALU_1OP=`ALU_OP_ADD;
 				PARAM2=0;
 				next_state=`PROC_DE_LOAD_16_PARAM;
+				`normal_instruction;
 			end
-
-			11'b1000_10xx_xxx : begin
+			11'b1000_10??_??? : begin
 				/*                      MOV - Reg/Mem to/from register                        */
 				/* 1 0 0 0  1 0 D W | MOD   REG    RM  |    < DISP LO >   |    < DISP HI >   |*/
 				opcode_size=1;
@@ -223,7 +237,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				if(CIR[9:9] == 1)begin
 					/* Mem/Reg to reg */
 					IN_MOD={1'b0,CIR[7:6]};
-					if(IN_MOD==2'b11)begin
+					if(IN_MOD==3'b011)begin
 						/*Reg to Reg*/
 						in_alu1_sel2=2'b01;
 						reg_read_port2_addr={Wbit,RM};
@@ -239,7 +253,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					/* Reg to Mem/Reg */
 					IN_MOD=3'b011;
 					OUT_MOD={1'b0,CIR[7:6]};
-					if(IN_MOD==2'b11)begin
+					if(IN_MOD==3'b011)begin
 						/*Reg to Reg*/
 						in_alu1_sel2=2'b01;
 						reg_write_addr={Wbit,RM};
@@ -251,10 +265,11 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					end
 					reg_read_port2_addr={Wbit,CIR[5:3]};
 				end
-
 				ALU_1OP=`ALU_OP_ADD;
+
+				`normal_instruction;
 			end
-			11'b0100_xxxx_xxx:begin//DEC
+			11'b0100_????_???:begin//DEC
 				/* DEC - Decrement Register */
 				/*   | 0 1 0 0  1  REG  |   */
 				/* INC - Increment Register */
@@ -265,7 +280,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu1_sel1=2'b01;
 				in_alu1_sel2=2'b00;
 				OUT_MOD=3'b011;
-				IN_MOD=2'b11;
+				IN_MOD=3'b011;
 				PARAM2=1;
 				reg_read_port1_addr={1'b1,CIR[10:8]};
 				reg_write_addr={1'b1,CIR[10:8]};
@@ -274,8 +289,9 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				else
 					ALU_1OP=`ALU_OP_SUB;
 				next_state=`PROC_EX_STATE_ENTRY;
+				`normal_instruction;
 			end
-			11'b1111_111x_00x : begin
+			11'b1111_111?_00? : begin
 				/*                          INC - Register/Memory                            */
 				/* 1 1 1 1  1 1 1 W | MOD 0 0  0  R/M  |    < DISP LO>    |    < DISP HI>    */
 				/*                          DEC - Register/Memory                            */
@@ -283,33 +299,37 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				instruction_size=2;
 				opcode_size=1;
 				Wbit=CIR[8:8];
-				IN_MOD=CIR[7:6];
+				IN_MOD={1'b0,CIR[7:6]};
 				RM=CIR[2:0];
-				in_alu1_sel2=(IN_MOD==2'b11)? 2'b01 : 2'b00;
+				in_alu1_sel2=(IN_MOD==3'b011)? 2'b01 : 2'b00;
 				in_alu1_sel1=2'b00;/* number 1 */
 				PARAM1=1;
-				OUT_MOD={1'b0,IN_MOD};
+				OUT_MOD=IN_MOD;
 
-				/*in case IN_MOD=11 */
+				/*in case IN_MOD=011 */
 				reg_read_port2_addr={1'b0,RM};
 				reg_write_addr={1'b0,RM};
 
 				ALU_1OP=(CIR[3:3]==1)?`ALU_OP_SUB_REVERSE:`ALU_OP_ADD;
-				if ( IN_MOD == 2'b11 )
+				if ( IN_MOD == 3'b011 )
 					next_state=`PROC_EX_STATE_ENTRY;
 				else
 					next_state=`PROC_MEMIO_READ;
+				`normal_instruction;
 			end
-			11'b1111_0100_xxx : begin
+			11'b1111_0100_??? : begin
 				/*     HLT - Halt     */
 				/* 1 1 1 1  0 1 0 0 | */
 				instruction_size=1;
 				opcode_size=0;
-				IN_MOD=2'b11;
-				HALT=1;
+				IN_MOD=3'b011;
+				HALT<=1;
+				ERROR<=0;
+				seq_addr_entry<=`UCODE_NO_INSTRUCTION;
 				next_state=`PROC_HALT_STATE;
+
 			end
-			11'b0011_110x_xxx : begin
+			11'b0011_110?_??? : begin
 				/*         CMP - Compare Immediate with accumulator        */
 				/* 0 0 1 1  1 1 0 W |       DATA       |     DATA if W    |*/
 				/*                                                         */
@@ -322,7 +342,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				end else begin
 					instruction_size=2;
 				end
-				IN_MOD=2'b11;
+				IN_MOD=3'b011;
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b01;
 				reg_read_port2_addr={Wbit,3'b000};
@@ -334,8 +354,9 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					PARAM1[7:0]=CIR[7:0];
 					next_state=`PROC_EX_STATE_ENTRY;
 				end
+				`normal_instruction;
 			end
-			11'b0111_xxxx_xxx:begin
+			11'b0111_????_???:begin
 				/*     Conditional relative jumps       */
 				/*        JE/JZ - Jump on Zero          */
 				/* 0 1 1 1  0 1 0 0 |     IP-INC8      |*/
@@ -386,8 +407,9 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 						`invalid_instruction; /*We don't support that condition*/
 					end
 				endcase
+				`normal_instruction;
 			end
-			11'b1110_1011_xxx:begin
+			11'b1110_1011_???:begin
 				/* JMP - Unconditional jump direct within segment (short) */
 				/*        | 1 1 1 0  1 0 1 1 |     IP-INC-LO    |         */
 				instruction_size=2;
@@ -399,8 +421,9 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				ALU_1OP=`ALU_OP_ADD_SIGNED_B;
 				OUT_MOD=3'b101;
 				next_state=`PROC_EX_STATE_ENTRY;
+				`normal_instruction;
 			end
-			11'b1100_1101_xxx:begin
+			11'b1100_1101_???:begin
 				/*    INT - execute interrupt handler   */
 				/* 1 1 0 0  1 1 0 1 |       DATA       |*/
 				instruction_size=2;
@@ -410,8 +433,9 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					$write("%s" ,register_file.registers[2][7:0]); /*TODO:Could trigger erroneously while CIR is not final*/
 				end
 				next_state=`PROC_IF_STATE_ENTRY;
+				`normal_instruction;
 			end
-			11'b1110_1000_xxx:begin
+			11'b1110_1000_???:begin
 				/*            CALL - Direct call within segment            */
 				/* 1 1 1 0  1 0 0 0 |    IP-INC-LO     |    IP-INC-HI     |*/
 
@@ -421,9 +445,9 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				Wbit=1;
 				Sbit=1;
 				PARAM2=2; //subtract from sp
-				seq_addr_entry=`UCODE_CALL_ENTRY;
+				seq_addr_entry<=`UCODE_CALL_ENTRY;
 			end
-			11'b1100_0011_xxx:begin
+			11'b1100_0011_???:begin
 				/*  RET - Return from call within segment */
 				/*           | 1 1 0 0  0 0 1 1 |         */
 
@@ -433,20 +457,20 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				Wbit=1;
 				Sbit=0;
 				PARAM1=2;
-				seq_addr_entry=`UCODE_RET_ENTRY;
+				seq_addr_entry<=`UCODE_RET_ENTRY;
 			end
-			11'b1010_101x_xxx:begin
+			11'b1010_101?_???:begin
 				/*  STOS - Write byte/word to [DI] and increment accordingly */
 				/*                     | 1 0 1 0  1 0 1 W |                  */
 				opcode_size=0;
 				instruction_size=1;
 				Wbit=CIR[8:8];
 				Sbit=0;
-				RM=101;
-				seq_addr_entry=`UCODE_STOS_ENTRY;
+				RM=3'b101;
+				seq_addr_entry<=`UCODE_STOS_ENTRY;
 				PARAM2=(Wbit==1)?2:1;
 			end
-			11'b0101_0xxx_xxx:begin
+			11'b0101_0???_???:begin
 				/*  PUSH -  SP-=2; [SP]=REG   */
 				/*    | 0 1 0 1  0  REG  |    */
 				opcode_size=0;
@@ -455,9 +479,9 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				Sbit=0;
 				PARAM2=2;
 				reg_read_port2_addr={1'b1,CIR[10:8]};
-				seq_addr_entry=`UCODE_PUSH_ENTRY;
+				seq_addr_entry<=`UCODE_PUSH_ENTRY;
 			end
-			11'b1111_011x_000:begin
+			11'b1111_011?_000:begin
 				/*                                     TEST - Bitwise AND affecting only flags                                     */
 				/* 1 1 1 1  0 1 1 W | MOD 0 0  0  R/M  |    < DISP-LO >   |    < DISP-HI >   |       DATA       |    DATA if W     */
 				opcode_size=1;
@@ -474,7 +498,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu1_sel1=2'b00; /* PARAM1 */
 				ALU_1OP=`ALU_OP_AND;
 				case(IN_MOD)
-					2'b11:begin
+					3'b011:begin
 						in_alu1_sel2=2'b01;
 						reg_read_port2_addr={Wbit,RM};
 					end
@@ -483,8 +507,9 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					end
 				endcase
 				OUT_MOD=3'b100;/*NULL*/
+				`normal_instruction;
 			end
-			11'b0101_1xxx_xxx:begin
+			11'b0101_1???_???:begin
 				/*  POP - REG=[SP]; SP+=2   */
 				/*    | 0 1 0 1  1  REG  |    */
 				opcode_size=0;
@@ -493,7 +518,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				Sbit=0;
 				PARAM1=2;
 				reg_write_addr={1'b1,CIR[10:8]};
-				seq_addr_entry=`UCODE_POP_ENTRY;
+				seq_addr_entry<=`UCODE_POP_ENTRY;
 			end
 			11'b1111_1111_100:begin
 				/*            JMP - Unconditional indirect within segment jump               */
@@ -504,7 +529,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				IN_MOD={1'b0,CIR[7:6]};
 				RM=CIR[2:0];
 				in_alu1_sel1=2'b11;
-				if (IN_MOD==2'b11)begin
+				if (IN_MOD==3'b011)begin
 					in_alu1_sel2=2'b01;
 					reg_read_port2_addr={Wbit,RM};
 					next_state=`PROC_EX_STATE_ENTRY;
@@ -514,8 +539,9 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				end
 				ALU_1OP=`ALU_OP_ADD;
 				OUT_MOD=3'b101;
+				`normal_instruction;
 			end
-			11'b1100_011x_000:begin
+			11'b1100_011?_000:begin
 				/*                                MOV - Move immediate to register/memory                                          */
 				/* 1 1 0 0  0 1 1 W | MOD 0 0  0  R/M  |    < DISP-LO >   |    < DISP-HI >   |       DATA       |    DATA if W     */
 				Wbit=CIR[8:8];
@@ -533,7 +559,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				OUT_MOD={1'b0,CIR[7:6]};
 				IN_MOD=3'b011;
 				RM=CIR[2:0];
-
+				`normal_instruction;
 			end
 			default:begin
 				`invalid_instruction
@@ -543,7 +569,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 		/*Microcode output*/
 		//Sbit, Wbit, opcode_size and the others are still latched
 		//from when we ordered the switch to microcode
-		seq_addr_entry=ucode_data[5:0];
+		seq_addr_entry <= ucode_data[`UCODE_ADDR_BITS-1:0];
 		case(ucode_data[7:6])
 			2'b00: next_state=`PROC_EX_STATE_ENTRY;
 			2'b01: next_state=`PROC_DE_LOAD_16_PARAM;
@@ -565,6 +591,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			3'b100: ALU_1OP=`ALU_OP_XOR;
 			3'b101: ALU_1OP=`ALU_OP_ADD_SIGNED_B;
 			3'b110: ALU_1OP=`ALU_OP_SUB_REVERSE;
+			default: begin end
 		endcase
 		if(ucode_data[33:33]==0)
 			reg_read_port1_addr=ucode_data[25:22];
@@ -575,5 +602,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			Wbit=ucode_data[36:36];
 	end
 end
+`undef invalid_instruction
 
 endmodule
+// verilator lint_on BLKSEQ

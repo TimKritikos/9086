@@ -98,9 +98,9 @@ reg [15:0] CIR;
 reg [15:0] PARAM1;
 reg [15:0] PARAM2;
 
-reg [15:0]FLAGS;
-
-reg [15:0] BYTE_WRITE_TEMP_REG;//we read 16bits here if we want to change just 8 and leave the rest
+// verilator lint_off UNDRIVEN
+reg [15:0] FLAGS;
+// verilator lint_on UNDRIVEN
 
 //Architectural Register file
 reg [3:0] reg_write_addr;
@@ -129,10 +129,13 @@ register_file register_file(
 );
 
 reg [15:0] ProgCount;
-wire ProgCount_next_opcode;
-wire ProgCount_arg;
-assign ProgCount_next_opcode=ProgCount+instruction_size;
-assign ProgCount_arg=ProgCount+opcode_size+1;
+
+// verilator lint_off UNUSEDSIGNAL
+wire [15:0] ProgCount_next_opcode;
+wire [15:0] ProgCount_arg;
+assign ProgCount_next_opcode=ProgCount+{13'b0,instruction_size};
+assign ProgCount_arg=ProgCount+{15'b0,opcode_size}+16'd1;
+// verilator lint_on UNUSEDSIGNAL
 
 /*############ ALU / Execution units ########################################################## */
 //  ALU 1
@@ -146,7 +149,7 @@ mux4 #(.WIDTH(16)) MUX16_1A(
 /*0*/	PARAM1,
 /*1*/	reg_read_port1_data,
 /*2*/	ProgCount[15:0],
-/*3*/	16'b0000000000000000, /*0 Constant*/
+/*3*/	16'd0, /*0 Constant*/
 	in_alu1_sel1,
 	ALU_1A);
 
@@ -154,7 +157,7 @@ mux4 #(.WIDTH(16)) MUX16_1B(
 /*0*/	PARAM2,
 /*1*/	reg_read_port2_data,
 /*2*/	ProgCount[15:0],
-/*3*/	16'b0000000000000000, /*0 Constant*/
+/*3*/	16'd0, /*0 Constant*/
 	in_alu1_sel2,
 	ALU_1B);
 
@@ -175,29 +178,31 @@ ALU ALU1(
 /*############ Processor state machine ########################################################## */
 
 /*** RESET LOGIC ***/
+/* verilator lint_off MULTIDRIVEN */
 always @(negedge reset) begin
-	if (reset==0) begin
-		@(posedge clock);
-		state=`PROC_HALT_STATE;
-		ucode_seq_addr=`UCODE_NO_INSTRUCTION;
-		ProgCount=0;//TODO: Reset Vector
-		HALT=0;
-		reg_write_we=1;
-		IOMEM=0;
-		@(posedge reset)
-		@(negedge clock);
-		state=`PROC_IF_STATE_ENTRY;
-		ERROR=0;
-		SIMPLE_MICRO=0;
-		instruction_size_init=1;
-	end
+	state <= `PROC_HALT_STATE; //TODO: race condition ??
 end
+always @(posedge reset) begin
+	state <= `PROC_RESET;
+end
+/* verilator lint_on MULTIDRIVEN */
 
 /*** Processor stages ***/
-`define invalid_instruction state=`PROC_IF_STATE_ENTRY;ERROR=1;
+`define invalid_instruction state <= `PROC_IF_STATE_ENTRY;ERROR <= 1;
 
 always @(posedge clock) begin
 	case(state)
+		`PROC_RESET:begin
+			ucode_seq_addr <= `UCODE_NO_INSTRUCTION;
+			ProgCount <= 0;//TODO: Reset Vector
+			HALT <= 0;
+			ERROR <= 0;
+			IOMEM <= 0;
+			SIMPLE_MICRO <= 0;
+			reg_write_we <= 1;
+			instruction_size_init <= 1;
+			state <= `PROC_IF_STATE_ENTRY;
+		end
 		`PROC_HALT_STATE:begin
 		end
 		`PROC_IF_STATE_ENTRY:begin
@@ -213,13 +218,13 @@ always @(posedge clock) begin
 						$display("Fetched instruction at %0x",ProgCount - 0);
 				end
 			`endif
-			BHE = 0;
-			external_address_bus = ProgCount;
-			read = 0;
-			write = 1;
-			reg_write_we=1;
-			state=`PROC_IF_WRITE_CIR;
-			reg_write_in_sel=2'b00;
+			BHE <= 0;
+			external_address_bus <= {4'b0,ProgCount};
+			read <= 0;
+			write <= 1;
+			reg_write_we <= 1;
+			state <= `PROC_IF_WRITE_CIR;
+			reg_write_in_sel <= 2'b00;
 		end
 		`PROC_IF_WRITE_CIR:begin
 			/*I built the entire decode stage with CIR
@@ -227,40 +232,40 @@ always @(posedge clock) begin
 
 			if(instruction_size==1)begin
 				/*Half on CIR half on this address */
-				state=`PROC_DE_STATE_ENTRY;
+				state <= `PROC_DE_STATE_ENTRY;
 				if(ProgCount[0:0]==1)begin
-					CIR = {CIR[7:0],external_data_bus[15:8]};
+					CIR <= {CIR[7:0],external_data_bus[15:8]};
 				end else begin
-					CIR = {CIR[7:0],external_data_bus[7:0]};
+					CIR <= {CIR[7:0],external_data_bus[7:0]};
 				end
-				ProgCount=ProgCount+1;
+				ProgCount <= ProgCount+1;
 			end else begin
 				if(ProgCount[0:0]==1)begin
 					/* Half on this address half on the next*/
-					ProgCount=ProgCount+1;
+					ProgCount <= ProgCount+1;
 					CIR[15:8] <= external_data_bus[15:8];
-					state=`PROC_IF_STATE_EXTRA_FETCH_SET;
+					state <= `PROC_IF_STATE_EXTRA_FETCH_SET;
 				end else begin
 					/* Both on this address! */
-					ProgCount=ProgCount+2;
+					ProgCount <= ProgCount+2;
 					CIR <= {external_data_bus[7:0],external_data_bus[15:8]};
-					state=`PROC_DE_STATE_ENTRY;
+					state <= `PROC_DE_STATE_ENTRY;
 				end
 			end
 
 		end
 		`PROC_IF_STATE_EXTRA_FETCH_SET:begin
-			external_address_bus = ProgCount;
-			BHE=0;
-			state=`PROC_IF_STATE_EXTRA_FETCH;
+			external_address_bus <= {4'b0,ProgCount};
+			BHE <= 0;
+			state <= `PROC_IF_STATE_EXTRA_FETCH;
 		end
 		`PROC_IF_STATE_EXTRA_FETCH:begin
 			CIR[7:0] <= external_data_bus[7:0];
-			ProgCount=ProgCount+1;
-			state=`PROC_DE_STATE_ENTRY;
+			ProgCount <= ProgCount+1;
+			state <= `PROC_DE_STATE_ENTRY;
 		end
 		`PROC_DE_STATE_ENTRY:begin
-			external_address_bus = ProgCount;
+			external_address_bus <= {4'b0,ProgCount};
 			if(SIMPLE_MICRO==0)begin
 				/*This flag is set at reset and jump because
 				 * at IF we need to know the size of the
@@ -269,110 +274,110 @@ always @(posedge clock) begin
 				 * incorrect in both cases. So when it gets
 				 * set reset it only at the start of the next
 				 * 8086 instruction */
-				instruction_size_init=0;
+				instruction_size_init <= 0;
 
 				/* We cannot set these directly within
 				* microcode so don't overwrite useful values
 				* each time the next microcode is executed.
 				* Note this still allows to set initial values
 				* at the start of the microcode */
-				PARAM1=DE_PARAM1;
-				PARAM2=DE_PARAM2;
+				PARAM1 <= DE_PARAM1;
+				PARAM2 <= DE_PARAM2;
 			end
-			ERROR=DE_ERROR;
-			HALT=DE_HALT;
-			reg_read_port1_addr=DE_reg_read_port1_addr;
-			reg_read_port2_addr=DE_reg_read_port2_addr;
-			reg_write_addr=DE_reg_write_addr;
+			ERROR <= DE_ERROR;
+			HALT <= DE_HALT;
+			reg_read_port1_addr <= DE_reg_read_port1_addr;
+			reg_read_port2_addr <= DE_reg_read_port2_addr;
+			reg_write_addr <= DE_reg_write_addr;
 			if ( (ucode_seq_addr==`UCODE_NO_INSTRUCTION) && (ucode_seq_addr_entry!=`UCODE_NO_INSTRUCTION) )begin
 				/*switch to microcode decoding*/
-				ucode_seq_addr=ucode_seq_addr_entry;
-				SIMPLE_MICRO=1;
+				ucode_seq_addr <= ucode_seq_addr_entry;
+				SIMPLE_MICRO <= 1;
 				/*keep state the same and rerun decode this time with all the data from the microcode rom*/
 			end else begin
-				state=next_state;
+				state <= next_state;
 			end
 		end
 		`PROC_DE_LOAD_REG_TO_PARAM:begin
-			PARAM2=reg_read_port2_data;
+			PARAM2<=reg_read_port2_data;
 			case(IN_MOD)
-				3'b000,3'b001,3'b010: state=`PROC_MEMIO_READ;
-				default:              state=`PROC_EX_STATE_ENTRY;
+				3'b000,3'b001,3'b010: state <= `PROC_MEMIO_READ;
+				default:              state <= `PROC_EX_STATE_ENTRY;
 			endcase
 		end
 		`PROC_DE_LOAD_8_PARAM:begin
 			if(opcode_size==0)begin
 				if({Sbit,Wbit}==2'b11)begin
 					/*signed "16bit" read*/
-					PARAM1 = {{8{CIR[7:7]}},CIR[7:0]};
+					PARAM1 <= {{8{CIR[7:7]}},CIR[7:0]};
 				end else begin
-					PARAM1[7:0] = CIR[7:0];
+					PARAM1[7:0] <= CIR[7:0];
 				end
 				case(IN_MOD)
-					3'b000,3'b001,3'b010: state=`PROC_MEMIO_READ;
-					default:              state=`PROC_EX_STATE_ENTRY;
+					3'b000,3'b001,3'b010: state <= `PROC_MEMIO_READ;
+					default:              state <= `PROC_EX_STATE_ENTRY;
 				endcase
 			end else begin
 				if(ProgCount[0:0]==1)begin
 					if({Sbit,Wbit}==2'b11)begin
 						/*signed "16bit" read*/
-						PARAM1 = {{8{external_data_bus[15:15]}},external_data_bus[15:8]};
+						PARAM1 <= {{8{external_data_bus[15:15]}},external_data_bus[15:8]};
 					end else begin
-						PARAM1[7:0] = external_data_bus[15:8];
+						PARAM1[7:0] <= external_data_bus[15:8];
 					end
 				end else begin
 					if({Sbit,Wbit}==2'b11)begin
 						/*signed "16bit" read*/
-						PARAM1 = {{8{external_data_bus[7:7]}},external_data_bus[7:0]};
+						PARAM1 <= {{8{external_data_bus[7:7]}},external_data_bus[7:0]};
 					end else begin
-						PARAM1[7:0] = external_data_bus[7:0];
+						PARAM1[7:0] <= external_data_bus[7:0];
 					end
 				end
-				ProgCount=ProgCount+1;
+				ProgCount <= ProgCount+1;
 				case(IN_MOD)
-					3'b000,3'b001,3'b010: state=`PROC_MEMIO_READ;
-					default:              state=`PROC_EX_STATE_ENTRY;
+					3'b000,3'b001,3'b010: state <= `PROC_MEMIO_READ;
+					default:              state <= `PROC_EX_STATE_ENTRY;
 				endcase
 			end
 		end
 		`PROC_DE_LOAD_16_PARAM:begin
 			if(opcode_size==0)begin
-				PARAM1[7:0] = CIR[7:0];
+				PARAM1[7:0] <= CIR[7:0];
 				if(ProgCount[0:0]==1)begin
-					PARAM1[15:8] = external_data_bus[15:8];
+					PARAM1[15:8] <= external_data_bus[15:8];
 				end else begin
-					PARAM1[15:8] = external_data_bus[7:0];
+					PARAM1[15:8] <= external_data_bus[7:0];
 				end
-				ProgCount=ProgCount+1;
+				ProgCount <= ProgCount+1;
 				case(IN_MOD)
-					3'b000,3'b001,3'b010: state=`PROC_MEMIO_READ;
-					default:              state=`PROC_EX_STATE_ENTRY;
+					3'b000,3'b001,3'b010: state <= `PROC_MEMIO_READ;
+					default:              state <= `PROC_EX_STATE_ENTRY;
 				endcase
 			end else begin
 				if(ProgCount[0:0]==1)begin
-					ProgCount=ProgCount+1;
-					PARAM1[7:0] = external_data_bus[15:8];
-					state=`PROC_DE_LOAD_16_EXTRA_FETCH_SET;
+					ProgCount <= ProgCount+1;
+					PARAM1[7:0] <= external_data_bus[15:8];
+					state <= `PROC_DE_LOAD_16_EXTRA_FETCH_SET;
 				end else begin
-					PARAM1 = external_data_bus;
-					ProgCount=ProgCount+2;
+					PARAM1 <= external_data_bus;
+					ProgCount <= ProgCount+2;
 					case(IN_MOD)
-						3'b000,3'b001,3'b010: state=`PROC_MEMIO_READ;
-						default:              state=`PROC_EX_STATE_ENTRY;
+						3'b000,3'b001,3'b010: state <= `PROC_MEMIO_READ;
+						default:              state <= `PROC_EX_STATE_ENTRY;
 					endcase
 				end
 			end
 		end
 		`PROC_DE_LOAD_16_EXTRA_FETCH_SET:begin
-			external_address_bus = ProgCount;
-			state=`PROC_DE_LOAD_16_EXTRA_FETCH;
+			external_address_bus <= {4'b0,ProgCount};
+			state <= `PROC_DE_LOAD_16_EXTRA_FETCH;
 		end
 		`PROC_DE_LOAD_16_EXTRA_FETCH:begin
-			ProgCount=ProgCount+1;
-			PARAM1[15:8] = external_data_bus[7:0];
+			ProgCount <= ProgCount+1;
+			PARAM1[15:8] <= external_data_bus[7:0];
 			case(IN_MOD)
-				3'b000,3'b001,3'b010: state=`PROC_MEMIO_READ;
-				default:              state=`PROC_EX_STATE_ENTRY;
+				3'b000,3'b001,3'b010: state <= `PROC_MEMIO_READ;
+				default:              state <= `PROC_EX_STATE_ENTRY;
 			endcase
 		end
 		`PROC_MEMIO_READ:begin
@@ -400,13 +405,13 @@ always @(posedge clock) begin
 						end
 						3'b100:begin
 							/*[SI]*/
-							reg_read_port1_addr=4'b1110;
-							state=`PROC_MEMIO_READ_SETADDR;
+							reg_read_port1_addr <= 4'b1110;
+							state <= `PROC_MEMIO_READ_SETADDR;
 						end
 						3'b101:begin
 							/*[DI]*/
-							reg_read_port1_addr=4'b1111;
-							state=`PROC_MEMIO_READ_SETADDR;
+							reg_read_port1_addr <= 4'b1111;
+							state <= `PROC_MEMIO_READ_SETADDR;
 						end
 						3'b110:begin
 							/*d16 */
@@ -414,8 +419,8 @@ always @(posedge clock) begin
 						end
 						3'b111:begin
 							/*[BX]*/
-							reg_read_port1_addr=4'b1011;
-							state=`PROC_MEMIO_READ_SETADDR;
+							reg_read_port1_addr <= 4'b1011;
+							state <= `PROC_MEMIO_READ_SETADDR;
 						end
 					endcase
 					if(IN_MOD!=3'b000)begin
@@ -424,8 +429,8 @@ always @(posedge clock) begin
 					end
 				end
 				3'b110:begin /* SP Indirect read*/
-					reg_read_port1_addr=4'b1100;
-					state=`PROC_MEMIO_READ_SETADDR;
+					reg_read_port1_addr <= 4'b1100;
+					state <= `PROC_MEMIO_READ_SETADDR;
 				end
 				default:begin
 					`invalid_instruction
@@ -433,32 +438,32 @@ always @(posedge clock) begin
 			endcase
 		end
 		`PROC_MEMIO_READ_SETADDR:begin
-			external_address_bus = {5'b0000,reg_read_port1_data[15:0]};
-			state=reg_read_port1_data[0:0]?`PROC_MEMIO_GET_UNALIGNED_DATA:`PROC_MEMIO_GET_ALIGNED_DATA;
+			external_address_bus <= {4'b0,reg_read_port1_data[15:0]};
+			state <= reg_read_port1_data[0:0]?`PROC_MEMIO_GET_UNALIGNED_DATA:`PROC_MEMIO_GET_ALIGNED_DATA;
 		end
 		`PROC_MEMIO_GET_ALIGNED_DATA:begin
-			PARAM2=(Wbit==1)? external_data_bus : {8'b00000000,external_data_bus[7:0]} ;
-			state=`PROC_EX_STATE_ENTRY;
+			PARAM2 <= (Wbit==1)? external_data_bus : {8'b0,external_data_bus[7:0]} ;
+			state <= `PROC_EX_STATE_ENTRY;
 		end
 		`PROC_MEMIO_GET_UNALIGNED_DATA:begin
-			PARAM2={8'b00000000,external_data_bus[15:8]};
+			PARAM2 <= {8'b0,external_data_bus[15:8]};
 			if(Wbit==1) begin
-				state=`PROC_MEMIO_GET_SECOND_BYTE;
+				state <= `PROC_MEMIO_GET_SECOND_BYTE;
 			end else begin
-				state=`PROC_EX_STATE_ENTRY;
+				state <= `PROC_EX_STATE_ENTRY;
 			end
 		end
 		`PROC_MEMIO_GET_SECOND_BYTE:begin
-			external_address_bus=external_address_bus+1;
-			state=`PROC_MEMIO_GET_SECOND_BYTE1;
+			external_address_bus <= external_address_bus+1;
+			state <= `PROC_MEMIO_GET_SECOND_BYTE1;
 		end
 		`PROC_MEMIO_GET_SECOND_BYTE1:begin
-			PARAM2[15:8]=external_data_bus[7:0];
-			state=`PROC_EX_STATE_ENTRY;
+			PARAM2[15:8] <= external_data_bus[7:0];
+			state <= `PROC_EX_STATE_ENTRY;
 		end
 		`PROC_EX_STATE_ENTRY:begin
-			external_address_bus = ProgCount;
-			FLAGS[7:0] = ALU_1FLAGS[7:0];
+			external_address_bus <= {4'b0,ProgCount};
+			FLAGS[7:0] <= ALU_1FLAGS[7:0];
 			case(OUT_MOD)
 				3'b000,
 					3'b001,
@@ -482,13 +487,13 @@ always @(posedge clock) begin
 						end
 						3'b100:begin
 							/*[SI]*/
-							reg_read_port1_addr=4'b1110;
-							state=`PROC_MEMIO_WRITE;
+							reg_read_port1_addr <= 4'b1110;
+							state <= `PROC_MEMIO_WRITE;
 						end
 						3'b101:begin
 							/*[DI]*/
-							reg_read_port1_addr=4'b1111;
-							state=`PROC_MEMIO_WRITE;
+							reg_read_port1_addr <= 4'b1111;
+							state <= `PROC_MEMIO_WRITE;
 						end
 						3'b110:begin
 							/*d16 */
@@ -496,35 +501,35 @@ always @(posedge clock) begin
 						end
 						3'b111:begin
 							/*[BX]*/
-							reg_read_port1_addr=4'b1011;
-							state=`PROC_MEMIO_WRITE;
+							reg_read_port1_addr <= 4'b1011;
+							state <= `PROC_MEMIO_WRITE;
 						end
 					endcase
 				end
 				3'b011:begin
-					reg_write_we=0;
+					reg_write_we <= 0;
 					if (ucode_seq_addr==`UCODE_NO_INSTRUCTION)
-						state=`PROC_IF_STATE_ENTRY;
+						state <= `PROC_IF_STATE_ENTRY;
 					else
-						state=`PROC_NEXT_MICROCODE;
+						state <= `PROC_NEXT_MICROCODE;
 				end
 				3'b100:begin /*No output*/
 					if (ucode_seq_addr==`UCODE_NO_INSTRUCTION)
-						state=`PROC_IF_STATE_ENTRY;
+						state <= `PROC_IF_STATE_ENTRY;
 					else
-						state=`PROC_NEXT_MICROCODE;
+						state <= `PROC_NEXT_MICROCODE;
 				end
 				3'b101:begin /* Program Counter*/
-					ProgCount={5'b0000,ALU_1O[15:0]};
-					instruction_size_init=1;
+					ProgCount <= ALU_1O[15:0];
+					instruction_size_init <= 1;
 					if (ucode_seq_addr==`UCODE_NO_INSTRUCTION)
-						state=`PROC_IF_STATE_ENTRY;
+						state <= `PROC_IF_STATE_ENTRY;
 					else
-						state=`PROC_NEXT_MICROCODE;
+						state <= `PROC_NEXT_MICROCODE;
 				end
 				3'b110:begin /* SP Indirect write*/
-					reg_read_port1_addr=4'b1100;
-					state=`PROC_MEMIO_WRITE;
+					reg_read_port1_addr <= 4'b1100;
+					state <= `PROC_MEMIO_WRITE;
 				end
 				default:begin
 					`invalid_instruction
@@ -536,65 +541,66 @@ always @(posedge clock) begin
 			`ifdef DEBUG_MEMORY_WRITES
 				$display("Writing at %04x , %04x",reg_read_port1_data,ALU_1O);
 			`endif
-			external_address_bus = {5'b0000,reg_read_port1_data[15:0]};
-			state = (Wbit==0) ? `PROC_MEMIO_PUT_BYTE : (reg_read_port1_data[0:0]?`PROC_MEMIO_PUT_UNALIGNED_16BIT_DATA:`PROC_MEMIO_PUT_ALIGNED_16BIT_DATA) ;
+			external_address_bus <= {4'b0,reg_read_port1_data[15:0]};
+			state <= (Wbit==0) ? `PROC_MEMIO_PUT_BYTE : (reg_read_port1_data[0:0]?`PROC_MEMIO_PUT_UNALIGNED_16BIT_DATA:`PROC_MEMIO_PUT_ALIGNED_16BIT_DATA) ;
 		end
 		`PROC_MEMIO_PUT_UNALIGNED_16BIT_DATA:begin
-			read=1;
-			BHE=0;
-			data_bus_output_register={ALU_1O[7:0],ALU_1O[15:8]};
-			state=`PROC_MEMIO_PUT_UNALIGNED_PREP_NEXT;
+			read <= 1;
+			BHE <= 0;
+			data_bus_output_register <= {ALU_1O[7:0],ALU_1O[15:8]};
+			state <= `PROC_MEMIO_PUT_UNALIGNED_PREP_NEXT;
 		end
 		`PROC_MEMIO_PUT_UNALIGNED_PREP_NEXT:begin
-			write=0;
-			state=`PROC_MEMIO_PUT_UNALIGNED_PREP_NEXT2;
+			write <= 0;
+			state <= `PROC_MEMIO_PUT_UNALIGNED_PREP_NEXT2;
 		end
 		`PROC_MEMIO_PUT_UNALIGNED_PREP_NEXT2:begin
-			write=1;
-			external_address_bus=external_address_bus+1;
-			BHE=1;
-			state=`PROC_MEMIO_WRITE_EXIT;
+			write <= 1;
+			external_address_bus <= external_address_bus+1;
+			BHE <= 1;
+			state <= `PROC_MEMIO_WRITE_EXIT;
 		end
 		`PROC_MEMIO_PUT_ALIGNED_16BIT_DATA:begin
-			read=1;
-			data_bus_output_register={ALU_1O[15:8],ALU_1O[7:0]};
-			state=`PROC_MEMIO_WRITE_EXIT;
+			read <= 1;
+			data_bus_output_register <= {ALU_1O[15:8],ALU_1O[7:0]};
+			state <= `PROC_MEMIO_WRITE_EXIT;
 		end
 		`PROC_MEMIO_PUT_BYTE:begin
-			read=1;
-			state=`PROC_MEMIO_WRITE_EXIT;
+			read <= 1;
+			state <= `PROC_MEMIO_WRITE_EXIT;
 			if(reg_read_port1_data[0:0]==0) begin
-				BHE=1;
-				data_bus_output_register={8'b0,ALU_1O[7:0]};
+				BHE <= 1;
+				data_bus_output_register <= {8'b0,ALU_1O[7:0]};
 			end else begin
-				data_bus_output_register={ALU_1O[7:0],8'b0};
+				data_bus_output_register <= {ALU_1O[7:0],8'b0};
 			end
 		end
 		`PROC_MEMIO_WRITE_EXIT:begin
-			write=0;
+			write <= 0;
 			if (ucode_seq_addr==`UCODE_NO_INSTRUCTION)
-				state=`PROC_IF_STATE_ENTRY;
+				state <= `PROC_IF_STATE_ENTRY;
 			else
-				state=`PROC_NEXT_MICROCODE;
+				state <= `PROC_NEXT_MICROCODE;
 		end
 		`PROC_NEXT_MICROCODE:begin
-			read=0;
-			write=1; // maybe we are coming from MEMIO_WRITE
-			BHE=0;
-			ucode_seq_addr=ucode_seq_addr_entry; /*Reused for next address*/
-			if( ucode_seq_addr == `UCODE_NO_INSTRUCTION )begin
+			read <= 0;
+			write <= 1; // maybe we are coming from MEMIO_WRITE
+			BHE <= 0;
+			ucode_seq_addr <= ucode_seq_addr_entry; /*Reused for next address*/
+			if( ucode_seq_addr_entry == `UCODE_NO_INSTRUCTION )begin
 				/*Finished microcode*/
-				SIMPLE_MICRO=0;
-				state=`PROC_IF_STATE_ENTRY;
+				SIMPLE_MICRO <= 0;
+				state <= `PROC_IF_STATE_ENTRY;
 			end else begin
-				state=`PROC_DE_STATE_ENTRY;
+				state <= `PROC_DE_STATE_ENTRY;
 			end
-			reg_write_we=1;
+			reg_write_we <= 1;
 		end
 		default:begin
 		end
 	endcase
 end
+`undef invalid_instruction
 
 
 endmodule

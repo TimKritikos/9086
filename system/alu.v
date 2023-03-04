@@ -26,7 +26,7 @@ wire signed [7:0]SIGNED_8B;
 assign SIGNED_B=B;
 assign SIGNED_8B=B[7:0];
 
-assign FLAGS={(Wbit==1)?OUT[15:15]:OUT[7:7],(Wbit==1) ? (OUT[15:0]=='h0000) : (OUT[7:0]=='h00),5'b00000,C_FLAG};
+assign FLAGS={(Wbit==1)?OUT[15:15]:OUT[7:7],(Wbit==1) ? (OUT[15:0]=='h0000) : (OUT[7:0]=='h00),5'b0,C_FLAG};
 
 always @ ( * ) begin
 	if(Wbit==1)begin
@@ -35,9 +35,9 @@ always @ ( * ) begin
 			`ALU_OP_ADD_SIGNED_B: {C_FLAG,OUT}=A+SIGNED_B;
 			`ALU_OP_SUB: {C_FLAG,OUT}=A-B;
 			`ALU_OP_SUB_REVERSE: {C_FLAG,OUT}=B-A;
-			`ALU_OP_AND: OUT=A&B;
-			`ALU_OP_OR:  OUT=A|B;
-			`ALU_OP_XOR: OUT=A^B;
+			`ALU_OP_AND: begin C_FLAG=0;OUT=A&B; end
+			`ALU_OP_OR:  begin C_FLAG=0;OUT=A|B; end
+			`ALU_OP_XOR: begin C_FLAG=0;OUT=A^B; end
 			default:begin
 				OUT=0;
 				C_FLAG=0;
@@ -49,9 +49,9 @@ always @ ( * ) begin
 			`ALU_OP_ADD_SIGNED_B: {C_FLAG,OUT[7:0]}=A[7:0]+SIGNED_8B;
 			`ALU_OP_SUB: {C_FLAG,OUT[7:0]}=A[7:0]-B[7:0];
 			`ALU_OP_SUB_REVERSE: {C_FLAG,OUT[7:0]}=B[7:0]-A[7:0];
-			`ALU_OP_AND: OUT=A&B;
-			`ALU_OP_OR:  OUT=A|B;
-			`ALU_OP_XOR: OUT=A^B;
+			`ALU_OP_AND: begin C_FLAG=0;OUT=A&B; end
+			`ALU_OP_OR:  begin C_FLAG=0;OUT=A|B; end
+			`ALU_OP_XOR: begin C_FLAG=0;OUT=A^B; end
 			default:begin
 				OUT=0;
 				C_FLAG=0;
