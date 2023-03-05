@@ -17,7 +17,8 @@
    You should have received a copy of the GNU General Public License
    along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
 
-`timescale 1ns/1ps
+/*In hz */
+`define CPU_SPEED 1000
 
 module tb;
 wire clock;
@@ -40,45 +41,18 @@ system system( .clock(clock),
 	.IOMEM(IOMEM)
 );
 
-`define CPU_SPEED 1000
-
 clock_gen #(.FREQ(1000)) u1(clk_enable, clock);
-
-integer cycles=0;
 
 string memdump_name;
 initial begin
-	string waveform_name;
-	if($value$plusargs("WAVEFORM=%s",waveform_name))begin
-		$dumpfile(waveform_name);
-		$dumpvars(0,system);
-	end
 	clk_enable = 1;
 
 	reset = 1;
 	#(`CPU_SPEED*2)
 	reset = 0;
 	#($random%1000)
-	#(`CPU_SPEED) 
+	#(`CPU_SPEED)
 	reset = 1;
-end
-
-
-always @(posedge ERROR) begin
-	clk_enable <= 0;
-	$display("PROCESSOR RUN INTO AN ERROR.\nCycles run for: %d",cycles);
-	if($value$plusargs("MEMDUMP=%s",memdump_name))begin
-		$writememh(memdump_name, system.sysmem.memory,0,32767);
-	end
-	#(`CPU_SPEED) //Just for the waveform
-	$finish;
-end
-
-always @(posedge clock)begin
-	if(reset==1)
-		cycles=cycles+1;
-	else
-		cycles=0;
 end
 
 endmodule
@@ -91,7 +65,7 @@ parameter FREQ = 1000;  // in HZ
 parameter PHASE = 0;    // in degrees
 parameter DUTY = 50;    // in percentage 
 
-real clk_pd	= 1.0/FREQ * 1000000; 	// convert to ms
+real clk_pd	= 1.0/FREQ * 1000000000; 	// convert to ms
 real clk_on	= DUTY/100.0 * clk_pd;
 real clk_off	= (100.0 - DUTY)/100.0 * clk_pd;
 real quarter	= clk_pd/4;

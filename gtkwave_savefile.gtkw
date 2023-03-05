@@ -1,37 +1,42 @@
 [*]
-[*] GTKWave Analyzer v3.3.104 (w)1999-2020 BSI
-[*] Tue Feb 21 04:41:50 2023
+[*] GTKWave Analyzer v3.3.111 (w)1999-2020 BSI
+[*] Sat Mar  4 23:56:38 2023
 [*]
-[dumpfile] "/home/user/UNI_DATA/COMS30046_2022_TB-2/projects/9086/boot_code/brainfuck_compiled.lx2"
-[dumpfile_mtime] "Tue Feb 21 04:40:18 2023"
-[dumpfile_size] 21374
-[savefile] "/home/user/UNI_DATA/COMS30046_2022_TB-2/projects/9086/gtkwave_savefile.gtkw"
-[timestart] 513190000
-[size] 1342 1059
+[dumpfile] "/home/user/9086/boot_code/brainfuck_compiled.fst"
+[dumpfile_mtime] "Sat Mar  4 23:55:57 2023"
+[dumpfile_size] 464968
+[savefile] "/home/user/9086/gtkwave_savefile.gtkw"
+[timestart] 500000000
+[size] 1332 1017
 [pos] -1 -1
-*-23.795050 802940000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
-[treeopen] tb.
-[treeopen] tb.p.
+*-37.895050 40500000000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[treeopen] TOP.
+[treeopen] TOP.system.
 [sst_width] 221
 [signals_width] 293
 [sst_expanded] 1
 [sst_vpaned_height] 312
 @28
-tb.p.clock[0]
-tb.p.reset[0]
-tb.p.state[5:0]
-@23
-tb.p.ucode_seq_addr[4:0]
+TOP.system.clock
+TOP.system.reset
+TOP.system.p.state[5:0]
 @22
-tb.p.external_address_bus[19:0]
-tb.p.external_data_bus[15:0]
-tb.p.CIR[15:0]
-tb.p.PARAM1[15:0]
-tb.p.PARAM2[15:0]
+TOP.system.p.ucode_seq_addr[3:0]
+TOP.system.address_bus[19:0]
+TOP.system.data_bus[15:0]
+TOP.system.p.CIR[15:0]
+TOP.system.p.PARAM1[15:0]
+TOP.system.p.PARAM2[15:0]
 @28
-tb.p.read[0]
-tb.p.write[0]
-tb.p.ERROR[0]
-tb.p.SIMPLE_MICRO[0]
+TOP.system.p.read
+TOP.system.p.write
+@22
+TOP.system.p.ALU_1A[15:0]
+TOP.system.p.ALU_1B[15:0]
+TOP.system.p.ALU_1O[15:0]
+@28
+TOP.system.p.ERROR
+@29
+TOP.system.p.HALT
 [pattern_trace] 1
 [pattern_trace] 0

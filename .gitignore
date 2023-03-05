@@ -1,11 +1,10 @@
 *.vvp
 *.vpi
-*.lx2
+*.fst
 *.o
 *.bf.asm
 *.swp
 *.memdump
-*.lxt # Not sure when those crop up
 boot_code/brainfuck_interpreted.bin
 boot_code/brainfuck_interpreted.txt
 boot_code/brainfuck_mandelbrot.bin

@@ -2,7 +2,7 @@ SOURCE=brainfuck_interpreted.asm brainfuck_compiled.asm brainfuck_mandelbrot.asm
 BINARIES=$(subst .asm,.txt,${SOURCE})
 BUILD_FILES=${BINARIES}
 BUILD_FILES+=$(subst .asm,.memdump,${SOURCE})
-BUILD_FILES+=$(subst .asm,.lx2,${SOURCE})
+BUILD_FILES+=$(subst .asm,.fst,${SOURCE})
 BUILD_FILES+=$(subst .asm,.bin,${SOURCE})
 
 all: ${BINARIES}
@@ -19,4 +19,4 @@ include ../common.mk
 
 clean:
 	$(call QUIET_CLEAN,boot_code)
-	${Q}rm -f $(BUILD_FILES) *lxt *.bf.asm
+	${Q}rm -f $(BUILD_FILES) *.bf.asm
