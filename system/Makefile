@@ -29,14 +29,31 @@ MICROCODE=ucode.txt
 NO_ASM=0
 include ../common.mk
 
+#build options
+VERILATOR_OPTS += --cc --exe
+
+#binary options
+VERILATOR_OPTS += --trace-fst --threads 1 --autoflush
+
+#linter options
+VERILATOR_OPTS += -Wall --Wno-DECLFILENAME -Wno-SYNCASYNCNET  -Wno-MULTIDRIVEN
+
+#optimisation options
+VERILATOR_OPTS += -x-assign fast --x-initial fast
+#For testing use:
+#VERILATOR_OPTS=-x-assign unique --x-initial unique
+
 # COMPILING
 ${SYSTEM_VVP} : ${TOP_LEVEL_SOURCE} ${SOURCES} ${INCLUDES} ${EVENT_SIM_TESTBENCH}
 	${QUIET_IVERILOG}
 	${Q}iverilog -g2012 -o "$@" ${TOP_LEVEL_SOURCE} ${SOURCES} ${EVENT_SIM_TESTBENCH}
 
-${VERILATOR_BIN}: ${VERILATOR_TESTBENCH} ${TOP_LEVEL_SOURCE} ${SOURCES} ${INCLUDES}
+${VERILATOR_BIN}: ${VERILATOR_BIN}.mk
+	${Q}make ${MAKEOPTS} OPT_FAST="-O2 -march=native -mtune=native" -C obj_dir -f ../verilator_makefile Vsystem
+
+${VERILATOR_BIN}.mk: ${VERILATOR_TESTBENCH} ${TOP_LEVEL_SOURCE} ${SOURCES} ${INCLUDES}
 	${QUIET_VERILATOR}
-	${Q}verilator --trace-fst --cc --exe --build -j 0 $^ -Wall --Wno-DECLFILENAME -Wno-SYNCASYNCNET  -Wno-MULTIDRIVEN 2>&1 --threads 1 --autoflush >/dev/null #TODO: remove the silencing and make the generated Makefiles print quietly as well
+	${Q}verilator ${VERILATOR_OPTS} $^
 
 .PHONY: clean
 clean:

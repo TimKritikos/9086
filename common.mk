@@ -13,6 +13,7 @@ NUMACTL=#numactl -m 0 -C 0,1 --
 
 ifeq "${QUIET}" "1"
        QUIET_AS		= @echo   '  AS        '$@;
+       QUIET_CC		= @echo   '  CC        '$@;
        QUIET_VVP	= @echo   '  VVP       '$@;
        QUIET_IVERILOG	= @echo   '  IVERILOG  '$@;
        QUIET_VERILATOR	= @echo   '  VERILATOR '$@;
