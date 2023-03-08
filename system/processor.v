@@ -57,6 +57,7 @@ wire [2:0] DE_instruction_size;
 reg instruction_size_init;
 wire [2:0] instruction_size;
 assign instruction_size = instruction_size_init ? 3'b010 : DE_instruction_size;
+wire memio_address_select;
 
 decoder decoder(
 	.CIR(CIR),
@@ -76,7 +77,8 @@ decoder decoder(
 	.seq_addr_entry(ucode_seq_addr_entry),
 	.SIMPLE_MICRO(SIMPLE_MICRO),
 	.seq_addr_input(ucode_seq_addr),
-	.instruction_size(DE_instruction_size)
+	.instruction_size(DE_instruction_size),
+	.memio_address_select(memio_address_select)
 );
 
 assign Wbit=INSTRUCTION_INFO[2:2];
@@ -194,7 +196,7 @@ always @(posedge clock) begin
 	case(state)
 		`PROC_RESET:begin
 			ucode_seq_addr <= `UCODE_NO_INSTRUCTION;
-			ProgCount <= 0;//TODO: Reset Vector
+			ProgCount <= 'hFFF0;//TODO: Implement Segmentation and set to zero
 			HALT <= 0;
 			ERROR <= 0;
 			IOMEM <= 0;
@@ -438,7 +440,10 @@ always @(posedge clock) begin
 			endcase
 		end
 		`PROC_MEMIO_READ_SETADDR:begin
-			external_address_bus <= {4'b0,reg_read_port1_data[15:0]};
+			if(memio_address_select==0)
+				external_address_bus <= {4'b0,reg_read_port1_data[15:0]};
+			else
+				external_address_bus <= {4'b0,ALU_1O};
 			state <= reg_read_port1_data[0:0]?`PROC_MEMIO_GET_UNALIGNED_DATA:`PROC_MEMIO_GET_ALIGNED_DATA;
 		end
 		`PROC_MEMIO_GET_ALIGNED_DATA:begin
@@ -530,6 +535,13 @@ always @(posedge clock) begin
 				3'b110:begin /* SP Indirect write*/
 					reg_read_port1_addr <= 4'b1100;
 					state <= `PROC_MEMIO_WRITE;
+				end
+				3'b111:begin /* Write to PRAM1 (for microcode calculations) */
+					PARAM1 <= ALU_1O;
+					if (ucode_seq_addr==`UCODE_NO_INSTRUCTION)
+						state <= `PROC_IF_STATE_ENTRY;
+					else
+						state <= `PROC_NEXT_MICROCODE;
 				end
 				default:begin
 					`invalid_instruction

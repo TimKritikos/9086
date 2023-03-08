@@ -38,10 +38,7 @@ always @ ( * ) begin
 			`ALU_OP_AND: begin C_FLAG=0;OUT=A&B; end
 			`ALU_OP_OR:  begin C_FLAG=0;OUT=A|B; end
 			`ALU_OP_XOR: begin C_FLAG=0;OUT=A^B; end
-			default:begin
-				OUT=0;
-				C_FLAG=0;
-			end
+			`ALU_OP_SHIFT_LEFT: begin C_FLAG=(A&16'h8000)==16'h8000;OUT=A<<B; end
 		endcase
 	end else begin
 		case (op)
@@ -52,10 +49,7 @@ always @ ( * ) begin
 			`ALU_OP_AND: begin C_FLAG=0;OUT=A&B; end
 			`ALU_OP_OR:  begin C_FLAG=0;OUT=A|B; end
 			`ALU_OP_XOR: begin C_FLAG=0;OUT=A^B; end
-			default:begin
-				OUT=0;
-				C_FLAG=0;
-			end
+			`ALU_OP_SHIFT_LEFT: begin C_FLAG=(A&16'h80)==16'h80;OUT=A<<B; end
 		endcase
 	end
 end

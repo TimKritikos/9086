@@ -25,3 +25,4 @@
 `define ALU_OP_XOR		3'b100
 `define ALU_OP_ADD_SIGNED_B	3'b101
 `define ALU_OP_SUB_REVERSE	3'b110
+`define ALU_OP_SHIFT_LEFT	3'b111

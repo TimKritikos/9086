@@ -3,6 +3,7 @@
 
 module system ( input clock,input reset, output [19:0]address_bus, inout [15:0]data_bus,output BHE, output rd, output wr, output IOMEM, output HALT, output ERROR);
 processor p(clock,reset,address_bus,data_bus,rd,wr,BHE,IOMEM,HALT,ERROR);
+
 doublemem sysmem(address_bus,data_bus,rd,wr,BHE,IOMEM);
 
 string waveform_name;

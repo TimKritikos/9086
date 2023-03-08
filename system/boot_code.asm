@@ -1,3 +1,8 @@
+.ORG 0x84 /* INT 21 */
+DW 0xFFFF /*Code Segment*/
+DW 0x014c /*Program Counter*/
+
+.ORG 0x0100
 start:
 MOV SP,#STACK
 MOV AX,#0x0000
@@ -37,3 +42,7 @@ RET
 
  .BLKB 10
 STACK:
+
+.ORG 0xFFF0
+MOV AX,#0x0100
+JMP AX

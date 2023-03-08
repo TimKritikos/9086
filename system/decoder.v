@@ -51,6 +51,7 @@ module decoder(
 	,output reg [2:0]ALU_1OP
 	,output reg [`UCODE_ADDR_BITS-1:0] seq_addr_entry, input wire SIMPLE_MICRO, input wire [`UCODE_ADDR_BITS-1:0] seq_addr_input
 	,output reg [2:0]instruction_size
+	,output reg memio_address_select
 );
 // verilator lint_on UNUSEDSIGNAL
 
@@ -109,6 +110,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				reg_read_port2_addr={Wbit,3'b000};
 				reg_write_addr={Wbit,3'b000};
 				ALU_1OP=`ALU_OP_ADD;
+				memio_address_select=0;
 				if(Wbit)
 					next_state=`PROC_DE_LOAD_16_PARAM;
 				else
@@ -135,6 +137,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					in_alu1_sel2=2'b00;
 				end
 				OUT_MOD=IN_MOD;
+				memio_address_select=0;
 				case({Sbit,Wbit})
 					2'b00,2'b11:begin
 						next_state=`PROC_DE_LOAD_8_PARAM;
@@ -180,6 +183,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu1_sel1=2'b00;
 				OUT_MOD=3'b100;
 				ALU_1OP=`ALU_OP_SUB;
+				memio_address_select=0;
 				if(IN_MOD==3'b011)begin
 					/*compare register with param*/
 					in_alu1_sel2=2'b01;
@@ -209,6 +213,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				ALU_1OP=`ALU_OP_ADD;
 				next_state=`PROC_EX_STATE_ENTRY;
 				`normal_instruction;
+				memio_address_select=0;
 			end
 			11'b1011_1???_??? : begin
 				/*MOV - Move Immediate word to register*/
@@ -224,6 +229,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				PARAM2=0;
 				next_state=`PROC_DE_LOAD_16_PARAM;
 				`normal_instruction;
+				memio_address_select=0;
 			end
 			11'b1000_10??_??? : begin
 				/*                      MOV - Reg/Mem to/from register                        */
@@ -268,6 +274,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				ALU_1OP=`ALU_OP_ADD;
 
 				`normal_instruction;
+				memio_address_select=0;
 			end
 			11'b0100_????_???:begin//DEC
 				/* DEC - Decrement Register */
@@ -290,6 +297,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					ALU_1OP=`ALU_OP_SUB;
 				next_state=`PROC_EX_STATE_ENTRY;
 				`normal_instruction;
+				memio_address_select=0;
 			end
 			11'b1111_111?_00? : begin
 				/*                          INC - Register/Memory                            */
@@ -316,6 +324,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				else
 					next_state=`PROC_MEMIO_READ;
 				`normal_instruction;
+				memio_address_select=0;
 			end
 			11'b1111_0100_??? : begin
 				/*     HLT - Halt     */
@@ -327,7 +336,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				ERROR<=0;
 				seq_addr_entry<=`UCODE_NO_INSTRUCTION;
 				next_state=`PROC_HALT_STATE;
-
+				memio_address_select=0;
 			end
 			11'b0011_110?_??? : begin
 				/*         CMP - Compare Immediate with accumulator        */
@@ -355,6 +364,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					next_state=`PROC_EX_STATE_ENTRY;
 				end
 				`normal_instruction;
+				memio_address_select=0;
 			end
 			11'b0111_????_???:begin
 				/*     Conditional relative jumps       */
@@ -408,6 +418,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					end
 				endcase
 				`normal_instruction;
+				memio_address_select=0;
 			end
 			11'b1110_1011_???:begin
 				/* JMP - Unconditional jump direct within segment (short) */
@@ -422,18 +433,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				OUT_MOD=3'b101;
 				next_state=`PROC_EX_STATE_ENTRY;
 				`normal_instruction;
-			end
-			11'b1100_1101_???:begin
-				/*    INT - execute interrupt handler   */
-				/* 1 1 0 0  1 1 0 1 |       DATA       |*/
-				instruction_size=2;
-				opcode_size=0;
-				/* Emulate MS-DOS print routines */
-				if(CIR[7:0]==8'h21 && register_file.registers[0][15:8]==8'h02)begin
-					$write("%s" ,register_file.registers[2][7:0]); /*TODO:Could trigger erroneously while CIR is not final*/
-				end
-				next_state=`PROC_IF_STATE_ENTRY;
-				`normal_instruction;
+				memio_address_select=0;
 			end
 			11'b1110_1000_???:begin
 				/*            CALL - Direct call within segment            */
@@ -446,6 +446,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				Sbit=1;
 				PARAM2=2; //subtract from sp
 				seq_addr_entry<=`UCODE_CALL_ENTRY;
+				memio_address_select=0;
 			end
 			11'b1100_0011_???:begin
 				/*  RET - Return from call within segment */
@@ -458,6 +459,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				Sbit=0;
 				PARAM1=2;
 				seq_addr_entry<=`UCODE_RET_ENTRY;
+				memio_address_select=0;
 			end
 			11'b1010_101?_???:begin
 				/*  STOS - Write byte/word to [DI] and increment accordingly */
@@ -469,6 +471,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				RM=3'b101;
 				seq_addr_entry<=`UCODE_STOS_ENTRY;
 				PARAM2=(Wbit==1)?2:1;
+				memio_address_select=0;
 			end
 			11'b0101_0???_???:begin
 				/*  PUSH -  SP-=2; [SP]=REG   */
@@ -480,6 +483,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				PARAM2=2;
 				reg_read_port2_addr={1'b1,CIR[10:8]};
 				seq_addr_entry<=`UCODE_PUSH_ENTRY;
+				memio_address_select=0;
 			end
 			11'b1111_011?_000:begin
 				/*                                     TEST - Bitwise AND affecting only flags                                     */
@@ -508,6 +512,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				endcase
 				OUT_MOD=3'b100;/*NULL*/
 				`normal_instruction;
+				memio_address_select=0;
 			end
 			11'b0101_1???_???:begin
 				/*  POP - REG=[SP]; SP+=2   */
@@ -519,6 +524,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				PARAM1=2;
 				reg_write_addr={1'b1,CIR[10:8]};
 				seq_addr_entry<=`UCODE_POP_ENTRY;
+				memio_address_select=0;
 			end
 			11'b1111_1111_100:begin
 				/*            JMP - Unconditional indirect within segment jump               */
@@ -540,6 +546,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				ALU_1OP=`ALU_OP_ADD;
 				OUT_MOD=3'b101;
 				`normal_instruction;
+				memio_address_select=0;
 			end
 			11'b1100_011?_000:begin
 				/*                                MOV - Move immediate to register/memory                                          */
@@ -560,6 +567,31 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				IN_MOD=3'b011;
 				RM=CIR[2:0];
 				`normal_instruction;
+				memio_address_select=0;
+			end
+			11'b1100_1101_???:begin
+				/*    INT - execute interrupt handler   */
+				/* 1 1 0 0  1 1 0 1 |       DATA       |*/
+				// [skiped] 1) push flags
+				// [skiped] 2) clear trap and interrupt enable flag
+				// [skiped] 3) push CS
+				// [skiped] 4) fetch CS from interrupt table
+				// 5) push ProgCount
+				// 6) fetch ProgCount from interrupt table
+				instruction_size=2;
+				opcode_size=0;
+				Wbit=1;
+				Sbit=0;
+				PARAM2=2;
+				seq_addr_entry<=`UCODE_INT_ENTRY;
+				memio_address_select=0;
+				///* Emulate MS-DOS print routines */
+				//if(CIR[7:0]==8'h21 && register_file.registers[0][15:8]==8'h02)begin
+				//	$write("%s" ,register_file.registers[2][7:0]); /*TODO:Could trigger erroneously while CIR is not final*/
+				//end
+				//next_state=`PROC_IF_STATE_ENTRY;
+				//`normal_instruction;
+				//memio_address_select=0;
 			end
 			default:begin
 				`invalid_instruction
@@ -570,20 +602,22 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 		//Sbit, Wbit, opcode_size and the others are still latched
 		//from when we ordered the switch to microcode
 		seq_addr_entry <= ucode_data[`UCODE_ADDR_BITS-1:0];
-		case(ucode_data[7:6])
-			2'b00: next_state=`PROC_EX_STATE_ENTRY;
-			2'b01: next_state=`PROC_DE_LOAD_16_PARAM;
-			2'b10: next_state=`PROC_DE_LOAD_8_PARAM;
-			2'b11: next_state=`PROC_MEMIO_READ;
+		case(ucode_data[8:6])
+			3'b000: next_state=`PROC_EX_STATE_ENTRY;
+			3'b001: next_state=`PROC_DE_LOAD_16_PARAM;
+			3'b010: next_state=`PROC_DE_LOAD_8_PARAM;
+			3'b011: next_state=`PROC_MEMIO_READ;
+			3'b100: next_state=`PROC_MEMIO_READ_SETADDR;
+			default: begin end /*impossible*/
 		endcase
-		if(ucode_data[35:35]==0)
-			reg_write_addr=ucode_data[11:8 ];
-		in_alu1_sel1  =ucode_data[13:12];
-		in_alu1_sel2  =ucode_data[15:14];
-		OUT_MOD       =ucode_data[18:16];
+		if(ucode_data[36:36]==0)
+			reg_write_addr=ucode_data[12:9 ];
+		in_alu1_sel1  =ucode_data[14:13];
+		in_alu1_sel2  =ucode_data[16:15];
+		OUT_MOD       =ucode_data[19:17];
 		/*1:1 map essentially but I want to keep the spec for these bits separate
 		* from the alu op select bits*/
-		case(ucode_data[21:19])
+		case(ucode_data[22:20])
 			3'b000: ALU_1OP=`ALU_OP_ADD;
 			3'b001: ALU_1OP=`ALU_OP_SUB;
 			3'b010: ALU_1OP=`ALU_OP_AND;
@@ -591,15 +625,17 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			3'b100: ALU_1OP=`ALU_OP_XOR;
 			3'b101: ALU_1OP=`ALU_OP_ADD_SIGNED_B;
 			3'b110: ALU_1OP=`ALU_OP_SUB_REVERSE;
+			3'b111: ALU_1OP=`ALU_OP_SHIFT_LEFT;
 			default: begin end
 		endcase
-		if(ucode_data[33:33]==0)
-			reg_read_port1_addr=ucode_data[25:22];
-		IN_MOD=ucode_data[28:26];
 		if(ucode_data[34:34]==0)
-			reg_read_port2_addr=ucode_data[32:29];
-		if(ucode_data[37:37]==1)
-			Wbit=ucode_data[36:36];
+			reg_read_port1_addr=ucode_data[26:23];
+		IN_MOD=ucode_data[29:27];
+		if(ucode_data[35:35]==0)
+			reg_read_port2_addr=ucode_data[33:30];
+		if(ucode_data[38:38]==1)
+			Wbit=ucode_data[37:37];
+		memio_address_select=ucode_data[39:39];
 	end
 end
 `undef invalid_instruction
