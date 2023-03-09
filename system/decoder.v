@@ -52,6 +52,7 @@ module decoder(
 	,output reg [`UCODE_ADDR_BITS-1:0] seq_addr_entry, input wire SIMPLE_MICRO, input wire [`UCODE_ADDR_BITS-1:0] seq_addr_input
 	,output reg [2:0]instruction_size
 	,output reg memio_address_select
+	,output reg MEM_OR_IO
 );
 // verilator lint_on UNUSEDSIGNAL
 
@@ -107,6 +108,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b01;
 				OUT_MOD=3'b011;
+				MEM_OR_IO=0;
 				reg_read_port2_addr={Wbit,3'b000};
 				reg_write_addr={Wbit,3'b000};
 				ALU_1OP=`ALU_OP_ADD;
@@ -137,6 +139,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					in_alu1_sel2=2'b00;
 				end
 				OUT_MOD=IN_MOD;
+				MEM_OR_IO=0;
 				memio_address_select=0;
 				case({Sbit,Wbit})
 					2'b00,2'b11:begin
@@ -182,6 +185,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				endcase
 				in_alu1_sel1=2'b00;
 				OUT_MOD=3'b100;
+				MEM_OR_IO=0;
 				ALU_1OP=`ALU_OP_SUB;
 				memio_address_select=0;
 				if(IN_MOD==3'b011)begin
@@ -193,7 +197,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					/*compare register indirect access
 					* with param */
 					in_alu1_sel2=2'b00;
-					next_state=`PROC_DE_LOAD_16_PARAM; /*will the call MEMIO_READ*/
+					next_state=`PROC_DE_LOAD_16_PARAM; /*will then call MEMIO_READ*/
 				end
 				`normal_instruction;
 			end
@@ -207,6 +211,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b00;
 				OUT_MOD=3'b011;
+				MEM_OR_IO=0;
 				reg_write_addr={1'b0,CIR[10:8]};
 				PARAM1[7:0]=CIR[7:0];
 				PARAM2=0;
@@ -224,6 +229,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b00;
 				OUT_MOD=3'b011;
+				MEM_OR_IO=0;
 				reg_write_addr={1'b1,CIR[10:8]};
 				ALU_1OP=`ALU_OP_ADD;
 				PARAM2=0;
@@ -240,6 +246,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				Wbit=CIR[8:8];
 				in_alu1_sel1=2'b00;
 				PARAM1=0;
+				MEM_OR_IO=0;
 				if(CIR[9:9] == 1)begin
 					/* Mem/Reg to reg */
 					IN_MOD={1'b0,CIR[7:6]};
@@ -287,6 +294,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu1_sel1=2'b01;
 				in_alu1_sel2=2'b00;
 				OUT_MOD=3'b011;
+				MEM_OR_IO=0;
 				IN_MOD=3'b011;
 				PARAM2=1;
 				reg_read_port1_addr={1'b1,CIR[10:8]};
@@ -313,6 +321,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu1_sel1=2'b00;/* number 1 */
 				PARAM1=1;
 				OUT_MOD=IN_MOD;
+				MEM_OR_IO=0;
 
 				/*in case IN_MOD=011 */
 				reg_read_port2_addr={1'b0,RM};
@@ -334,6 +343,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				IN_MOD=3'b011;
 				HALT<=1;
 				ERROR<=0;
+				MEM_OR_IO=0;
 				seq_addr_entry<=`UCODE_NO_INSTRUCTION;
 				next_state=`PROC_HALT_STATE;
 				memio_address_select=0;
@@ -357,6 +367,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				reg_read_port2_addr={Wbit,3'b000};
 				OUT_MOD=3'b100;
 				ALU_1OP=`ALU_OP_SUB;
+				MEM_OR_IO=0;
 				if(Wbit==1)
 					next_state=`PROC_DE_LOAD_16_PARAM;
 				else begin
@@ -382,6 +393,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu1_sel2=2'b00;
 				PARAM2={{8{CIR[7:7]}},CIR[7:0]};
 				ALU_1OP=`ALU_OP_ADD_SIGNED_B;
+				MEM_OR_IO=0;
 				OUT_MOD=3'b101;
 				case(CIR[11:9])
 					3'b000: begin
@@ -431,6 +443,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				PARAM2={{8{CIR[7:7]}},CIR[7:0]};
 				ALU_1OP=`ALU_OP_ADD_SIGNED_B;
 				OUT_MOD=3'b101;
+				MEM_OR_IO=0;
 				next_state=`PROC_EX_STATE_ENTRY;
 				`normal_instruction;
 				memio_address_select=0;
@@ -492,6 +505,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				Wbit=CIR[8:8];
 				IN_MOD={1'b0,CIR[7:6]};
 				RM={CIR[2:0]};
+				MEM_OR_IO=0;
 				if(Wbit==1)begin
 					instruction_size=4;
 					next_state=`PROC_DE_LOAD_16_PARAM;
@@ -534,6 +548,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				Wbit=1;
 				IN_MOD={1'b0,CIR[7:6]};
 				RM=CIR[2:0];
+				MEM_OR_IO=0;
 				in_alu1_sel1=2'b11;
 				if (IN_MOD==3'b011)begin
 					in_alu1_sel2=2'b01;
@@ -555,6 +570,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				opcode_size=1;
 				in_alu1_sel1=2'b00;
 				in_alu1_sel2=2'b11;
+				MEM_OR_IO=0;
 				if(Wbit==1)begin
 					instruction_size=4;
 					next_state=`PROC_DE_LOAD_16_PARAM;
@@ -576,8 +592,8 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				// [skiped] 2) clear trap and interrupt enable flag
 				// [skiped] 3) push CS
 				// [skiped] 4) fetch CS from interrupt table
-				// 5) push ProgCount
-				// 6) fetch ProgCount from interrupt table
+				//          5) push ProgCount
+				//          6) fetch ProgCount from interrupt table
 				instruction_size=2;
 				opcode_size=0;
 				Wbit=1;
@@ -585,13 +601,35 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				PARAM2=2;
 				seq_addr_entry<=`UCODE_INT_ENTRY;
 				memio_address_select=0;
-				///* Emulate MS-DOS print routines */
-				//if(CIR[7:0]==8'h21 && register_file.registers[0][15:8]==8'h02)begin
-				//	$write("%s" ,register_file.registers[2][7:0]); /*TODO:Could trigger erroneously while CIR is not final*/
-				//end
-				//next_state=`PROC_IF_STATE_ENTRY;
-				//`normal_instruction;
-				//memio_address_select=0;
+			end
+			11'b1110_011?_???:begin
+				/*  OUT - write AL or AX to a defined output port */
+				/*    | 1 1 1 0  0 1 1 W |     DATA 8       |     */
+				memio_address_select=1;
+				Wbit=CIR[8:8];
+				opcode_size=0;
+				instruction_size=2;
+				in_alu1_sel1=2'b00;
+				in_alu1_sel2=2'b11;
+				reg_read_port1_addr={Wbit,3'b000};
+				next_state=`PROC_DE_LOAD_8_PARAM;
+				MEM_OR_IO=1;
+				PARAM1=0;
+				OUT_MOD={3'b000};
+				IN_MOD=3'b011;
+			end
+			11'b1100_1111_???:begin
+				/*  IRET - Return from interrupt  */
+				/*      | 1 1 0 0  1 1 1 1 |      */
+				// Sicne we only push one thing on the stack
+				// on INT we can just reuse the code from RET
+				instruction_size=1;
+				opcode_size=0;
+				Wbit=1;
+				Sbit=0;
+				PARAM1=2;
+				seq_addr_entry<=`UCODE_RET_ENTRY;
+				memio_address_select=0;
 			end
 			default:begin
 				`invalid_instruction
@@ -636,6 +674,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 		if(ucode_data[38:38]==1)
 			Wbit=ucode_data[37:37];
 		memio_address_select=ucode_data[39:39];
+		MEM_OR_IO=0;
 	end
 end
 `undef invalid_instruction

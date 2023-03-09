@@ -58,6 +58,7 @@ reg instruction_size_init;
 wire [2:0] instruction_size;
 assign instruction_size = instruction_size_init ? 3'b010 : DE_instruction_size;
 wire memio_address_select;
+wire MEM_OR_IO;
 
 decoder decoder(
 	.CIR(CIR),
@@ -78,7 +79,8 @@ decoder decoder(
 	.SIMPLE_MICRO(SIMPLE_MICRO),
 	.seq_addr_input(ucode_seq_addr),
 	.instruction_size(DE_instruction_size),
-	.memio_address_select(memio_address_select)
+	.memio_address_select(memio_address_select),
+	.MEM_OR_IO(MEM_OR_IO)
 );
 
 assign Wbit=INSTRUCTION_INFO[2:2];
@@ -199,7 +201,6 @@ always @(posedge clock) begin
 			ProgCount <= 'hFFF0;//TODO: Implement Segmentation and set to zero
 			HALT <= 0;
 			ERROR <= 0;
-			IOMEM <= 0;
 			SIMPLE_MICRO <= 0;
 			reg_write_we <= 1;
 			instruction_size_init <= 1;
@@ -222,6 +223,7 @@ always @(posedge clock) begin
 			`endif
 			BHE <= 0;
 			external_address_bus <= {4'b0,ProgCount};
+			IOMEM <= 0;
 			read <= 0;
 			write <= 1;
 			reg_write_we <= 1;
@@ -444,7 +446,7 @@ always @(posedge clock) begin
 				external_address_bus <= {4'b0,reg_read_port1_data[15:0]};
 			else
 				external_address_bus <= {4'b0,ALU_1O};
-			state <= reg_read_port1_data[0:0]?`PROC_MEMIO_GET_UNALIGNED_DATA:`PROC_MEMIO_GET_ALIGNED_DATA;
+			state <= (memio_address_select?ALU_1O[0:0]:reg_read_port1_data[0:0])?`PROC_MEMIO_GET_UNALIGNED_DATA:`PROC_MEMIO_GET_ALIGNED_DATA;
 		end
 		`PROC_MEMIO_GET_ALIGNED_DATA:begin
 			PARAM2 <= (Wbit==1)? external_data_bus : {8'b0,external_data_bus[7:0]} ;
@@ -473,43 +475,46 @@ always @(posedge clock) begin
 				3'b000,
 					3'b001,
 					3'b010 : begin
-					case (RM) /* Duplicate code with write... */
-						3'b000:begin
-							/*[BX]+[SI]*/
-							`invalid_instruction
-						end
-						3'b001:begin
-							/*[BX]+[SI]*/
-							`invalid_instruction
-						end
-						3'b010:begin
-							/*[BP]+[SI]*/
-							`invalid_instruction
-						end
-						3'b011:begin
-							/*[BP]+[DI]*/
-							`invalid_instruction
-						end
-						3'b100:begin
-							/*[SI]*/
-							reg_read_port1_addr <= 4'b1110;
-							state <= `PROC_MEMIO_WRITE;
-						end
-						3'b101:begin
-							/*[DI]*/
-							reg_read_port1_addr <= 4'b1111;
-							state <= `PROC_MEMIO_WRITE;
-						end
-						3'b110:begin
-							/*d16 */
-							`invalid_instruction
-						end
-						3'b111:begin
-							/*[BX]*/
-							reg_read_port1_addr <= 4'b1011;
-							state <= `PROC_MEMIO_WRITE;
-						end
-					endcase
+					if(memio_address_select==1)
+						state <= `PROC_MEMIO_WRITE;
+					else
+						case (RM) /* Duplicate code with write... */
+							3'b000:begin
+								/*[BX]+[SI]*/
+								`invalid_instruction
+							end
+							3'b001:begin
+								/*[BX]+[SI]*/
+								`invalid_instruction
+							end
+							3'b010:begin
+								/*[BP]+[SI]*/
+								`invalid_instruction
+							end
+							3'b011:begin
+								/*[BP]+[DI]*/
+								`invalid_instruction
+							end
+							3'b100:begin
+								/*[SI]*/
+								reg_read_port1_addr <= 4'b1110;
+								state <= `PROC_MEMIO_WRITE;
+							end
+							3'b101:begin
+								/*[DI]*/
+								reg_read_port1_addr <= 4'b1111;
+								state <= `PROC_MEMIO_WRITE;
+							end
+							3'b110:begin
+								/*d16 */
+								`invalid_instruction
+							end
+							3'b111:begin
+								/*[BX]*/
+								reg_read_port1_addr <= 4'b1011;
+								state <= `PROC_MEMIO_WRITE;
+							end
+						endcase
 				end
 				3'b011:begin
 					reg_write_we <= 0;
@@ -549,17 +554,26 @@ always @(posedge clock) begin
 			endcase
 		end
 		`PROC_MEMIO_WRITE:begin
-			/* ADDRESS: reg_read_port1_data   DATA:ALU1_O */
+			/* if memio_address_select == 0  ADDRESS: reg_read_port1_data   DATA:ALU1_O */
+			/* if memio_address_select == 1  ADDRESS: ALU1_O                DATA: reg_read_port1_data */
 			`ifdef DEBUG_MEMORY_WRITES
 				$display("Writing at %04x , %04x",reg_read_port1_data,ALU_1O);
 			`endif
-			external_address_bus <= {4'b0,reg_read_port1_data[15:0]};
+			if(memio_address_select==0)
+				external_address_bus <= {4'b0,reg_read_port1_data[15:0]};
+			else
+				external_address_bus <= {4'b0,ALU_1O};
+
+			IOMEM <= MEM_OR_IO;
 			state <= (Wbit==0) ? `PROC_MEMIO_PUT_BYTE : (reg_read_port1_data[0:0]?`PROC_MEMIO_PUT_UNALIGNED_16BIT_DATA:`PROC_MEMIO_PUT_ALIGNED_16BIT_DATA) ;
 		end
 		`PROC_MEMIO_PUT_UNALIGNED_16BIT_DATA:begin
 			read <= 1;
 			BHE <= 0;
-			data_bus_output_register <= {ALU_1O[7:0],ALU_1O[15:8]};
+			if(memio_address_select==0)
+				data_bus_output_register <= {ALU_1O[7:0],ALU_1O[15:8]};
+			else
+				data_bus_output_register <= {reg_read_port1_data[7:0],reg_read_port1_data[15:8]};
 			state <= `PROC_MEMIO_PUT_UNALIGNED_PREP_NEXT;
 		end
 		`PROC_MEMIO_PUT_UNALIGNED_PREP_NEXT:begin
@@ -580,11 +594,18 @@ always @(posedge clock) begin
 		`PROC_MEMIO_PUT_BYTE:begin
 			read <= 1;
 			state <= `PROC_MEMIO_WRITE_EXIT;
-			if(reg_read_port1_data[0:0]==0) begin
+			if((memio_address_select?ALU_1O[0:0]:reg_read_port1_data[0:0])==0) begin
 				BHE <= 1;
-				data_bus_output_register <= {8'b0,ALU_1O[7:0]};
+				if(memio_address_select==0)
+					data_bus_output_register <= {8'b0,ALU_1O[7:0]};
+				else
+					data_bus_output_register <= {8'b0,reg_read_port1_data[7:0]};
 			end else begin
-				data_bus_output_register <= {ALU_1O[7:0],8'b0};
+				BHE <= 0;
+				if(memio_address_select==0)
+					data_bus_output_register <= {ALU_1O[7:0],8'b0};
+				else
+					data_bus_output_register <= {reg_read_port1_data[7:0],8'b0};
 			end
 		end
 		`PROC_MEMIO_WRITE_EXIT:begin

@@ -1,6 +1,6 @@
-.ORG 0x84 /* INT 21 */
-DW 0xFFFF /*Code Segment*/
-DW 0x014c /*Program Counter*/
+.ORG 0x84           ; INT 21
+DW 0xFFFF           ; Code Segment
+DW PRINT_INT_HANDLE ; Program Counter
 
 .ORG 0x0100
 start:
@@ -39,6 +39,13 @@ hlt
 TEST_:
 ADD AX,#0xDEAD
 RET
+
+PRINT_INT_HANDLE:
+push AX
+MOV AL,DL
+out byte #0xA5
+POP AX
+iret
 
  .BLKB 10
 STACK:

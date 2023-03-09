@@ -23,9 +23,6 @@ GTKWSAVE=./gtkwave_savefile.gtkw
 MICROCODE=system/ucode.txt
 BOOTABLES=boot_code/brainfuck_compiled.txt boot_code/brainfuck_interpreted.txt ${BOOT_CODE}
 
-shim:
-	@echo The processor\'s output handling is being rewritten so the usual mandelbrot program isn\'t working. please git checkout d93c92c00572d812c76d1b42969741d8cfce8d4d
-
 NO_ASM=1
 include common.mk
 
