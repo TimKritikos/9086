@@ -209,6 +209,16 @@ always @(posedge clock) begin
 		`PROC_HALT_STATE:begin
 		end
 		`PROC_IF_STATE_ENTRY:begin
+			BHE <= 0;
+			external_address_bus <= {4'b0,ProgCount};
+			IOMEM <= 0;
+			read <= 0;
+			write <= 1;
+			reg_write_we <= 1;
+			state <= `PROC_IF_WRITE_CIR;
+			reg_write_in_sel <= 2'b00;
+		end
+		`PROC_IF_WRITE_CIR:begin
 			`ifdef DEBUG_PC_ADDRESS
 				/* Weird (possible bug) where even though the
 				* testbench stop the clock after ERROR gets
@@ -221,16 +231,6 @@ always @(posedge clock) begin
 						$display("Fetched instruction at %0x",ProgCount - 0);
 				end
 			`endif
-			BHE <= 0;
-			external_address_bus <= {4'b0,ProgCount};
-			IOMEM <= 0;
-			read <= 0;
-			write <= 1;
-			reg_write_we <= 1;
-			state <= `PROC_IF_WRITE_CIR;
-			reg_write_in_sel <= 2'b00;
-		end
-		`PROC_IF_WRITE_CIR:begin
 			/*I built the entire decode stage with CIR
 			* being big endian so just convert it here*/
 

@@ -61,28 +61,39 @@ always @(negedge write_port1_we) begin
 			registers[ {1'b0,write_port1_addr[1:0]} ][7:0] <= write_port1_data[7:0];
 		end
 	end
-
 	`ifdef DEBUG_REG_WRITES
+		// Icarus verilog really doesn't like non-blocking assignments
+		// here
+		/* verilator lint_off BLKSEQ */
 		if(write_port1_addr[3:2]==2'b11)begin
 			case(write_port1_addr[1:0])
-				2'b00: debug_name<="sp";
-				2'b01: debug_name<="bp";
-				2'b10: debug_name<="si";
-				2'b11: debug_name<="di";
+				2'b00: debug_name="sp";
+				2'b01: debug_name="bp";
+				2'b10: debug_name="si";
+				2'b11: debug_name="di";
 			endcase
 		end else begin
 			case(write_port1_addr[1:0])
-				2'b00: debug_name<="ax";
-				2'b01: debug_name<="cx";
-				2'b10: debug_name<="dx";
-				2'b11: debug_name<="bx";
+				2'b00: debug_name="ax";
+				2'b01: debug_name="cx";
+				2'b10: debug_name="dx";
+				2'b11: debug_name="bx";
 			endcase
 		end
+		/* verilator lint_on BLKSEQ */
+	`endif
+
+end
+
+`ifdef DEBUG_REG_WRITES
+always @(posedge write_port1_we) begin
+	if ( debug_name != "" ) /*At the start this triggers for some reason */
 		if (write_Wbit)begin
 			$display("register %%%s update to $0x%04x",debug_name,registers[write_port1_addr[2:0]]);
 		end else begin
 			$display("register %%%s update to $0x%04x",debug_name,registers[{1'b0,write_port1_addr[1:0]}]);
 		end
-	`endif
 end
+`endif
+
 endmodule
