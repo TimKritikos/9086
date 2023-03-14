@@ -1,17 +1,9 @@
-.ORG 0x84           ; INT 21
-DW 0xFFFF           ; Code Segment
-DW PRINT_INT_HANDLE ; Program Counter
+; Interrupt table and routines
+INCLUDE dos_layer.asm
 
 ORG 0x100
 mov sp,#STACK
 INCLUDE brainfuck_interpreter_v0.asm
-
-PRINT_INT_HANDLE:
-push AX
-MOV AL,DL
-out byte #0xA5
-POP AX
-iret
 
  .BLKB 200
 STACK:

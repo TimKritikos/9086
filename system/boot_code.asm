@@ -40,6 +40,7 @@ TEST_:
 ADD AX,#0xDEAD
 RET
 
+;quick&dirty
 PRINT_INT_HANDLE:
 push AX
 MOV AL,DL

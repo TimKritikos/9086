@@ -7,9 +7,9 @@ BUILD_FILES+=$(subst .asm,.bin,${SOURCE})
 
 all: ${BINARIES}
 
-brainfuck_interpreted.bin: brainfuck_interpreter_v0.asm hello_9086.bf.asm
-brainfuck_compiled.bin: brainfuck_compiler_v1.asm hello_9086.bf.asm
-brainfuck_mandelbrot.bin: brainfuck_compiler_v1.asm mandelbrot.bf.asm
+brainfuck_interpreted.bin: brainfuck_interpreter_v0.asm hello_9086.bf.asm dos_layer.asm
+brainfuck_compiled.bin: brainfuck_compiler_v1.asm hello_9086.bf.asm dos_layer.asm
+brainfuck_mandelbrot.bin: brainfuck_compiler_v1.asm mandelbrot.bf.asm dos_layer.asm
 
 %.bf.asm:%.bf
 	${Q}sed "s/[a-zA-Z\* ]//g;/^$$/d;s/^/.ASCII '/;s/\$$/'/" "$^" > $@
