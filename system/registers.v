@@ -62,7 +62,7 @@ always @(negedge write_port1_we) begin
 		end
 	end
 	`ifdef DEBUG_REG_WRITES
-		// Icarus verilog really doesn't like non-blocking assignments
+		// Icarus Verilog really doesn't like non-blocking assignments
 		// here
 		/* verilator lint_off BLKSEQ */
 		if(write_port1_addr[3:2]==2'b11)begin

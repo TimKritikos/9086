@@ -588,12 +588,12 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			11'b1100_1101_???:begin
 				/*    INT - execute interrupt handler   */
 				/* 1 1 0 0  1 1 0 1 |       DATA       |*/
-				// [skiped] 1) push flags
-				// [skiped] 2) clear trap and interrupt enable flag
-				// [skiped] 3) push CS
-				// [skiped] 4) fetch CS from interrupt table
-				//          5) push ProgCount
-				//          6) fetch ProgCount from interrupt table
+				// [skipped] 1) push flags
+				// [skipped] 2) clear trap and interrupt enable flag
+				// [skipped] 3) push CS
+				// [skipped] 4) fetch CS from interrupt table
+				//           5) push ProgCount
+				//           6) fetch ProgCount from interrupt table
 				instruction_size=2;
 				opcode_size=0;
 				Wbit=1;
@@ -621,7 +621,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			11'b1100_1111_???:begin
 				/*  IRET - Return from interrupt  */
 				/*      | 1 1 0 0  1 1 1 1 |      */
-				// Sicne we only push one thing on the stack
+				// Since we only push one thing on the stack
 				// on INT we can just reuse the code from RET
 				instruction_size=1;
 				opcode_size=0;

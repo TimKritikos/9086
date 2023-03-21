@@ -1,4 +1,4 @@
-# This file is basicly to make verilator compilation look pretty.
+# This file is basically to make verilator compilation look pretty.
 # If the project doesn't compile it might be because verilator handles compilation
 # differently and this patch doesn't work anymore. In such case remove everything
 # except the include Vsystem.mk line and try again.
