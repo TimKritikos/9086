@@ -25,5 +25,8 @@ Specifically this list shows the software needed and the versions used during de
 
 After that you can run `make` on the top level directory and it should build everything and start the simulation
 
+### High level design overview
+<img width="700" style=" margin: 10px 0px 10px 10px;" alt="9086 logo" src="readme_files/9086_overview.svg">
+
 ### License
 All parts of this project are licensed under the GNU General Public License version 3 or later
