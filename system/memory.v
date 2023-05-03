@@ -17,7 +17,7 @@
    You should have received a copy of the GNU General Public License
    along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
 
-// don't ask for the full 1MiB especially since we don't even have segmentation
+/* This warning is because we don't use the full address bus. */
 /* verilator lint_off UNUSEDSIGNAL */
 module doublemem(input [19:0] address,inout wire [15:0] data ,input rd,input wr,input BHE,input cs);
 /* verilator lint_on UNUSEDSIGNAL */
@@ -35,7 +35,7 @@ end
 
 assign data[7:0] = !address[0:0] & !rd & !cs ? memory[address[16:1]][15:8]  : 8'hz;
 
-assign data[15:8] =     !BHE     & !rd & !cs ? memory[address[16:1]][7:0] : 8'hz;
+assign data[15:8] =     !BHE     & !rd & !cs ? memory[address[16:1]][7:0]   : 8'hz;
 
 always @(negedge wr) begin
 	if(BHE==0)

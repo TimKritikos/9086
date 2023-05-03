@@ -17,9 +17,6 @@ void tick() {
 	system_state->clock = 0;
 	contextp->timeInc(timeinc);
 	system_state->eval();
-	//printf("tick() %04x\n",system_state->address_bus);
-	//trace->dump(timestamp);
-	//timestamp += 500/MHz;
 }
 
 int main(int argc, char** argv) {

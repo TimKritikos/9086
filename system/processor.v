@@ -134,13 +134,6 @@ register_file register_file(
 
 reg [15:0] ProgCount;
 
-// verilator lint_off UNUSEDSIGNAL
-wire [15:0] ProgCount_next_opcode;
-wire [15:0] ProgCount_arg;
-assign ProgCount_next_opcode=ProgCount+{13'b0,instruction_size};
-assign ProgCount_arg=ProgCount+{15'b0,opcode_size}+16'd1;
-// verilator lint_on UNUSEDSIGNAL
-
 /*############ ALU / Execution units ########################################################## */
 //  ALU 1
 reg [1:0] in_alu1_sel1;

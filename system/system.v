@@ -36,9 +36,6 @@ end
 always @(negedge wr) begin
 	if(IOMEM==1'b1 && address_bus[7:0]==8'hA5 )
 		$write("%s" ,data_bus[15:8]);
-	//if(CIR[7:0]==8'h21 && register_file.registers[0][15:8]==8'h02)begin
-	//	$write("%s" ,register_file.registers[2][7:0]);
-	//end
 end
 
 reg [1:0] finish;

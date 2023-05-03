@@ -19,6 +19,7 @@
 
 //mas: MemIo Address Select
 //        0: register file output  1: alu output
+//
 //wbo: Wbit overwrite, {VALUE,ENABLE}. ex 11 would force one, 10 wouldn't do anything
 //
 //krs: Keep registers, selects weather the register port 1 and/or 2

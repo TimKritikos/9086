@@ -22,8 +22,10 @@ input [1:0] sel;
 parameter WIDTH=16;
 input [WIDTH-1:0] in1,in2,in3,in4;
 output [WIDTH-1:0] out;
+
 assign out = (sel == 'b00) ? in1 :
 	(sel == 'b01) ? in2 :
 	(sel == 'b10) ? in3 :
 	in4;
+
 endmodule

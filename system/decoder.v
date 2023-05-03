@@ -76,8 +76,6 @@ wire [`UCODE_DATA_BITS-1:0] ucode_data;
 
 microcode ucode(seq_addr_input,ucode_data);
 
-/* 0 0 0 0  0 0 0 0 | 0 0 0 0  0 0 0 0 | 0 0 0 0  0 0 0 0 | 0 0 0 0  0 0 0 0 */
-
 `define invalid_instruction next_state=`PROC_IF_STATE_ENTRY;ERROR<=1;IN_MOD=3'b011;seq_addr_entry<=`UCODE_NO_INSTRUCTION;
 
 
@@ -648,11 +646,11 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			3'b100: next_state=`PROC_MEMIO_READ_SETADDR;
 			default: begin end /*impossible*/
 		endcase
-		if(ucode_data[36:36]==0)
-			reg_write_addr=ucode_data[12:9 ];
-		in_alu1_sel1  =ucode_data[14:13];
-		in_alu1_sel2  =ucode_data[16:15];
-		OUT_MOD       =ucode_data[19:17];
+		if(ucode_data[36:36]==0) /*Set reg write address*/
+			reg_write_addr = ucode_data[12:9 ];
+		in_alu1_sel1  = ucode_data[14:13];
+		in_alu1_sel2  = ucode_data[16:15];
+		OUT_MOD       = ucode_data[19:17];
 		/*1:1 map essentially but I want to keep the spec for these bits separate
 		* from the alu op select bits*/
 		case(ucode_data[22:20])
@@ -666,13 +664,13 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			3'b111: ALU_1OP=`ALU_OP_SHIFT_LEFT;
 			default: begin end
 		endcase
-		if(ucode_data[34:34]==0)
+		if(ucode_data[34:34]==0) /* Set reg read port 1 address */
 			reg_read_port1_addr=ucode_data[26:23];
 		IN_MOD=ucode_data[29:27];
-		if(ucode_data[35:35]==0)
+		if(ucode_data[35:35]==0) /* Set reg read port 1 address */
 			reg_read_port2_addr=ucode_data[33:30];
-		if(ucode_data[38:38]==1)
-			Wbit=ucode_data[37:37];
+		if(ucode_data[37:37]==1) /* Overwrite Wbit */
+			Wbit=ucode_data[38:38];
 		memio_address_select=ucode_data[39:39];
 		MEM_OR_IO=0;
 	end
