@@ -33,8 +33,8 @@ After that you can run `make` on the top level directory and it should build eve
 ### License
 All parts of this project are licensed under the GNU General Public License version 3 or later
 
-### Versions
-The version consist of three numbers:
+### Version names
+The version name consist of three numbers:
 
 1. The CPU that this version aims to be compatible with
 1. The specific milestone
