@@ -16,7 +16,7 @@
 #   along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 TOP_LEVEL_SOURCE=system.v
-SOURCES=processor.v memory.v registers.v alu.v decoder.v general.v
+SOURCES=processor.v memory.v registers.v alu.v decoder.v general.v biu.v
 EVENT_SIM_TESTBENCH=testbench.v
 VERILATOR_TESTBENCH=testbench.cpp
 INCLUDES=proc_state_def.v alu_header.v config.v ucode_header.v
@@ -41,7 +41,7 @@ VERILATOR_OPTS += -Wall --Wno-DECLFILENAME -Wno-SYNCASYNCNET  -Wno-MULTIDRIVEN
 #optimisation options
 VERILATOR_OPTS += -x-assign fast --x-initial fast
 #For testing use:
-#VERILATOR_OPTS=-x-assign unique --x-initial unique
+#VERILATOR_OPTS += -x-assign unique --x-initial unique
 
 # COMPILING
 ${SYSTEM_VVP} : ${TOP_LEVEL_SOURCE} ${SOURCES} ${INCLUDES} ${EVENT_SIM_TESTBENCH}

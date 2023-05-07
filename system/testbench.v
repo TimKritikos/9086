@@ -27,7 +27,7 @@ reg  clk_enable;
 wire [19:0]address_bus;
 wire [15:0]data_bus;
 wire rd,wr,HALT;
-wire ERROR;
+wire [2:0] ERROR;
 wire IOMEM;
 
 system system( .clock(clock),

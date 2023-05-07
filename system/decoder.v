@@ -20,6 +20,7 @@
 `include "proc_state_def.v"
 `include "alu_header.v"
 `include "ucode_header.v"
+`include "error_header.v"
 
 module microcode(
 	input [`UCODE_ADDR_BITS-1:0] ADDR,
@@ -44,7 +45,7 @@ endmodule
 
 // verilator lint_off UNUSEDSIGNAL
 module decoder(
-	input wire [15:0] CIR,input wire [15:0] FLAGS, output wire [2:0] INSTRUCTION_INFO, output wire [1:0]DECODER_SIGNALS,output reg [`PROC_STATE_BITS-1:0]next_state
+	input wire [15:0] CIR,input wire [15:0] FLAGS, output wire [2:0] INSTRUCTION_INFO, output wire [`ERROR_BITS:0]DECODER_SIGNALS,output reg [`PROC_STATE_BITS-1:0]next_state
 	,output reg [2:0]IN_MOD, output reg [2:0]RM, output reg [15:0] PARAM1,output reg [15:0] PARAM2
 	,output reg [1:0]in_alu1_sel1,output reg [1:0]in_alu1_sel2,output reg [2:0]OUT_MOD
 	,output wire [11:0]REGISTER_FILE_CONTROL
@@ -65,7 +66,8 @@ assign REGISTER_FILE_CONTROL={reg_write_addr,reg_read_port1_addr,reg_read_port2_
 reg Wbit,Sbit,opcode_size;
 assign INSTRUCTION_INFO={Wbit,Sbit,opcode_size};
 
-reg ERROR, HALT;
+reg [`ERROR_BITS-1:0] ERROR;
+reg HALT;
 assign DECODER_SIGNALS={ERROR,HALT};
 
 
@@ -76,14 +78,15 @@ wire [`UCODE_DATA_BITS-1:0] ucode_data;
 
 microcode ucode(seq_addr_input,ucode_data);
 
-`define invalid_instruction next_state=`PROC_IF_STATE_ENTRY;ERROR<=1;IN_MOD=3'b011;seq_addr_entry<=`UCODE_NO_INSTRUCTION;
+`define invalid_instruction next_state=`PROC_DE_STATE_ENTRY;ERROR<=`ERR_UNIMPL_INSTRUCTION;IN_MOD=3'b011;seq_addr_entry<=`UCODE_NO_INSTRUCTION;
 
 
 //TODO: A possible optimisation for instruction with 8bit parameter and
 //opcode_size=0 would be to set PARAM1 here instead of sending execution over
 //to PROC_DE_LOAD_8_PARAM
 
-`define normal_instruction seq_addr_entry<=`UCODE_NO_INSTRUCTION;ERROR<=0;HALT<=0;
+`define normal_instruction seq_addr_entry<=`UCODE_NO_INSTRUCTION;ERROR<=`ERR_NO_ERROR;HALT<=0;
+`define normal_microcoded  ERROR<=`ERR_NO_ERROR;HALT<=0;
 
 // I use blocking for basically putting names on the different fields of CIR and
 // then branching off of that instead of the raw bits. otherwise the code
@@ -340,7 +343,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				opcode_size=0;
 				IN_MOD=3'b011;
 				HALT<=1;
-				ERROR<=0;
+				ERROR<=`ERR_NO_ERROR;
 				MEM_OR_IO=0;
 				seq_addr_entry<=`UCODE_NO_INSTRUCTION;
 				next_state=`PROC_HALT_STATE;
@@ -397,7 +400,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					3'b000: begin
 						/* Jump on (not) Overflow */
 						if(FLAGS[11:11]==CIR[8:8])
-							next_state=`PROC_IF_STATE_ENTRY;
+							next_state=`PROC_NEXT_INSTRUCTION;
 						else begin
 							next_state=`PROC_EX_STATE_ENTRY;
 						end
@@ -405,21 +408,21 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					3'b010: begin
 						/* Jump on (not) Zero */
 						if(FLAGS[6:6]==CIR[8:8])
-							next_state=`PROC_IF_STATE_ENTRY;
+							next_state=`PROC_NEXT_INSTRUCTION;
 						else
 							next_state=`PROC_EX_STATE_ENTRY;
 					end
 					3'b100: begin
 						/* Jump on (not) Sign */
 						if(FLAGS[7:7]==CIR[8:8])
-							next_state=`PROC_IF_STATE_ENTRY;
+							next_state=`PROC_NEXT_INSTRUCTION;
 						else
 							next_state=`PROC_EX_STATE_ENTRY;
 					end
 					3'b101: begin
 						/* Jump on (not) Parity */
 						if(FLAGS[2:2]==CIR[8:8])
-							next_state=`PROC_IF_STATE_ENTRY;
+							next_state=`PROC_NEXT_INSTRUCTION;
 						else
 							next_state=`PROC_EX_STATE_ENTRY;
 					end
@@ -457,6 +460,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				Sbit=1;
 				PARAM2=2; //subtract from sp
 				seq_addr_entry<=`UCODE_CALL_ENTRY;
+				`normal_microcoded
 				memio_address_select=0;
 			end
 			11'b1100_0011_???:begin
@@ -470,6 +474,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				Sbit=0;
 				PARAM1=2;
 				seq_addr_entry<=`UCODE_RET_ENTRY;
+				`normal_microcoded
 				memio_address_select=0;
 			end
 			11'b1010_101?_???:begin
@@ -481,6 +486,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				Sbit=0;
 				RM=3'b101;
 				seq_addr_entry<=`UCODE_STOS_ENTRY;
+				`normal_microcoded
 				PARAM2=(Wbit==1)?2:1;
 				memio_address_select=0;
 			end
@@ -494,6 +500,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				PARAM2=2;
 				reg_read_port2_addr={1'b1,CIR[10:8]};
 				seq_addr_entry<=`UCODE_PUSH_ENTRY;
+				`normal_microcoded
 				memio_address_select=0;
 			end
 			11'b1111_011?_000:begin
@@ -536,6 +543,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				PARAM1=2;
 				reg_write_addr={1'b1,CIR[10:8]};
 				seq_addr_entry<=`UCODE_POP_ENTRY;
+				`normal_microcoded
 				memio_address_select=0;
 			end
 			11'b1111_1111_100:begin
@@ -598,6 +606,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				Sbit=0;
 				PARAM2=2;
 				seq_addr_entry<=`UCODE_INT_ENTRY;
+				`normal_microcoded
 				memio_address_select=0;
 			end
 			11'b1110_011?_???:begin
@@ -627,6 +636,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				Sbit=0;
 				PARAM1=2;
 				seq_addr_entry<=`UCODE_RET_ENTRY;
+				`normal_microcoded
 				memio_address_select=0;
 			end
 			default:begin
@@ -673,6 +683,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			Wbit=ucode_data[38:38];
 		memio_address_select=ucode_data[39:39];
 		MEM_OR_IO=0;
+		HALT <= 0;
 	end
 end
 `undef invalid_instruction

@@ -18,9 +18,10 @@
    along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
 
 `timescale 1ns/1ps
+`include "error_header.v"
 
 
-module system ( input clock,input reset, output [19:0]address_bus, inout [15:0]data_bus,output BHE, output rd, output wr, output IOMEM, output HALT, output ERROR);
+module system ( input clock,input reset, output [19:0]address_bus, inout [15:0]data_bus,output BHE, output rd, output wr, output IOMEM, output HALT, output [`ERROR_BITS-1:0] ERROR);
 processor p(clock,reset,address_bus,data_bus,rd,wr,BHE,IOMEM,HALT,ERROR);
 
 doublemem sysmem(address_bus,data_bus,rd,wr,BHE,IOMEM);
@@ -32,6 +33,17 @@ initial begin
 		$dumpvars(0,p);
 	end
 end
+
+//integer killswitch=0;
+//always @(posedge clock) begin
+// killswitch <= killswitch +1;
+// if( killswitch == 20000 )begin
+//	if($value$plusargs("MEMDUMP=%s",memdump_name))begin
+//		$writememh(memdump_name, system.sysmem.memory,0,32767);
+//	end
+// 	$finish;
+//	end
+//end
 
 always @(negedge wr) begin
 	if(IOMEM==1'b1 && address_bus[7:0]==8'hA5 )
@@ -59,12 +71,25 @@ always @(posedge clock) begin
 	endcase
 end
 
-always @(posedge ERROR) begin
-	$display("PROCESSOR RUN INTO AN ERROR.\nCycles run for: %d",cycles-1);
-	if($value$plusargs("MEMDUMP=%s",memdump_name))begin
-		$writememh(memdump_name, system.sysmem.memory,0,32767);
+always @( ERROR ) begin
+	if ( ERROR != `ERR_NO_ERROR ) begin
+		$display("PROCESSOR RUN INTO AN ERROR.");
+		case (ERROR)
+			default:begin
+			end
+			`ERR_UNIMPL_INSTRUCTION:begin
+				$display("Unimplemented instruction");
+			end
+			`ERR_UNIMPL_ADDRESSING_MODE: begin
+				$display("Unimplemented addressing mode");
+			end
+		endcase
+		$display("Cycles run for: %d",cycles-1);
+		if($value$plusargs("MEMDUMP=%s",memdump_name))begin
+			$writememh(memdump_name, system.sysmem.memory,0,32767);
+		end
+		finish<=2'd1;
 	end
-	finish<=2'd1;
 end
 
 integer cycles=0;

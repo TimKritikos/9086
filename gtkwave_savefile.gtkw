@@ -1,43 +1,62 @@
 [*]
 [*] GTKWave Analyzer v3.3.111 (w)1999-2020 BSI
-[*] Thu Mar  9 04:20:33 2023
+[*] Sun May  7 11:35:53 2023
 [*]
 [dumpfile] "/home/user/9086/system/boot_code.fst"
-[dumpfile_mtime] "Thu Mar  9 04:18:18 2023"
-[dumpfile_size] 8510
+[dumpfile_mtime] "Sun May  7 11:35:19 2023"
+[dumpfile_size] 13013
 [savefile] "/home/user/9086/gtkwave_savefile.gtkw"
-[timestart] 198700000000
-[size] 1236 1017
+[timestart] 500000000
+[size] 1524 993
 [pos] -1 -1
-*-34.595051 280500000000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+*-36.395050 127070000000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 [treeopen] TOP.
 [treeopen] TOP.system.
-[sst_width] 221
+[treeopen] TOP.system.p.
+[treeopen] TOP.system.p.BIU.
+[sst_width] 263
 [signals_width] 293
 [sst_expanded] 1
 [sst_vpaned_height] 312
 @28
 TOP.system.clock
 TOP.system.reset
-TOP.system.p.state[5:0]
 @22
-TOP.system.p.ucode_seq_addr[4:0]
 TOP.system.address_bus[19:0]
 TOP.system.data_bus[15:0]
-TOP.system.p.CIR[15:0]
-TOP.system.p.PARAM1[15:0]
-TOP.system.p.PARAM2[15:0]
+TOP.system.p.BIU.biu_state[3:0]
 @28
 TOP.system.p.read
 TOP.system.p.write
-@29
 TOP.system.IOMEM
-@22
-TOP.system.p.ALU_1A[15:0]
-TOP.system.p.ALU_1B[15:0]
-TOP.system.p.ALU_1O[15:0]
-@28
-TOP.system.p.ERROR
+TOP.system.p.ERROR[2:0]
 TOP.system.p.HALT
+@29
+TOP.system.p.state[3:0]
+@22
+TOP.system.p.BIU.INSTRUCTION[31:0]
+@28
+TOP.system.p.BIU.VALID_INSTRUCTION
+TOP.system.p.BIU.NEXT_POSITION[1:0]
+@22
+TOP.system.p.BIU.FIFO_end[3:0]
+TOP.system.p.BIU.FIFO_start[3:0]
+TOP.system.p.BIU.INPUT_FIFO[0][7:0]
+TOP.system.p.BIU.INPUT_FIFO[1][7:0]
+TOP.system.p.BIU.INPUT_FIFO[2][7:0]
+TOP.system.p.BIU.INPUT_FIFO[3][7:0]
+TOP.system.p.BIU.INPUT_FIFO[4][7:0]
+TOP.system.p.BIU.INPUT_FIFO[5][7:0]
+TOP.system.p.BIU.INPUT_FIFO[6][7:0]
+TOP.system.p.BIU.INPUT_FIFO[7][7:0]
+TOP.system.p.BIU.INPUT_FIFO[8][7:0]
+TOP.system.p.BIU.INPUT_FIFO[9][7:0]
+TOP.system.p.BIU.INPUT_FIFO[10][7:0]
+TOP.system.p.BIU.INPUT_FIFO[11][7:0]
+TOP.system.p.BIU.INPUT_FIFO[12][7:0]
+TOP.system.p.BIU.INPUT_FIFO[13][7:0]
+TOP.system.p.BIU.INPUT_FIFO[14][7:0]
+TOP.system.p.BIU.INPUT_FIFO[15][7:0]
+TOP.system.p.ucode_seq_addr[4:0]
 [pattern_trace] 1
 [pattern_trace] 0
