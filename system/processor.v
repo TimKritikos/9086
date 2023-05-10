@@ -37,7 +37,7 @@ reg [`PROC_STATE_BITS-1:0] state;
 /*############ Bus Interface Unit ############################################### */
 
 wire [31:0] INSTRUCTION;
-reg [1:0] BIU_NEXT_POSITION;
+reg jump_req;
 wire VALID_INSTRUCTION;
 wire [15:0] INSTRUCTION_LOCATION;
 reg [15:0] BIU_ADDRESS_INPUT;
@@ -49,7 +49,7 @@ wire BIU_VALID_DATA;
 
 BIU BIU(
 	clock,reset,external_address_bus,external_data_bus,read,write,BHE,IOMEM,
-	INSTRUCTION,VALID_INSTRUCTION,INSTRUCTION_LOCATION,BIU_NEXT_POSITION,BIU_ADDRESS_INPUT,BIU_DATA,biu_write_request,biu_read_request,Wbit,BIU_VALID_DATA,MEM_OR_IO,
+	INSTRUCTION,VALID_INSTRUCTION,INSTRUCTION_LOCATION,jump_req,BIU_ADDRESS_INPUT,BIU_DATA,biu_write_request,biu_read_request,Wbit,BIU_VALID_DATA,MEM_OR_IO,
 	state,SIMPLE_MICRO
 );
 assign BIU_DATA= biu_data_direction ? 16'hz : (memio_address_select?reg_read_port1_data:ALU_1O);
@@ -221,7 +221,7 @@ reg [23:0] INSTRUCTION_BUFFER;
 always @(posedge clock) begin
 	case(state)
 		`PROC_RESET:begin
-			BIU_NEXT_POSITION <= 0;
+			jump_req <= 0;
 			ucode_seq_addr <= `UCODE_NO_INSTRUCTION;
 			HALT <= 0;
 			ERROR <= `ERR_NO_ERROR;
@@ -284,11 +284,11 @@ always @(posedge clock) begin
 					ucode_seq_addr <= ucode_seq_addr_entry;
 					SIMPLE_MICRO <= 1;
 					/*keep state the same and rerun decode this time with all the data from the microcode rom*/
-					BIU_NEXT_POSITION <= 2'b00;
+					jump_req <= 0;
 				end else begin
 					state <= next_state;
 					if ( SIMPLE_MICRO == 0 ) begin
-						BIU_NEXT_POSITION <= 2'b00;
+						jump_req <= 0;
 					end
 				end
 			end
@@ -477,7 +477,7 @@ always @(posedge clock) begin
 				end
 				3'b101:begin /* Program Counter*/
 					BIU_ADDRESS_INPUT <= ALU_1O[15:0];
-					BIU_NEXT_POSITION <= 2'b10;
+					jump_req <= 1;
 					instruction_size_init <= 1;
 					if (ucode_seq_addr==`UCODE_NO_INSTRUCTION)
 						state <= `PROC_DE_STATE_ENTRY;

@@ -40,7 +40,7 @@
 module BIU (
 /*outside world*/ input clock, input reset, output reg [19:0] external_address_bus,
 /*             */ inout [15:0] external_data_bus,output reg read, output reg write,output reg BHE,output reg IOMEM,
-/*  internal   */ output reg [31:0] INSTRUCTION, output reg VALID_INSTRUCTION, output reg [15:0] INSTRUCTION_LOCATION, input [1:0] NEXT_POSITION,
+/*  internal   */ output reg [31:0] INSTRUCTION, output reg VALID_INSTRUCTION, output reg [15:0] INSTRUCTION_LOCATION, input jump_req,
 /*             */ input[15:0] ADDRESS_INPUT, inout [15:0] DATA, input write_request, input read_request, input Wbit, output reg VALID_DATA, input MEM_OR_IO,
 /*             */ input [`PROC_STATE_BITS-1:0] proc_state, input SIMPLE_MICRO
 	);
@@ -70,7 +70,7 @@ always @(posedge reset) begin
 	biu_state <= `BIU_RESET;
 end
 
-reg jump_req;
+reg jump_req_latch;
 
 reg func;
 reg [19:0]INSTRUCTION_ADDRESS;
@@ -81,7 +81,7 @@ assign external_address_bus= func? INSTRUCTION_ADDRESS : DATA_ADDRESS ;
 
 /* Read into the FIFO */
 always @(posedge clock) begin
-	if ( jump_req ) begin
+	if ( jump_req_latch ) begin
 		/* verilator lint_off BLKSEQ */
 		FIFO_start = 0;
 		/* verilator lint_on BLKSEQ */
@@ -89,7 +89,7 @@ always @(posedge clock) begin
 		INSTRUCTION_ADDRESS <= { 4'b0 , ADDRESS_INPUT };
 		INSTRUCTION_LOCATION <= ADDRESS_INPUT;
 		func <= 1;
-		jump_req <= 0;
+		jump_req_latch <= 0;
 		if (biu_state==`BIU_READ)
 			biu_state <= `BIU_NEXT_ACTION;
 	end else begin
@@ -330,18 +330,9 @@ always @( negedge SIMPLE_MICRO ) begin
 	was_simple <= 1;
 end
 
-always @( NEXT_POSITION ) begin
-	case(NEXT_POSITION)
-		2'b00:begin end /* no action */
-		2'b01:begin /* Next instruction */
-		end
-		2'b10:begin /* Jump to specific location based on register */
-			jump_req <= 1;
-			VALID_INSTRUCTION <= 0;
-		end
-		2'b11:begin /* Jump to absolute location */
-		end
-	endcase
+always @( posedge jump_req ) begin
+	jump_req_latch <= 1;
+	VALID_INSTRUCTION <= 0;
 end
 
 endmodule
