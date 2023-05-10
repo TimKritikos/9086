@@ -49,7 +49,8 @@ wire BIU_VALID_DATA;
 
 BIU BIU(
 	clock,reset,external_address_bus,external_data_bus,read,write,BHE,IOMEM,
-	INSTRUCTION,VALID_INSTRUCTION,INSTRUCTION_LOCATION,BIU_NEXT_POSITION,BIU_ADDRESS_INPUT,BIU_DATA,biu_write_request,biu_read_request,Wbit,BIU_VALID_DATA,MEM_OR_IO
+	INSTRUCTION,VALID_INSTRUCTION,INSTRUCTION_LOCATION,BIU_NEXT_POSITION,BIU_ADDRESS_INPUT,BIU_DATA,biu_write_request,biu_read_request,Wbit,BIU_VALID_DATA,MEM_OR_IO,
+	state,SIMPLE_MICRO
 );
 assign BIU_DATA= biu_data_direction ? 16'hz : (memio_address_select?reg_read_port1_data:ALU_1O);
 
@@ -411,7 +412,7 @@ always @(posedge clock) begin
 			end
 		end
 		`PROC_NEXT_INSTRUCTION:begin
-			BIU_NEXT_POSITION <= 2'b01;
+			/*necessary for biu to see we went on another state from decode to give us a new instruction*/
 			state <= `PROC_DE_STATE_ENTRY;
 		end
 		`PROC_EX_STATE_ENTRY:begin
@@ -460,8 +461,6 @@ always @(posedge clock) begin
 								state <= `PROC_MEMIO_WRITE;
 							end
 						endcase
-						if(BIU_NEXT_POSITION != 2'b10 )
-							BIU_NEXT_POSITION <= 2'b01;
 				end
 				3'b011:begin
 					reg_write_we <= 0;
@@ -469,16 +468,12 @@ always @(posedge clock) begin
 						state <= `PROC_DE_STATE_ENTRY;
 					else
 						state <= `PROC_NEXT_MICROCODE;
-					if(BIU_NEXT_POSITION != 2'b10 )
-						BIU_NEXT_POSITION <= 2'b01;
 				end
 				3'b100:begin /*No output*/
 					if (ucode_seq_addr==`UCODE_NO_INSTRUCTION)
 						state <= `PROC_DE_STATE_ENTRY;
 					else
 						state <= `PROC_NEXT_MICROCODE;
-					if(BIU_NEXT_POSITION != 2'b10 )
-						BIU_NEXT_POSITION <= 2'b01;
 				end
 				3'b101:begin /* Program Counter*/
 					BIU_ADDRESS_INPUT <= ALU_1O[15:0];
@@ -492,8 +487,6 @@ always @(posedge clock) begin
 				3'b110:begin /* SP Indirect write*/
 					reg_read_port1_addr <= 4'b1100;
 					state <= `PROC_MEMIO_WRITE;
-					if(BIU_NEXT_POSITION != 2'b10 )
-						BIU_NEXT_POSITION <= 2'b01;
 				end
 				3'b111:begin /* Write to PRAM1 (for microcode calculations) */
 					PARAM1 <= ALU_1O;
@@ -501,8 +494,6 @@ always @(posedge clock) begin
 						state <= `PROC_DE_STATE_ENTRY;
 					else
 						state <= `PROC_NEXT_MICROCODE;
-					if(BIU_NEXT_POSITION != 2'b10 )
-						BIU_NEXT_POSITION <= 2'b01;
 				end
 				default:begin
 					`unimpl_addressing_mode

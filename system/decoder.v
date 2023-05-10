@@ -92,7 +92,7 @@ microcode ucode(seq_addr_input,ucode_data);
 // then branching off of that instead of the raw bits. otherwise the code
 // would be identical
 // verilator lint_off BLKSEQ
-always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
+always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 	if (SIMPLE_MICRO==0)begin
 		casez({CIR[15:8],CIR[5:3]})
 			11'b0000_010?_??? : begin

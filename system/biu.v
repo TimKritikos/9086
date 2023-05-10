@@ -41,7 +41,8 @@ module BIU (
 /*outside world*/ input clock, input reset, output reg [19:0] external_address_bus,
 /*             */ inout [15:0] external_data_bus,output reg read, output reg write,output reg BHE,output reg IOMEM,
 /*  internal   */ output reg [31:0] INSTRUCTION, output reg VALID_INSTRUCTION, output reg [15:0] INSTRUCTION_LOCATION, input [1:0] NEXT_POSITION,
-/*             */ input[15:0] ADDRESS_INPUT, inout [15:0] DATA, input write_request, input read_request, input Wbit, output reg VALID_DATA, input MEM_OR_IO
+/*             */ input[15:0] ADDRESS_INPUT, inout [15:0] DATA, input write_request, input read_request, input Wbit, output reg VALID_DATA, input MEM_OR_IO,
+/*             */ input [`PROC_STATE_BITS-1:0] proc_state, input SIMPLE_MICRO
 	);
 
 reg [15:0] data_bus_output_register;
@@ -276,6 +277,7 @@ always @(posedge clock) begin
 				VALID_INSTRUCTION <= 0;
 				VALID_DATA <= 0;
 				DATA_DIR <= 0;
+				was_dec <= 0;
 			end
 			default: begin
 				biu_state <= `BIU_NEXT_ACTION;/*Should be unreachable*/
@@ -291,19 +293,47 @@ wire [2:0] fifoIsize;
 wire Isit1;
 /* verilator lint_on UNDRIVEN */
 `ifdef EARLY_VALID_INSTRUCTION
-InstrSize fifoInstrSize({INPUT_FIFO[FIFO_start][7:0],INPUT_FIFO[FIFO_start][5:3]},fifoIsize);
+InstrSize fifoInstrSize({INPUT_FIFO[FIFO_start][7:0],INPUT_FIFO[FIFO_start+1][5:3]},fifoIsize);
 Is1 Is1(INPUT_FIFO[FIFO_start][7:0],Isit1);
 `endif
+
+reg was_dec;
+reg was_simple;
+
+always @( proc_state ) begin
+	case (proc_state)
+		`PROC_DE_STATE_ENTRY: begin
+				was_dec<=1;
+		end
+		default: begin
+			if( SIMPLE_MICRO==0 && was_dec==1 )begin
+					was_dec<=0;
+					/* verilator lint_off BLKSEQ */
+					FIFO_start = FIFO_start + {1'b0,Isize};
+					INSTRUCTION_LOCATION <= INSTRUCTION_LOCATION + {12'b0,Isize};;
+					/* verilator lint_on BLKSEQ */
+					VALID_INSTRUCTION <= 0;
+			end else if ( SIMPLE_MICRO==1 && was_simple == 1) begin
+					was_simple<=0;
+					was_dec<=0;
+					/* verilator lint_off BLKSEQ */
+					FIFO_start = FIFO_start + {1'b0,Isize};
+					INSTRUCTION_LOCATION <= INSTRUCTION_LOCATION + {12'b0,Isize};;
+					/* verilator lint_on BLKSEQ */
+					VALID_INSTRUCTION <= 0;
+			end
+		end
+	endcase
+end
+
+always @( negedge SIMPLE_MICRO ) begin
+	was_simple <= 1;
+end
 
 always @( NEXT_POSITION ) begin
 	case(NEXT_POSITION)
 		2'b00:begin end /* no action */
 		2'b01:begin /* Next instruction */
-			/* verilator lint_off BLKSEQ */
-			FIFO_start = FIFO_start + {1'b0,Isize};
-			INSTRUCTION_LOCATION <= INSTRUCTION_LOCATION + {12'b0,Isize};;
-			/* verilator lint_on BLKSEQ */
-			VALID_INSTRUCTION <= 0;
 		end
 		2'b10:begin /* Jump to specific location based on register */
 			jump_req <= 1;
