@@ -42,6 +42,7 @@ assign read_port2_data[7:0] = ( read_port2_addr[3:3] ? registers[read_port2_addr
 
 `ifdef DEBUG_REG_WRITES
 	string debug_name;
+	reg [2:0] debug_address;
 `endif
 
 wire write_Wbit;
@@ -81,6 +82,11 @@ always @(negedge write_port1_we) begin
 			endcase
 		end
 		/* verilator lint_on BLKSEQ */
+		if (write_Wbit)
+			debug_address<=write_port1_addr[2:0];
+		else
+			debug_address<={1'b0,write_port1_addr[1:0]};
+
 	`endif
 
 end
@@ -88,11 +94,7 @@ end
 `ifdef DEBUG_REG_WRITES
 always @(posedge write_port1_we) begin
 	if ( debug_name != "" ) /*At the start this triggers for some reason */
-		if (write_Wbit)begin
-			$display("register %%%s update to $0x%04x",debug_name,registers[write_port1_addr[2:0]]);
-		end else begin
-			$display("register %%%s update to $0x%04x",debug_name,registers[{1'b0,write_port1_addr[1:0]}]);
-		end
+		$display("register %%%s update to $0x%04x",debug_name,registers[debug_address]);
 end
 `endif
 

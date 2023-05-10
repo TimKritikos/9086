@@ -85,8 +85,8 @@ microcode ucode(seq_addr_input,ucode_data);
 //opcode_size=0 would be to set PARAM1 here instead of sending execution over
 //to PROC_DE_LOAD_8_PARAM
 
-`define normal_instruction seq_addr_entry<=`UCODE_NO_INSTRUCTION;ERROR<=`ERR_NO_ERROR;HALT<=0;
-`define normal_microcoded  ERROR<=`ERR_NO_ERROR;HALT<=0;
+`define normal_instruction seq_addr_entry<=`UCODE_NO_INSTRUCTION;ERROR<=`ERR_NO_ERROR;HALT<=0;MEM_OR_IO=0;
+`define normal_microcoded  ERROR<=`ERR_NO_ERROR;HALT<=0;MEM_OR_IO=0;
 
 // I use blocking for basically putting names on the different fields of CIR and
 // then branching off of that instead of the raw bits. otherwise the code
@@ -621,6 +621,7 @@ always @( CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				reg_read_port1_addr={Wbit,3'b000};
 				next_state=`PROC_DE_LOAD_8_PARAM;
 				MEM_OR_IO=1;
+				HALT <= 0;
 				PARAM1=0;
 				OUT_MOD={3'b000};
 				IN_MOD=3'b011;

@@ -512,9 +512,6 @@ always @(posedge clock) begin
 		`PROC_MEMIO_WRITE:begin
 			/* if memio_address_select == 0  ADDRESS: reg_read_port1_data   DATA:ALU1_O */
 			/* if memio_address_select == 1  ADDRESS: ALU1_O                DATA: reg_read_port1_data */
-			`ifdef DEBUG_MEMORY_WRITES
-				$display("Writing at %04x , %04x",reg_read_port1_data,ALU_1O);
-			`endif
 
 			biu_write_request <= 1;
 

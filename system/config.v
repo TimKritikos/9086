@@ -17,7 +17,23 @@
    You should have received a copy of the GNU General Public License
    along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
 
-//Runtime Verbosity
+/** Runtime Verbosity **/
 //`define DEBUG_REG_WRITES
 //`define DEBUG_PC_ADDRESS
-//`define DEBUG_MEMORY_WRITES
+//`define DEBUG_DATA_READ_WRITES
+
+/** Optimisations **/
+
+/* Enables the ability to check if an instruction in the input
+ * buffer is completed and mark it ready instead of always waiting
+ * for the maximum instruction size worth of bytes */
+`define EARLY_VALID_INSTRUCTION
+
+
+
+/* Internal */
+`ifdef EARLY_VALID_INSTRUCTION
+	`define EARLY_VALID_INSTRUCTION_ 1
+`else
+	`define EARLY_VALID_INSTRUCTION_ 0
+`endif
