@@ -43,37 +43,64 @@ assign DATA=ucode_rom[ADDR];
 
 endmodule
 
-// verilator lint_off UNUSEDSIGNAL
 module decoder(
-	 input wire [15:0] CIR,input wire [15:0] FLAGS, output wire [2:0] INSTRUCTION_INFO, output wire [`ERROR_BITS:0] DECODER_SIGNALS, output reg [`EXEC_STATE_BITS-1:0] next_state
-	,output reg [2:0]IN_MOD, output reg [2:0]RM, output reg [15:0] PARAM1,output reg [15:0] PARAM2
-	,output reg [1:0]in_alu_sel1,output reg [1:0]in_alu_sel2,output reg [2:0]OUT_MOD
-	,output wire [11:0]REGISTER_FILE_CONTROL
-	,output reg [2:0]ALU_1OP
-	,output reg [`UCODE_ADDR_BITS-1:0] seq_addr_entry, input wire SIMPLE_MICRO, input wire [`UCODE_ADDR_BITS-1:0] seq_addr_input
-	,output reg memio_address_select
-	,output reg MEM_OR_IO
+	/*   INPUTS   */  input wire [15:0] CIR,input wire [15:0] FLAGS
+	/* MICROCODE  */ ,output reg [`UCODE_ADDR_BITS-1:0] seq_addr_entry, input wire SIMPLE_MICRO, input wire [`UCODE_ADDR_BITS-1:0] seq_addr_input
+	/*   OUTPUT   */ ,output wire [`EXEC_STATE_BITS+`ERROR_BITS+65:0] OUTPUT
 );
-// verilator lint_on UNUSEDSIGNAL
+
+reg [2:0]IN_MOD;
+assign OUTPUT[2:0] = IN_MOD;
+
+reg [2:0]RM;
+assign OUTPUT[5:3] = RM;
+
+reg memio_address_select;
+assign OUTPUT[6:6] = memio_address_select;
+
+reg MEM_OR_IO;
+assign OUTPUT[7:7] = MEM_OR_IO;
+
+reg [15:0] PARAM1;
+assign OUTPUT[23:8] = PARAM1;
+
+reg [15:0] PARAM2;
+assign OUTPUT[39:24] = PARAM2;
+
+reg [2:0]ALU_OP;
+assign OUTPUT[42:40] = ALU_OP;
+
+reg [1:0]in_alu_sel1;
+assign OUTPUT[44:43] = in_alu_sel1;
+
+reg [1:0]in_alu_sel2;
+assign OUTPUT[46:45] = in_alu_sel2;
+
+reg [2:0]OUT_MOD;
+assign OUTPUT[49:47] = OUT_MOD;
 
 reg [3:0]reg_read_port1_addr;
-reg [3:0]reg_read_port2_addr;
-reg [3:0]reg_write_addr;
-assign REGISTER_FILE_CONTROL={reg_write_addr,reg_read_port1_addr,reg_read_port2_addr};
+assign OUTPUT[53:50] = reg_read_port1_addr;
 
-/* For correct fetching of instructions and global options for the alu */
+reg [3:0]reg_read_port2_addr;
+assign OUTPUT[57:54] = reg_read_port2_addr;
+
+reg [3:0]reg_write_addr;
+assign OUTPUT[61:58] = reg_write_addr;
+
 reg Wbit,Sbit,opcode_size;
-assign INSTRUCTION_INFO={Wbit,Sbit,opcode_size};
+assign OUTPUT[64:62] = {Wbit,Sbit,opcode_size};
 
 reg [`ERROR_BITS-1:0] ERROR;
 reg HALT;
-assign DECODER_SIGNALS={ERROR,HALT};
+assign OUTPUT[`ERROR_BITS+65:65]={ERROR,HALT};
 
+reg [`EXEC_STATE_BITS-1:0] next_state;
+assign OUTPUT[`EXEC_STATE_BITS+`ERROR_BITS+65:`ERROR_BITS+66] = next_state;
 
-
-// verilator lint_off UNUSEDSIGNAL
+/* verilator lint_off UNUSEDSIGNAL */
 wire [`UCODE_DATA_BITS-1:0] ucode_data;
-// verilator lint_on UNUSEDSIGNAL
+/* verilator lint_on UNUSEDSIGNAL */
 
 microcode ucode(seq_addr_input,ucode_data);
 
@@ -97,7 +124,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 			11'b0000_010?_??? : begin
 				/*     ADD - Add Immediate word/byte to accumulator       */
 				/* 0 0 0 0  0 1 0 W |       DATA       |     DATA if W   |*/
-				opcode_size=0; //TODO: move the decoding done in BIU here and use theat size checker
+				opcode_size=0;
 				Wbit=CIR[8:8];
 				IN_MOD=3'b011;
 				in_alu_sel1=2'b00;
@@ -106,7 +133,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				MEM_OR_IO=0;
 				reg_read_port2_addr={Wbit,3'b000};
 				reg_write_addr={Wbit,3'b000};
-				ALU_1OP=`ALU_OP_ADD;
+				ALU_OP=`ALU_OP_ADD;
 				memio_address_select=0;
 				if(Wbit)
 					next_state=`EXEC_DE_LOAD_16_PARAM;
@@ -148,8 +175,8 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					end
 				endcase
 				case(CIR[5:3])
-					3'b000: ALU_1OP=`ALU_OP_ADD;
-					3'b101: ALU_1OP=`ALU_OP_SUB_REVERSE;
+					3'b000: ALU_OP=`ALU_OP_ADD;
+					3'b101: ALU_OP=`ALU_OP_SUB_REVERSE;
 					default:begin
 						/*Should be impossible*/
 						`invalid_instruction
@@ -171,7 +198,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu_sel1=2'b00;
 				OUT_MOD=3'b100;
 				MEM_OR_IO=0;
-				ALU_1OP=`ALU_OP_SUB;
+				ALU_OP=`ALU_OP_SUB;
 				memio_address_select=0;
 				if(IN_MOD==3'b011)begin
 					/*compare register with param*/
@@ -199,7 +226,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				reg_write_addr={1'b0,CIR[10:8]};
 				PARAM1[7:0]=CIR[7:0];
 				PARAM2=0;
-				ALU_1OP=`ALU_OP_ADD;
+				ALU_OP=`ALU_OP_ADD;
 				next_state=`EXEC_WRITE_ENTRY;
 				`normal_instruction;
 				memio_address_select=0;
@@ -214,7 +241,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				OUT_MOD=3'b011;
 				MEM_OR_IO=0;
 				reg_write_addr={1'b1,CIR[10:8]};
-				ALU_1OP=`ALU_OP_ADD;
+				ALU_OP=`ALU_OP_ADD;
 				PARAM2=0;
 				next_state=`EXEC_DE_LOAD_16_PARAM;
 				`normal_instruction;
@@ -260,7 +287,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					end
 					reg_read_port2_addr={Wbit,CIR[5:3]};
 				end
-				ALU_1OP=`ALU_OP_ADD;
+				ALU_OP=`ALU_OP_ADD;
 
 				`normal_instruction;
 				memio_address_select=0;
@@ -281,9 +308,9 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				reg_read_port1_addr={1'b1,CIR[10:8]};
 				reg_write_addr={1'b1,CIR[10:8]};
 				if(CIR[11:11]==0)
-					ALU_1OP=`ALU_OP_ADD;
+					ALU_OP=`ALU_OP_ADD;
 				else
-					ALU_1OP=`ALU_OP_SUB;
+					ALU_OP=`ALU_OP_SUB;
 				next_state=`EXEC_WRITE_ENTRY;
 				`normal_instruction;
 				memio_address_select=0;
@@ -307,7 +334,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				reg_read_port2_addr={1'b0,RM};
 				reg_write_addr={1'b0,RM};
 
-				ALU_1OP=(CIR[3:3]==1)?`ALU_OP_SUB_REVERSE:`ALU_OP_ADD;
+				ALU_OP=(CIR[3:3]==1)?`ALU_OP_SUB_REVERSE:`ALU_OP_ADD;
 				if ( IN_MOD == 3'b011 )
 					next_state=`EXEC_WRITE_ENTRY;
 				else
@@ -340,7 +367,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu_sel2=2'b01;
 				reg_read_port2_addr={Wbit,3'b000};
 				OUT_MOD=3'b100;
-				ALU_1OP=`ALU_OP_SUB;
+				ALU_OP=`ALU_OP_SUB;
 				MEM_OR_IO=0;
 				if(Wbit==1)
 					next_state=`EXEC_DE_LOAD_16_PARAM;
@@ -365,7 +392,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu_sel1=2'b10;
 				in_alu_sel2=2'b00;
 				PARAM2={{8{CIR[7:7]}},CIR[7:0]};
-				ALU_1OP=`ALU_OP_ADD_SIGNED_B;
+				ALU_OP=`ALU_OP_ADD_SIGNED_B;
 				MEM_OR_IO=0;
 				OUT_MOD=3'b101;
 				case(CIR[11:9])
@@ -413,7 +440,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu_sel1=2'b10;
 				in_alu_sel2=2'b00;
 				PARAM2={{8{CIR[7:7]}},CIR[7:0]};
-				ALU_1OP=`ALU_OP_ADD_SIGNED_B;
+				ALU_OP=`ALU_OP_ADD_SIGNED_B;
 				OUT_MOD=3'b101;
 				MEM_OR_IO=0;
 				next_state=`EXEC_WRITE_ENTRY;
@@ -484,7 +511,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					next_state=`EXEC_DE_LOAD_8_PARAM;
 				end
 				in_alu_sel1=2'b00; /* PARAM1 */
-				ALU_1OP=`ALU_OP_AND;
+				ALU_OP=`ALU_OP_AND;
 				case(IN_MOD)
 					3'b011:begin
 						in_alu_sel2=2'b01;
@@ -527,7 +554,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					in_alu_sel2=2'b00;
 					next_state=`EXEC_MEMIO_READ;
 				end
-				ALU_1OP=`ALU_OP_ADD;
+				ALU_OP=`ALU_OP_ADD;
 				OUT_MOD=3'b101;
 				`normal_instruction;
 				memio_address_select=0;
@@ -623,14 +650,14 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 		/*1:1 map essentially but I want to keep the spec for these bits separate
 		* from the alu op select bits*/
 		case(ucode_data[22:20])
-			3'b000: ALU_1OP=`ALU_OP_ADD;
-			3'b001: ALU_1OP=`ALU_OP_SUB;
-			3'b010: ALU_1OP=`ALU_OP_AND;
-			3'b011: ALU_1OP=`ALU_OP_OR;
-			3'b100: ALU_1OP=`ALU_OP_XOR;
-			3'b101: ALU_1OP=`ALU_OP_ADD_SIGNED_B;
-			3'b110: ALU_1OP=`ALU_OP_SUB_REVERSE;
-			3'b111: ALU_1OP=`ALU_OP_SHIFT_LEFT;
+			3'b000: ALU_OP=`ALU_OP_ADD;
+			3'b001: ALU_OP=`ALU_OP_SUB;
+			3'b010: ALU_OP=`ALU_OP_AND;
+			3'b011: ALU_OP=`ALU_OP_OR;
+			3'b100: ALU_OP=`ALU_OP_XOR;
+			3'b101: ALU_OP=`ALU_OP_ADD_SIGNED_B;
+			3'b110: ALU_OP=`ALU_OP_SUB_REVERSE;
+			3'b111: ALU_OP=`ALU_OP_SHIFT_LEFT;
 			default: begin end
 		endcase
 		if(ucode_data[34:34]==0) /* Set reg read port 1 address */
@@ -649,3 +676,54 @@ end
 
 endmodule
 // verilator lint_on BLKSEQ
+
+
+/* IN: {CIR[15:8],CIR[5:3]} */
+/* OUT: number in bytes */
+module InstrSize ( input [10:0] IN, output reg [2:0] VERDICT );
+	always @( IN ) begin
+		casez(IN)
+			11'b0000_010?_??? : VERDICT <= 3'd2+{2'b0,IN[3:3]};          /*     ADD  - Add Immediate word/byte to accumulator                */
+			11'b1000_00??_101 : VERDICT <= 3'd3+{2'b0,(IN[4:3]==2'b01)}; /*     SUB  - Subtract immediate word/byte from register/memory     */
+			11'b1000_00??_000 : VERDICT <= 3'd3+{2'b0,(IN[4:3]==2'b01)}; /*     ADD  - Add Immediate word/byte to register/memory            */
+			11'b1000_00??_111 : VERDICT <= 3'd3+{2'b0,(IN[4:3]==2'b01)}; /*     CMP  - compare Immediate with register / memory              */
+			11'b1011_????_??? : VERDICT <= 3'd2+{2'b0,IN[6:6]};          /*     MOV  - Move Immediate byte to register                       */
+			11'b1000_10??_??? : VERDICT <= 3'd2;                         /*     MOV  - Reg/Mem to/from register                              */
+			11'b0100_????_??? : VERDICT <= 3'd1;                         /*     DEC  - Decrement Register | INC - Increment Register         */
+			11'b1111_111?_00? : VERDICT <= 3'd2;                         /*     INC  - Register/Memory    | DEC - Register/Memory            */
+			11'b1111_0100_??? : VERDICT <= 3'd1;                         /*     HLT  - Halt                                                  */
+			11'b0011_110?_??? : VERDICT <= 3'd2+{2'b0,IN[3:3]};          /*     CMP  - Compare Immediate with accumulator                    */
+			11'b0111_????_??? : VERDICT <= 3'd2;                         /*     Conditional relative jumps ( JE/JZ, JS/JNS ... )             */
+			11'b1110_1011_??? : VERDICT <= 3'd2;                         /*     JMP  - Unconditional jump direct within segment (short)      */
+			11'b1110_1000_??? : VERDICT <= 3'd3;                         /*     CALL - Direct call within segment                            */
+			11'b1100_0011_??? : VERDICT <= 3'd1;                         /*     RET  - Return from call within segment                       */
+			11'b1010_101?_??? : VERDICT <= 3'd1;                         /*     STOS - Write byte/word to [DI] and increment accordingly     */
+			11'b0101_0???_??? : VERDICT <= 3'd1;                         /*     PUSH - SP-=2; [SP]=REG                                       */
+			11'b1111_011?_000 : VERDICT <= 3'd3+{2'b0,IN[3:3]};          /*     TEST - Bitwise AND affecting only flags                      */
+			11'b0101_1???_??? : VERDICT <= 3'd1;                         /*     POP  - REG=[SP]; SP+=2                                       */
+			11'b1111_1111_100 : VERDICT <= 3'd2;                         /*     JMP  - Unconditional indirect within segment jump            */
+			11'b1100_011?_000 : VERDICT <= 3'd3+{2'b0,IN[3:3]};          /*     MOV  - Move immediate to register/memory                     */
+			11'b1100_1101_??? : VERDICT <= 3'd2;                         /*     INT  - execute interrupt handler                             */
+			11'b1110_011?_??? : VERDICT <= 3'd2;                         /*     OUT  - write AL or AX to a defined output port               */
+			11'b1100_1111_??? : VERDICT <= 3'd1;                         /*     IRET - Return from interrupt                                 */
+			default:begin end
+		endcase
+	end
+endmodule
+
+`ifdef EARLY_VALID_INSTRUCTION
+module Is1 ( input [7:0] IN, output reg VERDICT );
+	always @( IN ) begin
+		casez(IN)
+			8'b0100_???? : VERDICT <= 1;                         /*     DEC  - Decrement Register | INC - Increment Register         */
+			8'b1111_0100 : VERDICT <= 1;                         /*     HLT  - Halt                                                  */
+			8'b1100_0011 : VERDICT <= 1;                         /*     RET  - Return from call within segment                       */
+			8'b1010_101? : VERDICT <= 1;                         /*     STOS - Write byte/word to [DI] and increment accordingly     */
+			8'b0101_0??? : VERDICT <= 1;                         /*     PUSH - SP-=2; [SP]=REG                                       */
+			8'b0101_1??? : VERDICT <= 1;                         /*     POP  - REG=[SP]; SP+=2                                       */
+			8'b1100_1111 : VERDICT <= 1;                         /*     IRET - Return from interrupt                                 */
+			default:begin VERDICT<= 0; end
+		endcase
+	end
+endmodule
+`endif

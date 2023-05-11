@@ -29,9 +29,16 @@
  * for the maximum instruction size worth of bytes */
 `define EARLY_VALID_INSTRUCTION
 
+/* Size is in powers of two with minimal 3.
+ *   3 : 8 Bytes
+ *   4 : 16 Bytes
+ *   5 : 32 Bytes
+ *   . :  ... */
+`define L1_CACHE_SIZE 4 // Don't change it! some parts of code still assume it to be 4
 
 
-/* Internal */
+
+/********** Internal **********/
 `ifdef EARLY_VALID_INSTRUCTION
 	`define EARLY_VALID_INSTRUCTION_ 1
 `else

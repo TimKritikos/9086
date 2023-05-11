@@ -1,3 +1,22 @@
+/* execute.v - Implements the instruction execution logic
+
+   This file is part of the 9086 project.
+
+   Copyright (c) 2023 Efthymios Kritikos
+
+   This program is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation, either version 3 of the License, or
+   (at your option) any later version.
+
+   This program is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
+
 module execute_unit (
 	/*    GENERAL    */  input clock, input reset ,input Wbit, input Sbit, input opcode_size,input [23:0]  INSTRUCTION_BUFFER,input valid_input
 	/*               */ ,input [2:0] IN_MOD, input [2:0] OUT_MOD, input memio_address_select, input [15:0] ProgCount, input [2:0] RM, output reg [`ERROR_BITS-1:0] ERROR , input write /*TODO: REMOVE!!*/
@@ -13,11 +32,10 @@ module execute_unit (
 assign _exec_state_ = exec_state;
 assign _ALU_O_ = ALU_O;
 
-/*############ ALU / Execution units ########################################################## */
-//  ALU 1
 reg [`EXEC_STATE_BITS-1:0] exec_state;
-
 reg [15:0] PARAM1,PARAM2;
+
+/*############ ALU / Execution units ################################################## */
 
 mux4 #(.WIDTH(16)) MUX16_1A(
 /*0*/	PARAM1,
@@ -41,28 +59,24 @@ wire [15:0] ALU_O;
 wire [7:0] ALU_FLAGS;
 
 ALU ALU1(
-	.A(ALU_A),
-	.B(ALU_B),
-	.OUT(ALU_O),
-	.op(ALU_OP),
-	.FLAGS(ALU_FLAGS),
-	.Wbit(Wbit)
-);
+	/*  INPUT 1  */ .A(ALU_A),
+	/*  INPUT 2  */ .B(ALU_B),
+	/*  OUTPUT   */ .OUT(ALU_O),
+	/* OPERATION */ .op(ALU_OP),
+	/*   FLAGS   */ .FLAGS(ALU_FLAGS),
+	/*   Wbit    */ .Wbit(Wbit)
+	);
 
-//reg valid_input_;
+/*############ Execute logic ########################################################## */
 
 always @(posedge valid_input) begin
 	exec_state <= init_state;
-	//valid_input_ <= 1;
 end
 
 always @(negedge set_initial_values) begin
 	PARAM1 <= PARAM1_INIT;
 	PARAM2 <= PARAM2_INIT;
 end
-//always @(negedge valid_input) begin
-//	valid_input_ <= 0;
-//end
 
 always @(negedge reset) begin
 	exec_state <= `EXEC_HALT;
@@ -76,7 +90,6 @@ end
 always @(posedge clock) begin
 	case (exec_state)
 		`EXEC_RESET: begin
-			//valid_input_ <= 0;
 			biu_write_request <= 0;
 			biu_read_request <= 0;
 			biu_data_direction <= 0;
@@ -87,7 +100,6 @@ always @(posedge clock) begin
 		end
 		`EXEC_DONE:begin
 			reg_write_we <= 1;
-			//valid_input_ <= 0;
 			biu_jump_req <= 0;
 			use_exec_reg_addr <= 0;
 		end
