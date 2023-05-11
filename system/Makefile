@@ -16,10 +16,10 @@
 #   along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 TOP_LEVEL_SOURCE=system.v
-SOURCES=processor.v memory.v registers.v alu.v decoder.v general.v biu.v
+SOURCES=processor.v memory.v registers.v alu.v decoder.v general.v biu.v execute.v
 EVENT_SIM_TESTBENCH=testbench.v
 VERILATOR_TESTBENCH=testbench.cpp
-INCLUDES=proc_state_def.v alu_header.v config.v ucode_header.v
+INCLUDES=exec_state_def.v alu_header.v config.v ucode_header.v
 SYSTEM_VVP=system.vvp
 VERILATOR_BIN=obj_dir/Vsystem
 BOOT_CODE=boot_code.txt
