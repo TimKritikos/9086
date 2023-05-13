@@ -42,7 +42,7 @@ module BIU (
 /*               */ inout [15:0] external_data_bus,output reg read, output reg write,output reg BHE,output reg IOMEM,
 /*   Internal    */ output reg [31:0] INSTRUCTION, output reg VALID_INSTRUCTION, output reg [15:0] INSTRUCTION_LOCATION, input jump_req,
 /*               */ input[15:0] ADDRESS_INPUT, inout [15:0] DATA, input write_request, input read_request, input Wbit, output reg VALID_DATA, input MEM_OR_IO,
-/*               */ input [`PROC_STATE_BITS-1:0] proc_state, input SIMPLE_MICRO
+/*               */ input [`PROC_STATE_BITS-1:0] proc_state, input SIMPLE_MICRO,input stall
 	);
 
 reg [15:0] data_bus_output_register;
@@ -63,6 +63,7 @@ reg [3:0] biu_state;
 
 always @(negedge reset) begin
 	biu_state <= `BIU_HALT;
+	write <= 1;
 end
 always @(posedge reset) begin
 	biu_state <= `BIU_RESET;
@@ -120,24 +121,26 @@ always @(posedge clock) begin
 					end
 				end
 
-				if((Isit1==1) && (FIFO_SIZE!=0) && `EARLY_VALID_INSTRUCTION_)begin
-					VALID_INSTRUCTION <= 1;
-					INSTRUCTION[31:24] <= INPUT_FIFO[FIFO_start];
-				end else if((fifoIsize==2) && (FIFO_SIZE > 1) && `EARLY_VALID_INSTRUCTION_)begin
-					VALID_INSTRUCTION <= 1;
-					INSTRUCTION[31:24] <= INPUT_FIFO[FIFO_start];
-					INSTRUCTION[23:16] <= INPUT_FIFO[FIFO_start+4'd1];
-				end else if((fifoIsize==3) && (FIFO_SIZE > 2) && `EARLY_VALID_INSTRUCTION_)begin
-					VALID_INSTRUCTION <= 1;
-					INSTRUCTION[31:24] <= INPUT_FIFO[FIFO_start];
-					INSTRUCTION[23:16] <= INPUT_FIFO[FIFO_start+4'd1];
-					INSTRUCTION[15: 8] <= INPUT_FIFO[FIFO_start+4'd2];
-				end else if(FIFO_SIZE>3)begin
-					VALID_INSTRUCTION <= 1;
-					INSTRUCTION[31:24] <= INPUT_FIFO[FIFO_start];
-					INSTRUCTION[23:16] <= INPUT_FIFO[FIFO_start+4'd1];
-					INSTRUCTION[15: 8] <= INPUT_FIFO[FIFO_start+4'd2];
-					INSTRUCTION[ 7: 0] <= INPUT_FIFO[FIFO_start+4'd3];
+				if ( !stall ) begin
+					if((Isit1==1) && (FIFO_SIZE!=0) && `EARLY_VALID_INSTRUCTION_)begin
+						VALID_INSTRUCTION <= 1;
+						INSTRUCTION[31:24] <= INPUT_FIFO[FIFO_start];
+					end else if((fifoIsize==2) && (FIFO_SIZE > 1) && `EARLY_VALID_INSTRUCTION_)begin
+						VALID_INSTRUCTION <= 1;
+						INSTRUCTION[31:24] <= INPUT_FIFO[FIFO_start];
+						INSTRUCTION[23:16] <= INPUT_FIFO[FIFO_start+4'd1];
+					end else if((fifoIsize==3) && (FIFO_SIZE > 2) && `EARLY_VALID_INSTRUCTION_)begin
+						VALID_INSTRUCTION <= 1;
+						INSTRUCTION[31:24] <= INPUT_FIFO[FIFO_start];
+						INSTRUCTION[23:16] <= INPUT_FIFO[FIFO_start+4'd1];
+						INSTRUCTION[15: 8] <= INPUT_FIFO[FIFO_start+4'd2];
+					end else if(FIFO_SIZE>3)begin
+						VALID_INSTRUCTION <= 1;
+						INSTRUCTION[31:24] <= INPUT_FIFO[FIFO_start];
+						INSTRUCTION[23:16] <= INPUT_FIFO[FIFO_start+4'd1];
+						INSTRUCTION[15: 8] <= INPUT_FIFO[FIFO_start+4'd2];
+						INSTRUCTION[ 7: 0] <= INPUT_FIFO[FIFO_start+4'd3];
+					end
 				end
 
 			end

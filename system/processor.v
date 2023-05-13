@@ -72,10 +72,11 @@ assign OUT_MOD=DE_OUTPUT_sampled[49:47];
 wire [`ALU_OP_BITS-1:0] ALU_OP;
 assign ALU_OP = DE_OUTPUT_sampled[42:40];
 
+wire stall;
 execute_unit execute_unit (
 	/*    GENERAL    */ clock, reset, Wbit, Sbit, opcode_size, INSTRUCTION_BUFFER,valid_exec_data
 	/*               */ ,IN_MOD, OUT_MOD,memio_address_select, ProgCount, RM, EXEC_ERROR, write
-	/*               */ ,set_initial_values
+	/*               */ ,set_initial_values,stall
 	/*     PARAM     */ ,PARAM1_INIT,PARAM2_INIT
 	/* STATE CONTROL */ ,exec_state, next_state
         /*  ALU CONTROL  */ ,in_alu_sel1, in_alu_sel2, ALU_OP, ALU_O
@@ -97,8 +98,9 @@ BIU BIU(
 	/*               */ ,external_data_bus,read,write,BHE,IOMEM
 	/*   Internal    */ ,INSTRUCTION,VALID_INSTRUCTION,INSTRUCTION_LOCATION,biu_jump_req
 	/*               */ ,BIU_ADDRESS_INPUT,BIU_DATA,biu_write_request,biu_read_request,Wbit,BIU_VALID_DATA,MEM_OR_IO
-	/*               */ ,state,SIMPLE_MICRO
+	/*               */ ,state,SIMPLE_MICRO,stall
 	);
+
 assign BIU_DATA= biu_data_direction ? 16'hz : (memio_address_select ? reg_read_port1_data : ALU_O);
 
 /*############ Decoder ########################################################## */
@@ -193,34 +195,34 @@ always @(posedge clock) begin
 			state <= `PROC_DE_STATE_ENTRY;
 		end
 		`PROC_DE_STATE_ENTRY:begin
-			if(VALID_INSTRUCTION==1) begin
+			if (!stall) begin
+				if(VALID_INSTRUCTION==1) begin
+					DE_OUTPUT_sampled <= DE_OUTPUT;
 
-				DE_OUTPUT_sampled <= DE_OUTPUT;
+					if(SIMPLE_MICRO==0)begin
+						set_initial_values<=0;
 
-				if(SIMPLE_MICRO==0)begin
-					set_initial_values<=0;
-
-					`ifdef DEBUG_PC_ADDRESS
-						$display("Running command at %04x (%08x)",INSTRUCTION_LOCATION,INSTRUCTION);
-					`endif
-					ProgCount <= INSTRUCTION_LOCATION+{12'b0,instr_end};
-					INSTRUCTION_BUFFER<=INSTRUCTION[23:0];
-				end
-				if ( (ucode_seq_addr==`UCODE_NO_INSTRUCTION) && (ucode_seq_addr_entry!=`UCODE_NO_INSTRUCTION) )begin
-					/*switch to microcode decoding*/
-					ucode_seq_addr <= ucode_seq_addr_entry;
-					SIMPLE_MICRO <= 1;
-					/*keep state the same and rerun decode this time with all the data from the microcode rom*/
-				end else begin
-					valid_exec_data <= 1;
-					state <= `PROC_WAIT;
+						`ifdef DEBUG_PC_ADDRESS
+							$display("Running command at %04x (%08x)",INSTRUCTION_LOCATION,INSTRUCTION);
+						`endif
+						ProgCount <= INSTRUCTION_LOCATION+{12'b0,instr_end};
+						INSTRUCTION_BUFFER<=INSTRUCTION[23:0];
+					end
+					if ( (ucode_seq_addr==`UCODE_NO_INSTRUCTION) && (ucode_seq_addr_entry!=`UCODE_NO_INSTRUCTION) )begin
+						/*switch to microcode decoding*/
+						ucode_seq_addr <= ucode_seq_addr_entry;
+						SIMPLE_MICRO <= 1;
+						/*keep state the same and rerun decode this time with all the data from the microcode rom*/
+					end else begin
+						valid_exec_data <= 1;
+						state <= `PROC_WAIT;
+					end
 				end
 			end
 		end
 		`PROC_WAIT:begin
-			set_initial_values<=1;
-			if( exec_state == `EXEC_DONE ) begin
-				FLAGS <= {8'b0,EXEC_FLAGS}; //TODO: don't set all of them all the time!
+			if(!stall) begin
+				set_initial_values<=1;
 				valid_exec_data<=0;
 				state <= `PROC_DE_STATE_ENTRY;
 				if( SIMPLE_MICRO == 1 ) begin
@@ -237,6 +239,11 @@ always @(posedge clock) begin
 		default:begin
 		end
 	endcase
+end
+
+always @(exec_state) begin
+	if(exec_state == `EXEC_DONE)
+		FLAGS <= {8'b0,EXEC_FLAGS}; //TODO: don't set all of them all the time!
 end
 
 endmodule

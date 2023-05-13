@@ -10,7 +10,7 @@ A CPU that aims to be binary compatible with the 8086 and with as many optimisat
   * [X] Is Turing complete
   * [ ] Can boot up MS-DOS / FreeDOS
   * [ ] Is completely binary compatible
-  * [ ] Is pipelined
+  * [X] Is pipelined
   * [ ] Is Out of Order
   * [ ] Is superscalar
   * [ ] Has been successfully synthesized
