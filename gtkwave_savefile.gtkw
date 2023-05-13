@@ -1,15 +1,15 @@
 [*]
 [*] GTKWave Analyzer v3.3.111 (w)1999-2020 BSI
-[*] Sat May 13 03:32:49 2023
+[*] Sat May 13 08:57:35 2023
 [*]
-[dumpfile] "/home/user/9086_take_two/system/boot_code.fst"
-[dumpfile_mtime] "Sat May 13 03:30:49 2023"
-[dumpfile_size] 8561
-[savefile] "/home/user/9086_take_two/gtkwave_savefile.gtkw"
-[timestart] 102870000000
+[dumpfile] "/home/user/9086/system/boot_code.fst"
+[dumpfile_mtime] "Sat May 13 08:57:31 2023"
+[dumpfile_size] 13788
+[savefile] "/home/user/9086/gtkwave_savefile.gtkw"
+[timestart] 87160000000
 [size] 1140 993
 [pos] -1 -1
-*-33.395050 121840000000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+*-31.895050 93500000000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 [treeopen] TOP.
 [treeopen] TOP.system.
 [treeopen] TOP.system.p.
@@ -20,42 +20,40 @@
 [signals_width] 231
 [sst_expanded] 1
 [sst_vpaned_height] 296
-@28
+@29
 TOP.system.clock
 TOP.system.reset
-@22
+@23
 TOP.system.address_bus[19:0]
 TOP.system.data_bus[15:0]
-@28
+@29
 TOP.system.p.read
 TOP.system.p.write
-@200
+@201
 -
-@28
+@29
 TOP.system.p.BIU.VALID_INSTRUCTION
 TOP.system.p.valid_exec_data
-@22
+@23
 TOP.system.p.execute_unit.INSTRUCTION_BUFFER[23:0]
 TOP.system.p.BIU.biu_state[3:0]
-@28
-TOP.system.p.execute_unit.exec_state[3:0]
-TOP.system.p.BIU.write_request
 @29
+TOP.system.p.execute_unit.exec_state[3:0]
+TOP.system.p.execute_unit.work
+TOP.system.p.BIU.write_request
 TOP.system.p.BIU.read_request
-@28
 TOP.system.p.SIMPLE_MICRO
-@22
+@23
 TOP.system.p.ucode_seq_addr[4:0]
-@28
+@29
 TOP.system.p.execute_unit.biu_jump_req
-TOP.system.p.execute_unit.stall
-@200
+@201
 -
-@28
+@29
 TOP.system.p.ERROR[2:0]
 TOP.system.IOMEM
 TOP.system.p.HALT
-@22
+@23
 TOP.system.p.BIU.INSTRUCTION[31:0]
 TOP.system.p.decoder.seq_addr_entry[4:0]
 TOP.system.p.BIU.FIFO_end[3:0]

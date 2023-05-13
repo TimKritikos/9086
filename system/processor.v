@@ -72,11 +72,11 @@ assign OUT_MOD=DE_OUTPUT_sampled[49:47];
 wire [`ALU_OP_BITS-1:0] ALU_OP;
 assign ALU_OP = DE_OUTPUT_sampled[42:40];
 
-wire stall;
+wire work;
 execute_unit execute_unit (
 	/*    GENERAL    */ clock, reset, Wbit, Sbit, opcode_size, INSTRUCTION_BUFFER,valid_exec_data
 	/*               */ ,IN_MOD, OUT_MOD,memio_address_select, ProgCount, RM, EXEC_ERROR, write
-	/*               */ ,set_initial_values,stall
+	/*               */ ,set_initial_values,work
 	/*     PARAM     */ ,PARAM1_INIT,PARAM2_INIT
 	/* STATE CONTROL */ ,exec_state, next_state
         /*  ALU CONTROL  */ ,in_alu_sel1, in_alu_sel2, ALU_OP, ALU_O
@@ -98,7 +98,7 @@ BIU BIU(
 	/*               */ ,external_data_bus,read,write,BHE,IOMEM
 	/*   Internal    */ ,INSTRUCTION,VALID_INSTRUCTION,INSTRUCTION_LOCATION,biu_jump_req
 	/*               */ ,BIU_ADDRESS_INPUT,BIU_DATA,biu_write_request,biu_read_request,Wbit,BIU_VALID_DATA,MEM_OR_IO
-	/*               */ ,state,SIMPLE_MICRO,stall
+	/*               */ ,state,SIMPLE_MICRO
 	);
 
 assign BIU_DATA= biu_data_direction ? 16'hz : (memio_address_select ? reg_read_port1_data : ALU_O);
@@ -195,8 +195,8 @@ always @(posedge clock) begin
 			state <= `PROC_DE_STATE_ENTRY;
 		end
 		`PROC_DE_STATE_ENTRY:begin
-			if (!stall) begin
-				if(VALID_INSTRUCTION==1) begin
+			if(VALID_INSTRUCTION==1) begin
+				if(work==0) begin
 					DE_OUTPUT_sampled <= DE_OUTPUT;
 
 					if(SIMPLE_MICRO==0)begin
@@ -221,16 +221,14 @@ always @(posedge clock) begin
 			end
 		end
 		`PROC_WAIT:begin
-			if(!stall) begin
-				set_initial_values<=1;
-				valid_exec_data<=0;
-				state <= `PROC_DE_STATE_ENTRY;
-				if( SIMPLE_MICRO == 1 ) begin
-					ucode_seq_addr <= ucode_seq_addr_entry; /*Reused for next address*/
-					if( ucode_seq_addr_entry == `UCODE_NO_INSTRUCTION )begin
-						/*Finished microcode*/
-						SIMPLE_MICRO <= 0;
-					end
+			set_initial_values<=1;
+			valid_exec_data<=0;
+			state <= `PROC_DE_STATE_ENTRY;
+			if( SIMPLE_MICRO == 1 ) begin
+				ucode_seq_addr <= ucode_seq_addr_entry; /*Reused for next address*/
+				if( ucode_seq_addr_entry == `UCODE_NO_INSTRUCTION )begin
+					/*Finished microcode*/
+					SIMPLE_MICRO <= 0;
 				end
 			end
 		end

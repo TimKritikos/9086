@@ -20,7 +20,7 @@
 module execute_unit (
 	/*    GENERAL    */  input clock, input reset ,input Wbit, input Sbit, input opcode_size,input [23:0]  INSTRUCTION_BUFFER,input valid_input
 	/*               */ ,input [2:0] IN_MOD, input [2:0] OUT_MOD, input memio_address_select, input [15:0] ProgCount, input [2:0] RM, output reg [`ERROR_BITS-1:0] ERROR , input write /*TODO: REMOVE!!*/
-	/*               */ ,input set_initial_values,output stall
+	/*               */ ,input set_initial_values, output reg work
 	/*     PARAM     */ ,input [15:0] PARAM1_INIT, input [15:0] PARAM2_INIT
 	/* STATE CONTROL */ ,output [`EXEC_STATE_BITS-1:0] _exec_state_, input [`EXEC_STATE_BITS-1:0] init_state
 	/*  ALU CONTROL  */ ,input [1:0] in_alu_sel1, input [1:0] in_alu_sel2, input [`ALU_OP_BITS-1:0] ALU_OP, output [15:0] _ALU_O_
@@ -28,8 +28,6 @@ module execute_unit (
 	/*     FLAFS     */ ,output reg [7:0] FLAGS
 	/*      BIU      */ ,output reg [15:0] BIU_ADDRESS_INPUT,output reg biu_write_request, output reg biu_read_request, input BIU_VALID_DATA, input [15:0] BIU_DATA, output reg biu_data_direction, output reg biu_jump_req
 	);
-
-assign stall = work&valid_input;
 
 assign _exec_state_ = exec_state;
 assign _ALU_O_ = ALU_O;
@@ -75,6 +73,9 @@ always @(posedge valid_input) begin
 	if(work == 0)begin
 		exec_state <= init_state;
 		work <= 1;
+		reg_write_we <= 1;
+		biu_jump_req <= 0;
+		use_exec_reg_addr <= 0;
 	end
 end
 
@@ -93,7 +94,6 @@ end
 
 `define unimpl_addressing_mode exec_state <= `EXEC_DONE;ERROR <= `ERR_UNIMPL_ADDRESSING_MODE;
 
-reg work;
 always @(posedge clock) begin
 	case (exec_state)
 		`EXEC_RESET: begin
@@ -107,10 +107,14 @@ always @(posedge clock) begin
 			ERROR <= `ERR_NO_ERROR;
 		end
 		`EXEC_DONE:begin
-			work <= 0;
 			reg_write_we <= 1;
 			biu_jump_req <= 0;
 			use_exec_reg_addr <= 0;
+			if(valid_input)begin
+				exec_state <= init_state;
+				work <= 1;
+			end else
+				work <= 0;
 		end
 		`EXEC_DE_LOAD_REG_TO_PARAM:begin
 			work <= 1;
@@ -240,12 +244,11 @@ always @(posedge clock) begin
 			end
 		end
 		`EXEC_NEXT_INSTRUCTION:begin
-			work <= 1;
+			work <= 0;
 			/*necessary for biu to see we went on another state from decode to give us a new instruction*/
 			exec_state <= `EXEC_DONE;
 		end
 		`EXEC_WRITE_ENTRY:begin
-			work <= 1;
 			FLAGS[7:0] <= ALU_FLAGS[7:0];
 			case(OUT_MOD)
 				3'b000,
@@ -294,35 +297,41 @@ always @(posedge clock) begin
 								exec_state <= `EXEC_MEMIO_WRITE;
 							end
 						endcase
+					work <= 1;
 				end
 				3'b011:begin
 					reg_write_we <= 0;
 					exec_state <= `EXEC_DONE;
+					work <= 0;
 				end
 				3'b100:begin /*No output*/
 					exec_state <= `EXEC_DONE;
+					work <= 0;
 				end
 				3'b101:begin /* Program Counter*/
 					BIU_ADDRESS_INPUT <= ALU_O[15:0];
 					biu_jump_req <= 1;
 					exec_state <= `EXEC_DONE;
+					work <= 0;
 				end
 				3'b110:begin /* SP Indirect write*/
 					reg_read_port1_addr <= 4'b1100;
 					use_exec_reg_addr <= 1;
 					exec_state <= `EXEC_MEMIO_WRITE;
+					work <= 1;
 				end
 				3'b111:begin /* Write to PRAM1 (for microcode calculations) */
 					PARAM1 <= ALU_O;
 					exec_state <= `EXEC_DONE;
+					work <= 0;
 				end
 				default:begin
 					`unimpl_addressing_mode
+					work <= 1;
 				end
 			endcase
 		end
 		`EXEC_MEMIO_WRITE:begin
-			work <= 1;
 			/* if memio_address_select == 0  ADDRESS: reg_read_port1_data   DATA:ALU1_O */
 			/* if memio_address_select == 1  ADDRESS: ALU1_O                DATA: reg_read_port1_data */
 
@@ -336,7 +345,9 @@ always @(posedge clock) begin
 			if (write == 0) begin //TODO: don't do it that was or better yet don't do it at all somehow
 				biu_write_request <= 0;
 				exec_state <= `EXEC_DONE;
-			end
+				work <= 0;
+			end else
+				work <= 1;
 
 		end
 		`EXEC_HALT:begin
