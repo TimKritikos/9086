@@ -112,10 +112,12 @@ reg SIMPLE_MICRO; /* output simple decodings (=0) or microcode data (=1) */
 wire [`EXEC_STATE_BITS+`ERROR_BITS+65:0] DE_OUTPUT;
 reg [`EXEC_STATE_BITS+`ERROR_BITS+65:0] DE_OUTPUT_sampled;
 
+wire DE_DEPENDS_ON_PREVIOUS;
+
 decoder decoder(
-	/*   INPUTS   */ INSTRUCTION[31:16],FLAGS,
-	/* MICROCODE  */ ucode_seq_addr_entry,SIMPLE_MICRO,ucode_seq_addr,
-	/*   OUTPUT   */ DE_OUTPUT
+	/*   INPUT   */ INSTRUCTION[31:16],FLAGS,
+	/* MICROCODE */ ucode_seq_addr_entry,SIMPLE_MICRO,ucode_seq_addr,
+	/*   OUTPUT  */ DE_OUTPUT,DE_DEPENDS_ON_PREVIOUS
 	);
 
 wire [2:0] RM;
@@ -186,6 +188,8 @@ InstrSize InstrSize({INSTRUCTION[31:24],INSTRUCTION[21:19]},instr_end);
 
 reg [23:0] INSTRUCTION_BUFFER;
 
+reg owe_set_init;
+
 always @(posedge clock) begin
 	case(state)
 		`PROC_RESET:begin
@@ -193,13 +197,15 @@ always @(posedge clock) begin
 			DE_OUTPUT_sampled <= 0;
 			SIMPLE_MICRO <= 0;
 			state <= `PROC_DE_STATE_ENTRY;
+			owe_set_init<=0;
 		end
 		`PROC_DE_STATE_ENTRY:begin
-			if(VALID_INSTRUCTION==1) begin
+			if(VALID_INSTRUCTION==1 || SIMPLE_MICRO == 1 ) begin
 				if(work==0) begin
 					DE_OUTPUT_sampled <= DE_OUTPUT;
 
-					if(SIMPLE_MICRO==0)begin
+					if(SIMPLE_MICRO==0||owe_set_init==1)begin
+						owe_set_init<=0;
 						set_initial_values<=0;
 
 						`ifdef DEBUG_PC_ADDRESS
@@ -217,6 +223,15 @@ always @(posedge clock) begin
 						valid_exec_data <= 1;
 						state <= `PROC_WAIT;
 					end
+				end else begin
+					if( DE_DEPENDS_ON_PREVIOUS == 0)
+						if ( (ucode_seq_addr==`UCODE_NO_INSTRUCTION) && (ucode_seq_addr_entry!=`UCODE_NO_INSTRUCTION) )begin
+							/*switch to microcode decoding*/
+							ucode_seq_addr <= ucode_seq_addr_entry;
+							SIMPLE_MICRO <= 1;
+							owe_set_init <= 1;
+							/*keep state the same and rerun decode this time with all the data from the microcode rom*/
+						end
 				end
 			end
 		end
