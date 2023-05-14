@@ -22,6 +22,11 @@
 //`define DEBUG_PC_ADDRESS
 //`define DEBUG_DATA_READ_WRITES
 
+/** OUTPUT **/
+/* These are usually set at build time*/
+//`define CALCULATE_IPC
+//`define OTUPUT_JSON_STATISTICS
+
 /** Optimisations **/
 
 /* Enables the ability to check if an instruction in the input
@@ -43,4 +48,8 @@
 	`define EARLY_VALID_INSTRUCTION_ 1
 `else
 	`define EARLY_VALID_INSTRUCTION_ 0
+`endif
+
+`ifdef OTUPUT_JSON_STATISTICS
+	`define CALCULATE_IPC
 `endif

@@ -43,7 +43,15 @@ module BIU (
 /*   Internal    */ output reg [31:0] INSTRUCTION, output reg VALID_INSTRUCTION, output reg [15:0] INSTRUCTION_LOCATION, input jump_req,
 /*               */ input[15:0] ADDRESS_INPUT, inout [15:0] DATA, input write_request, input read_request, input Wbit, output reg VALID_DATA, input MEM_OR_IO,
 /*               */ input [`PROC_STATE_BITS-1:0] proc_state, input SIMPLE_MICRO
+`ifdef OTUPUT_JSON_STATISTICS
+/*  Statistics   */ ,output  wire [`L1_CACHE_SIZE-1:0] FIFO_SIZE_STAT, output wire VALID_INSTRUCTION_STAT
+`endif
 	);
+
+`ifdef OTUPUT_JSON_STATISTICS
+assign FIFO_SIZE_STAT = FIFO_SIZE;
+assign VALID_INSTRUCTION_STAT = ((Isit1==1) && (FIFO_SIZE!=0) && `EARLY_VALID_INSTRUCTION_) || ((fifoIsize==2) && (FIFO_SIZE > 1) && `EARLY_VALID_INSTRUCTION_) || ((fifoIsize==3) && (FIFO_SIZE > 2) && `EARLY_VALID_INSTRUCTION_) || (FIFO_SIZE>3);
+`endif
 
 reg [15:0] data_bus_output_register;
 assign external_data_bus=read?data_bus_output_register:16'hz;
@@ -153,11 +161,11 @@ always @(posedge clock) begin
 				end else if(INSTRUCTION_ADDRESS[0:0]==0)begin
 					INPUT_FIFO[FIFO_end] <= external_data_bus[7:0];
 					FIFO_end <= FIFO_end+4'd1;
-					INSTRUCTION_ADDRESS <= INSTRUCTION_ADDRESS+1;
+					INSTRUCTION_ADDRESS <= INSTRUCTION_ADDRESS+20'd1;
 				end else begin
 					INPUT_FIFO[FIFO_end] <= external_data_bus[15:8];
 					FIFO_end <= FIFO_end+4'd1;
-					INSTRUCTION_ADDRESS <= INSTRUCTION_ADDRESS+1;
+					INSTRUCTION_ADDRESS <= INSTRUCTION_ADDRESS+20'd1;
 				end
 				biu_state <= `BIU_NEXT_ACTION;
 				read<=1;
@@ -176,7 +184,7 @@ always @(posedge clock) begin
 			end
 			`BIU_PUT_UNALIGNED_PREP_NEXT2:begin
 				write <= 1;
-				DATA_ADDRESS <= DATA_ADDRESS+1;
+				DATA_ADDRESS <= DATA_ADDRESS+20'd1;
 				BHE <= 1;
 				biu_state <= `BIU_WRITE_EXIT;
 			end
@@ -245,7 +253,7 @@ always @(posedge clock) begin
 				end
 			end
 			`BIU_GET_SECOND_BYTE:begin
-				DATA_ADDRESS <= DATA_ADDRESS+1;
+				DATA_ADDRESS <= DATA_ADDRESS+20'd1;
 				biu_state <= `BIU_GET_SECOND_BYTE1;
 				read <=0;
 			end

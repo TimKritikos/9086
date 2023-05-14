@@ -19,19 +19,51 @@
 
 `timescale 1ns/1ps
 `include "error_header.v"
+`include "config.v"
 
 
 module system ( input clock,input reset, output [19:0]address_bus, inout [15:0]data_bus,output BHE, output rd, output wr, output IOMEM, output HALT, output [`ERROR_BITS-1:0] ERROR);
-processor p(clock,reset,address_bus,data_bus,rd,wr,BHE,IOMEM,HALT,ERROR);
+
+`ifdef CALCULATE_IPC
+wire new_instruction;
+`endif
+
+`ifdef OTUPUT_JSON_STATISTICS
+wire unsigned [`L1_CACHE_SIZE-1:0] L1_SIZE_STAT;
+wire VALID_INSTRUCTION_STAT;
+`endif
+
+processor p(
+	/*     MISC    */ clock,reset,HALT,ERROR
+	/* MEMORY / IO */ ,address_bus,data_bus,rd,wr,BHE,IOMEM
+`ifdef CALCULATE_IPC
+	/*  STATISTICS */ ,new_instruction
+`endif
+`ifdef OTUPUT_JSON_STATISTICS
+	/*             */ ,L1_SIZE_STAT, VALID_INSTRUCTION_STAT
+`endif
+	);
 
 doublemem sysmem(address_bus,data_bus,rd,wr,BHE,IOMEM);
 
+`ifdef OTUPUT_JSON_STATISTICS
+string stats_name;
+integer json_file_descriptor;
+`endif
 string waveform_name;
 initial begin
 	if($value$plusargs("WAVEFORM=%s",waveform_name))begin
 		$dumpfile(waveform_name);
 		$dumpvars(0,p);
 	end
+	`ifdef OTUPUT_JSON_STATISTICS
+	if($value$plusargs("STATS=%s",stats_name))begin
+		json_file_descriptor=$fopen(stats_name,"w");
+		$fdisplay(json_file_descriptor,"{\n\"L1_size\":%0d,\n\"Cycles\":[",$rtoi($pow(2,`L1_CACHE_SIZE)));
+		first_json_cycle = 1;
+	end else
+		json_file_descriptor=0;
+	`endif
 end
 
 //integer killswitch=0;
@@ -45,16 +77,32 @@ end
 //	end
 //end
 
+`ifdef OTUPUT_JSON_STATISTICS
+reg first_json_cycle;
+always @(negedge clock)begin
+	if(HALT==0 && json_file_descriptor!=0)begin
+		$fdisplay(json_file_descriptor,"%s{\"C\":%0d,\"L1\":%0d,\"VDI\":%0d}",first_json_cycle?"":",",cycles,L1_SIZE_STAT,VALID_INSTRUCTION_STAT);
+		first_json_cycle <= 0;
+	end
+end
+`endif
+
 always @(negedge wr) begin
 	if(IOMEM==1'b1 && address_bus[7:0]==8'hA5 )
 		$write("%s" ,data_bus[15:8]);
 end
 
-reg [1:0] finish;
 
+`ifdef CALCULATE_IPC
+integer instruction_count;
+always @(new_instruction) begin
+	instruction_count<=instruction_count+1;
+end
+`endif
+
+reg [1:0] finish;
 string memdump_name;
 always @(posedge HALT) begin
-	$display("Processor halted.\nCycles run for: %d",cycles-1);
 	if($value$plusargs("MEMDUMP=%s",memdump_name))begin
 		$writememh(memdump_name, sysmem.memory,0,32767);
 	end
@@ -65,7 +113,20 @@ always @(posedge clock) begin
 	/* Allow some clock cycles for the waveform*/
 	case(finish)
 		2'd0: begin end
-		2'd1: finish <= 2;
+		2'd1: begin
+			finish <= 2;
+			/* instruction_count gets updated at the sme time as HALT is pulled so wait a clock cycle to get an accurate reading*/
+			$display("\x1b[7mProcessor halted.\nCycles run for   : %0d\x1b[m",cycles);
+			`ifdef CALCULATE_IPC
+			/* verilator lint_off REALCVT */
+				$display("\x1b[7mInstr. per cycle : %f\x1b[m", $itor(instruction_count) / $itor(cycles) );
+				/* verilator lint_on REALCVT */
+			`endif
+			`ifdef OTUPUT_JSON_STATISTICS
+				if(json_file_descriptor!=0)
+					$fdisplay(json_file_descriptor,"],\n\"Total Cycles\":%0d,\n\"Instructions run\":%0d\n}",cycles,instruction_count);
+			`endif
+		end
 		2'd2: finish <= 3;
 		2'd3: $finish;
 	endcase
@@ -84,7 +145,7 @@ always @( ERROR ) begin
 				$display("Unimplemented addressing mode");
 			end
 		endcase
-		$display("Cycles run for: %d",cycles-1);
+		$display("Cycles run for: %0d",cycles-1);
 		if($value$plusargs("MEMDUMP=%s",memdump_name))begin
 			$writememh(memdump_name, system.sysmem.memory,0,32767);
 		end
@@ -92,13 +153,17 @@ always @( ERROR ) begin
 	end
 end
 
-integer cycles=0;
+integer cycles;
 
-always @(posedge clock)begin
+always @(negedge clock)begin
 	if(reset==1)
 		cycles<=cycles+1;
-	else
+	else begin
 		cycles<=0;
+		`ifdef OTUPUT_JSON_STATISTICS
+		instruction_count <= 0;
+		`endif
+	end
 end
 
 

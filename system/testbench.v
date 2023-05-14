@@ -46,13 +46,27 @@ clock_gen #(.FREQ(1000)) u1(clk_enable, clock);
 string memdump_name;
 initial begin
 	clk_enable = 1;
+	do_reset = 0;
+end
 
-	reset = 1;
-	#(`CPU_SPEED*2)
-	reset = 0;
-	#($random%1000)
-	#(`CPU_SPEED)
-	reset = 1;
+reg [1:0]do_reset;
+
+always @(posedge clock) begin
+	case(do_reset)
+		2'd0:begin
+			do_reset<=1;
+			end
+		2'd1:begin
+			do_reset<=2;
+			reset <= 0;
+			end
+		2'd2:begin
+			do_reset<=3;
+			reset <= 1;
+			end
+		2'd3:begin
+			end
+	endcase
 end
 
 endmodule

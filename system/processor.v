@@ -36,7 +36,16 @@
 //read: active low
 //reset: active low
 
-module processor ( input clock, input reset, output [19:0] external_address_bus, inout [15:0] external_data_bus,output read, output write,output BHE,output IOMEM, output wire HALT,output [`ERROR_BITS-1:0] ERROR);
+module processor (
+	/*     MISC    */  input clock, input reset, output wire HALT,output [`ERROR_BITS-1:0] ERROR
+	/* MEMORY / IO */ ,output [19:0] external_address_bus, inout [15:0] external_data_bus,output read, output write,output BHE,output IOMEM
+`ifdef CALCULATE_IPC
+	/*  STATISTICS */ ,output reg new_instruction
+`endif
+`ifdef OTUPUT_JSON_STATISTICS
+	/*             */ ,output wire [`L1_CACHE_SIZE-1:0] L1_SIZE_STAT, output wire VALID_INSTRUCTION_STAT
+`endif
+	);
 
 /* If there is an error either from the decoder or execution unit set it to ERROR */
 assign ERROR=(DE_ERROR!=`ERR_NO_ERROR)?DE_ERROR:(EXEC_ERROR!=`ERR_NO_ERROR)?EXEC_ERROR:`ERR_NO_ERROR;
@@ -99,6 +108,9 @@ BIU BIU(
 	/*   Internal    */ ,INSTRUCTION,VALID_INSTRUCTION,INSTRUCTION_LOCATION,biu_jump_req
 	/*               */ ,BIU_ADDRESS_INPUT,BIU_DATA,biu_write_request,biu_read_request,Wbit,BIU_VALID_DATA,MEM_OR_IO
 	/*               */ ,state,SIMPLE_MICRO
+`ifdef OTUPUT_JSON_STATISTICS
+	/*  Statistics   */ ,L1_SIZE_STAT, VALID_INSTRUCTION_STAT
+`endif
 	);
 
 assign BIU_DATA= biu_data_direction ? 16'hz : (memio_address_select ? reg_read_port1_data : ALU_O);
@@ -176,6 +188,9 @@ register_file register_file(
 
 always @(negedge reset) begin
 	state <= `PROC_HALT; //TODO: race condition ??
+	`ifdef CALCULATE_IPC
+	new_instruction<=0;
+	`endif
 end
 always @(posedge reset) begin
 	state <= `PROC_RESET;
@@ -210,6 +225,9 @@ always @(posedge clock) begin
 
 						`ifdef DEBUG_PC_ADDRESS
 							$display("Running command at %04x (%08x)",INSTRUCTION_LOCATION,INSTRUCTION);
+						`endif
+						`ifdef CALCULATE_IPC
+							new_instruction <= !new_instruction;
 						`endif
 						ProgCount <= INSTRUCTION_LOCATION+{12'b0,instr_end};
 						INSTRUCTION_BUFFER<=INSTRUCTION[23:0];
