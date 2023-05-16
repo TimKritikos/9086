@@ -79,7 +79,7 @@ always @(posedge valid_input) begin
 	end
 end
 
-always @(negedge set_initial_values) begin
+always @( set_initial_values) begin
 	PARAM1 <= PARAM1_INIT;
 	PARAM2 <= PARAM2_INIT;
 end
