@@ -737,7 +737,7 @@ module InstrSize ( input [10:0] IN, output reg [2:0] VERDICT );
 	end
 endmodule
 
-`ifdef EARLY_VALID_INSTRUCTION
+`ifdef INCLUDE_EARLY_CALC_CIRUIT
 module Is1 ( input [7:0] IN, output reg VERDICT );
 	always @( IN ) begin
 		casez(IN)

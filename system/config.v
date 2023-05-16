@@ -34,6 +34,9 @@
  * for the maximum instruction size worth of bytes */
 `define EARLY_VALID_INSTRUCTION
 
+/* Enables the ability in BIU to pre-decode two instructions, one after the other in memory*/
+`define DOUBLE_INSTRUCTION_LOAD
+
 /* Size is in powers of two with minimal 3.
  *   3 : 8 Bytes
  *   4 : 16 Bytes
@@ -44,12 +47,23 @@
 
 
 /********** Internal **********/
+
+`ifdef OTUPUT_JSON_STATISTICS
+	`define CALCULATE_IPC
+`endif
+
+`ifdef DOUBLE_INSTRUCTION_LOAD
+	/*Needed for DOUBLE_INSTRUCTION_LOAD*/
+	`define EARLY_VALID_INSTRUCTION
+`endif
+
 `ifdef EARLY_VALID_INSTRUCTION
+	`define INCLUDE_EARLY_CALC_CIRUIT
 	`define EARLY_VALID_INSTRUCTION_ 1
 `else
 	`define EARLY_VALID_INSTRUCTION_ 0
 `endif
 
-`ifdef OTUPUT_JSON_STATISTICS
-	`define CALCULATE_IPC
+`ifdef CALCULATE_IPC
+	`define INCLUDE_EARLY_CALC_CIRUIT
 `endif
