@@ -42,7 +42,7 @@ module BIU (
 /*               */ inout [15:0] external_data_bus,output reg read, output reg write,output reg BHE,output reg IOMEM,
 /*   Internal    */ output reg [31:0] INSTRUCTION, output reg VALID_INSTRUCTION, output reg [15:0] INSTRUCTION_LOCATION, input jump_req,
 /*               */ input[15:0] ADDRESS_INPUT, inout [15:0] DATA, input write_request, input read_request, input Wbit, output reg VALID_DATA, input MEM_OR_IO,
-/*               */ input [`PROC_STATE_BITS-1:0] proc_state, input SIMPLE_MICRO
+/*               */ input valid_instruction_ack
 `ifdef OTUPUT_JSON_STATISTICS
 /*  Statistics   */ ,output  wire [`L1_CACHE_SIZE-1:0] FIFO_SIZE_STAT, output wire VALID_INSTRUCTION_STAT
 `endif
@@ -278,7 +278,6 @@ always @(posedge clock) begin
 				VALID_INSTRUCTION <= 0;
 				VALID_DATA <= 0;
 				DATA_DIR <= 0;
-				was_dec <= 0;
 			end
 			default: begin
 				biu_state <= `BIU_NEXT_ACTION;/*Should be unreachable*/
@@ -297,37 +296,12 @@ InstrSize fifoInstrSize({INPUT_FIFO[FIFO_start][7:0],INPUT_FIFO[FIFO_start+4'd1]
 Is1 Is1(INPUT_FIFO[FIFO_start][7:0],Isit1);
 `endif
 
-reg was_dec;
-reg was_simple;
-
-always @( proc_state ) begin
-	case (proc_state)
-		`PROC_DE_STATE_ENTRY: begin
-				was_dec<=1;
-		end
-		default: begin
-			if( SIMPLE_MICRO==0 && was_dec==1 )begin
-					was_dec<=0;
-					/* verilator lint_off BLKSEQ */
-					FIFO_start = FIFO_start + {1'b0,Isize};
-					/* verilator lint_on BLKSEQ */
-					INSTRUCTION_LOCATION <= INSTRUCTION_LOCATION + {12'b0,Isize};;
-					VALID_INSTRUCTION <= 0;
-			end else if ( SIMPLE_MICRO==1 && was_simple == 1) begin
-					was_simple<=0;
-					was_dec<=0;
-					/* verilator lint_off BLKSEQ */
-					FIFO_start = FIFO_start + {1'b0,Isize};
-					/* verilator lint_on BLKSEQ */
-					INSTRUCTION_LOCATION <= INSTRUCTION_LOCATION + {12'b0,Isize};;
-					VALID_INSTRUCTION <= 0;
-			end
-		end
-	endcase
-end
-
-always @( negedge SIMPLE_MICRO ) begin
-	was_simple <= 1;
+always @( valid_instruction_ack ) begin
+		/* verilator lint_off BLKSEQ */
+		FIFO_start = FIFO_start + {1'b0,Isize};
+		/* verilator lint_on BLKSEQ */
+		INSTRUCTION_LOCATION <= INSTRUCTION_LOCATION + {12'b0,Isize};;
+		VALID_INSTRUCTION <= 0;
 end
 
 always @( posedge jump_req ) begin

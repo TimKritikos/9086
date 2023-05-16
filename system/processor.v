@@ -50,7 +50,7 @@ module processor (
 /* If there is an error either from the decoder or execution unit set it to ERROR */
 assign ERROR=(DE_ERROR!=`ERR_NO_ERROR)?DE_ERROR:(EXEC_ERROR!=`ERR_NO_ERROR)?EXEC_ERROR:`ERR_NO_ERROR;
 
-reg [`PROC_STATE_BITS-1:0] state;
+reg [`PROC_STATE_BITS-1:0] proc_state;
 
 /*############ Execution Unit ################################################### */
 
@@ -101,13 +101,14 @@ wire [15:0] BIU_DATA;
 wire [31:0] INSTRUCTION;
 wire biu_write_request, biu_read_request, BIU_VALID_DATA;
 wire biu_jump_req, biu_data_direction,VALID_INSTRUCTION;
+reg valid_instruction_ack;
 
 BIU BIU(
 	/* Outside world */  clock,reset,external_address_bus
 	/*               */ ,external_data_bus,read,write,BHE,IOMEM
 	/*   Internal    */ ,INSTRUCTION,VALID_INSTRUCTION,INSTRUCTION_LOCATION,biu_jump_req
 	/*               */ ,BIU_ADDRESS_INPUT,BIU_DATA,biu_write_request,biu_read_request,Wbit,BIU_VALID_DATA,MEM_OR_IO
-	/*               */ ,state,SIMPLE_MICRO
+	/*               */ ,valid_instruction_ack
 `ifdef OTUPUT_JSON_STATISTICS
 	/*  Statistics   */ ,L1_SIZE_STAT, VALID_INSTRUCTION_STAT
 `endif
@@ -187,13 +188,13 @@ register_file register_file(
 /*** RESET LOGIC ***/
 
 always @(negedge reset) begin
-	state <= `PROC_HALT; //TODO: race condition ??
+	proc_state <= `PROC_HALT; //TODO: race condition ??
 	`ifdef CALCULATE_IPC
 	new_instruction<=0;
 	`endif
 end
 always @(posedge reset) begin
-	state <= `PROC_RESET;
+	proc_state <= `PROC_RESET;
 end
 
 /*** Processor stages ***/
@@ -206,13 +207,14 @@ reg [23:0] INSTRUCTION_BUFFER;
 reg owe_set_init;
 
 always @(posedge clock) begin
-	case(state)
+	case(proc_state)
 		`PROC_RESET:begin
 			ucode_seq_addr <= `UCODE_NO_INSTRUCTION;
 			DE_OUTPUT_sampled <= 0;
 			SIMPLE_MICRO <= 0;
-			state <= `PROC_DE_STATE_ENTRY;
-			owe_set_init<=0;
+			proc_state <= `PROC_DE_STATE_ENTRY;
+			owe_set_init <= 0;
+			valid_instruction_ack <= 0;
 		end
 		`PROC_DE_STATE_ENTRY:begin
 			if(VALID_INSTRUCTION==1 || SIMPLE_MICRO == 1 ) begin
@@ -220,6 +222,7 @@ always @(posedge clock) begin
 					DE_OUTPUT_sampled <= DE_OUTPUT;
 
 					if(SIMPLE_MICRO==0||owe_set_init==1)begin
+						valid_instruction_ack <= !valid_instruction_ack;
 						owe_set_init<=0;
 						set_initial_values<=0;
 
@@ -236,10 +239,10 @@ always @(posedge clock) begin
 						/*switch to microcode decoding*/
 						ucode_seq_addr <= ucode_seq_addr_entry;
 						SIMPLE_MICRO <= 1;
-						/*keep state the same and rerun decode this time with all the data from the microcode rom*/
+						/*keep proc_state the same and rerun decode this time with all the data from the microcode rom*/
 					end else begin
 						valid_exec_data <= 1;
-						state <= `PROC_WAIT;
+						proc_state <= `PROC_WAIT;
 					end
 				end else begin
 					if( DE_DEPENDS_ON_PREVIOUS == 0)
@@ -248,7 +251,7 @@ always @(posedge clock) begin
 							ucode_seq_addr <= ucode_seq_addr_entry;
 							SIMPLE_MICRO <= 1;
 							owe_set_init <= 1;
-							/*keep state the same and rerun decode this time with all the data from the microcode rom*/
+							/*keep proc_state the same and rerun decode this time with all the data from the microcode rom*/
 						end
 				end
 			end
@@ -256,7 +259,7 @@ always @(posedge clock) begin
 		`PROC_WAIT:begin
 			set_initial_values<=1;
 			valid_exec_data<=0;
-			state <= `PROC_DE_STATE_ENTRY;
+			proc_state <= `PROC_DE_STATE_ENTRY;
 			if( SIMPLE_MICRO == 1 ) begin
 				ucode_seq_addr <= ucode_seq_addr_entry; /*Reused for next address*/
 				if( ucode_seq_addr_entry == `UCODE_NO_INSTRUCTION )begin

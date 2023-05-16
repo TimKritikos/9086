@@ -45,3 +45,5 @@
 `define EXEC_NEXT_MICROCODE			4'b1010
 
 `define EXEC_RESET				4'b1011
+
+`define EXEC_JUMP_RELEASE			4'b1101

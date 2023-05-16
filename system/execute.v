@@ -108,7 +108,6 @@ always @(posedge clock) begin
 		end
 		`EXEC_DONE:begin
 			reg_write_we <= 1;
-			biu_jump_req <= 0;
 			use_exec_reg_addr <= 0;
 			if(valid_input)begin
 				exec_state <= init_state;
@@ -311,8 +310,8 @@ always @(posedge clock) begin
 				3'b101:begin /* Program Counter*/
 					BIU_ADDRESS_INPUT <= ALU_O[15:0];
 					biu_jump_req <= 1;
-					exec_state <= `EXEC_DONE;
-					work <= 0;
+					exec_state <= `EXEC_JUMP_RELEASE;
+					work <= 1;
 				end
 				3'b110:begin /* SP Indirect write*/
 					reg_read_port1_addr <= 4'b1100;
@@ -330,6 +329,11 @@ always @(posedge clock) begin
 					work <= 1;
 				end
 			endcase
+		end
+		`EXEC_JUMP_RELEASE:begin
+			biu_jump_req <= 0;
+			exec_state <= `EXEC_DONE;
+			work <= 0;
 		end
 		`EXEC_MEMIO_WRITE:begin
 			/* if memio_address_select == 0  ADDRESS: reg_read_port1_data   DATA:ALU1_O */
