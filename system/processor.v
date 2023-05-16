@@ -195,6 +195,7 @@ always @(negedge reset) begin
 end
 always @(posedge reset) begin
 	proc_state <= `PROC_RESET;
+	valid_instruction_ack <= 0; // needs early init
 end
 
 /*** Processor stages ***/
@@ -214,7 +215,6 @@ always @(posedge clock) begin
 			SIMPLE_MICRO <= 0;
 			proc_state <= `PROC_DE_STATE_ENTRY;
 			owe_set_init <= 0;
-			valid_instruction_ack <= 0;
 		end
 		`PROC_DE_STATE_ENTRY:begin
 			if(VALID_INSTRUCTION==1 || SIMPLE_MICRO == 1 ) begin

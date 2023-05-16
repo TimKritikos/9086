@@ -28,6 +28,7 @@ Specifically this list shows the software needed and the versions used during de
 After that you can run `make` on the top level directory and it should build everything and start the simulation
 
 ### High level design overview
+This image is outdated. It was made for v0.1.0
 <img width="700" style=" margin: 10px 0px 10px 10px;" alt="9086 logo" src="readme_files/9086_overview.svg">
 
 ### License
