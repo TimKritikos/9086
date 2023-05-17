@@ -107,7 +107,7 @@ wire [`UCODE_DATA_BITS-1:0] ucode_data;
 
 microcode ucode(seq_addr_input,ucode_data);
 
-`define invalid_instruction next_state=`EXEC_DONE;ERROR<=`ERR_UNIMPL_INSTRUCTION;IN_MOD=3'b011;seq_addr_entry<=`UCODE_NO_INSTRUCTION;
+`define invalid_instruction next_state=`EXEC_WAIT;ERROR<=`ERR_UNIMPL_INSTRUCTION;IN_MOD=3'b011;seq_addr_entry<=`UCODE_NO_INSTRUCTION;
 
 
 //TODO: A possible optimisation for instruction with 8bit parameter and
@@ -362,7 +362,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				ERROR<=`ERR_NO_ERROR;
 				MEM_OR_IO=0;
 				seq_addr_entry<=`UCODE_NO_INSTRUCTION;
-				next_state=`EXEC_HALT;
+				next_state=`EXEC_WAIT;
 				DEPENDS_ON_PREVIOUS<=0;
 				memio_address_select=0;
 			end

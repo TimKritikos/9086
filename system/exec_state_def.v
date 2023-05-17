@@ -21,9 +21,7 @@
 `define	EXEC_STATE_BITS	4
 
 
-`define EXEC_HALT				4'b0000
-
-`define EXEC_DONE				4'b1100
+`define EXEC_WAIT				4'b1100
 
 /*DECODE SATE*/
 `define EXEC_DE_LOAD_16_PARAM			4'b0010

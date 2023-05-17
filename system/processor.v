@@ -227,10 +227,9 @@ always @(next_exec) begin
 		ProgCount <= INSTRUCTION_LOCATION+{12'b0,instr_end};
 		INSTRUCTION_BUFFER<=INSTRUCTION[23:0];
 		wait_exec<=1;
-		valid_exec_data<=1;
+		valid_exec_data<=!valid_exec_data;
 	end else begin
 		wait_exec<=0;
-		valid_exec_data<=0;
 	end
 end
 
@@ -246,6 +245,7 @@ always @(posedge clock) begin
 			owe_set_init <= 0;
 			set_initial_values<=0;
 			wait_exec<=0;
+			valid_exec_data<=0;
 		end
 		`PROC_DE_STATE_ENTRY:begin
 			if( VALID_INSTRUCTION==1 || SIMPLE_MICRO == 1 ) begin
@@ -274,7 +274,7 @@ always @(posedge clock) begin
 						/*keep proc_state the same and rerun decode this time with all the data from the microcode rom*/
 					end else begin
 						/* This runs at the start of each execution cycle, with microcode this is more than once per 8086 instruction */
-						valid_exec_data <= 1;
+						valid_exec_data<=!valid_exec_data;
 						if( SIMPLE_MICRO == 1 ) begin
 							ucode_seq_addr <= ucode_seq_addr_entry; /*Reused for next address*/
 							if( ucode_seq_addr_entry == `UCODE_NO_INSTRUCTION )begin
@@ -284,15 +284,6 @@ always @(posedge clock) begin
 						end
 						wait_exec<=1;
 					end
-				end else begin
-					if( DE_DEPENDS_ON_PREVIOUS == 0 )
-						if ( (ucode_seq_addr==`UCODE_NO_INSTRUCTION) && (ucode_seq_addr_entry!=`UCODE_NO_INSTRUCTION) && valid_exec_data==0 )begin
-							/*switch to microcode decoding*/
-							ucode_seq_addr <= ucode_seq_addr_entry;
-							SIMPLE_MICRO <= 1;
-							owe_set_init <= 1;
-							/*keep proc_state the same and rerun decode this time with all the data from the microcode rom*/
-						end
 				end
 			end
 		end
@@ -304,7 +295,7 @@ always @(posedge clock) begin
 end
 
 always @(exec_state) begin
-	if(exec_state == `EXEC_DONE)
+	if(exec_state == `EXEC_WAIT)
 		FLAGS <= {8'b0,EXEC_FLAGS}; //TODO: don't set all of them all the time!
 end
 
