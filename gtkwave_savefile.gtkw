@@ -1,15 +1,15 @@
 [*]
 [*] GTKWave Analyzer v3.3.111 (w)1999-2020 BSI
-[*] Tue May 16 11:05:44 2023
+[*] Tue May 16 18:44:13 2023
 [*]
 [dumpfile] "/home/user/9086/system/boot_code.fst"
-[dumpfile_mtime] "Tue May 16 11:04:39 2023"
-[dumpfile_size] 7259
+[dumpfile_mtime] "Tue May 16 18:40:53 2023"
+[dumpfile_size] 205398
 [savefile] "/home/user/9086/gtkwave_savefile.gtkw"
-[timestart] 33090000000
-[size] 1428 1003
+[timestart] 24360000000
+[size] 1140 1003
 [pos] -1 -1
-*-32.795048 62150000000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+*-33.095047 38460000000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 [treeopen] TOP.
 [treeopen] TOP.system.
 [treeopen] TOP.system.p.
@@ -33,17 +33,16 @@ TOP.system.p.write
 -
 @28
 TOP.system.p.BIU.VALID_INSTRUCTION
-@29
 TOP.system.p.valid_instruction_ack
-@28
 TOP.system.p.valid_exec_data
+@29
+TOP.system.p.execute_unit.next_exec
 @22
 TOP.system.p.execute_unit.INSTRUCTION_BUFFER[23:0]
 TOP.system.p.BIU.biu_state[3:0]
 @28
 TOP.system.p.execute_unit.exec_state[3:0]
 TOP.system.p.proc_state[2:0]
-TOP.system.p.execute_unit.work
 TOP.system.p.BIU.write_request
 TOP.system.p.BIU.read_request
 TOP.system.p.SIMPLE_MICRO
