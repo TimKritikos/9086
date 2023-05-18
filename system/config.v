@@ -42,7 +42,7 @@
  *   4 : 16 Bytes
  *   5 : 32 Bytes
  *   . :  ... */
-`define L1_CACHE_SIZE 4 // Don't change it! some parts of code still assume it to be 4
+`define L1_CACHE_SIZE 4
 
 
 
