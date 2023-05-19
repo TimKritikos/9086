@@ -336,6 +336,6 @@ always @(posedge clock) begin
 		end
 	endcase
 end
-`undef unimpl_addressing_mode
 
 endmodule
+`undef unimpl_addressing_mode

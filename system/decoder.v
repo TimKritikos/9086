@@ -108,6 +108,7 @@ wire [`UCODE_DATA_BITS-1:0] ucode_data;
 microcode ucode(seq_addr_input,ucode_data);
 
 `define invalid_instruction next_state=`EXEC_WAIT;ERROR<=`ERR_UNIMPL_INSTRUCTION;IN_MOD=3'b011;seq_addr_entry<=`UCODE_NO_INSTRUCTION;
+`define unimpl_addressing_mode next_state=`EXEC_WAIT;ERROR <= `ERR_UNIMPL_ADDRESSING_MODE;IN_MOD=3'b011;seq_addr_entry<=`UCODE_NO_INSTRUCTION;
 
 
 //TODO: A possible optimisation for instruction with 8bit parameter and
@@ -203,7 +204,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu_sel1=2'b00;
 				OUT_MOD=3'b100;
 				MEM_OR_IO=0;
-				ALU_OP=`ALU_OP_SUB;
+				ALU_OP=`ALU_OP_SUB_REVERSE;
 				memio_address_select=0;
 				if(IN_MOD==3'b011)begin
 					/*compare register with param*/
@@ -379,7 +380,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				in_alu_sel2=2'b01;
 				reg_read_port2_addr={Wbit,3'b000};
 				OUT_MOD=3'b100;
-				ALU_OP=`ALU_OP_SUB;
+				ALU_OP=`ALU_OP_SUB_REVERSE;
 				MEM_OR_IO=0;
 				if(Wbit==1)
 					next_state=`EXEC_DE_LOAD_16_PARAM;
@@ -434,6 +435,13 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					3'b101: begin
 						/* Jump on (not) Parity */
 						if(FLAGS[2:2]==CIR[8:8])
+							next_state=`EXEC_NEXT_INSTRUCTION;
+						else
+							next_state=`EXEC_WRITE_ENTRY;
+					end
+					3'b001: begin
+						/* Jump on (not) Carry */
+						if(FLAGS[0:0]==CIR[8:8])
 							next_state=`EXEC_NEXT_INSTRUCTION;
 						else
 							next_state=`EXEC_WRITE_ENTRY;
@@ -517,7 +525,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				DEPENDS_ON_PREVIOUS<=0;
 			end
 			11'b1111_011?_000:begin
-				/*                                     TEST - Bitwise AND affecting only flags                                     */
+				/*             TEST - Bitwise AND of immediate and registers/memmory affecting only flags                          */
 				/* 1 1 1 1  0 1 1 W | MOD 0 0  0  R/M  |    < DISP-LO >   |    < DISP-HI >   |       DATA       |    DATA if W     */
 				opcode_size=1;
 				Wbit=CIR[8:8];
@@ -540,6 +548,28 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 						`invalid_instruction
 					end
 				endcase
+				OUT_MOD=3'b100;/*NULL*/
+				`normal_instruction;
+				DEPENDS_ON_PREVIOUS<=0;
+				memio_address_select=0;
+			end
+			11'b1010_100?_???:begin
+				/*      TEST - Bitwise AND of immediate and accumulator affecting only flags           */
+				/*               1 0 1 0  1 0 0 W |       DATA       |    DATA if W      |             */
+				opcode_size=0;
+				Wbit=CIR[8:8];
+				IN_MOD=3'b011;
+				RM=3'b000;
+				MEM_OR_IO=0;
+				if(Wbit==1)begin
+					next_state=`EXEC_DE_LOAD_16_PARAM;
+				end else begin
+					next_state=`EXEC_DE_LOAD_8_PARAM;
+				end
+				in_alu_sel1=2'b00; /* PARAM1 */
+				ALU_OP=`ALU_OP_AND;
+				in_alu_sel2=2'b01;
+				reg_read_port2_addr={Wbit,RM};
 				OUT_MOD=3'b100;/*NULL*/
 				`normal_instruction;
 				DEPENDS_ON_PREVIOUS<=0;
@@ -651,6 +681,71 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				DEPENDS_ON_PREVIOUS<=0;
 				memio_address_select=0;
 			end
+			11'b1000_000?_100,11'b1000_000?_001:begin
+				/*                                     OR - Bitwise OR immediate and register/mem                                */
+				/* 1 0 0 0  0 0 0 W | MOD 0 0  1  R/M  |    < DISP-LO >   |    < DISP-HI >   |       DATA       |    DATA if W     */
+				/*                                     AND - Bitwise AND immediate and register/mem                                */
+				/* 1 0 0 0  0 0 0 W | MOD 1 0  0  R/M  |    < DISP-LO >   |    < DISP-HI >   |       DATA       |    DATA if W     */
+				opcode_size=1;
+				Wbit=CIR[8:8];
+				IN_MOD={1'b0,CIR[7:6]};
+				RM={CIR[2:0]};
+				MEM_OR_IO=0;
+				if(Wbit==1)begin
+					next_state=`EXEC_DE_LOAD_16_PARAM;
+				end else begin
+					next_state=`EXEC_DE_LOAD_8_PARAM;
+				end
+				in_alu_sel1=2'b00; /* PARAM1 */
+				case(CIR[5:3])
+					3'b100: ALU_OP=`ALU_OP_AND;
+					3'b001: ALU_OP=`ALU_OP_OR;
+					default:begin end
+				endcase
+				case(IN_MOD)
+					3'b011:begin
+						in_alu_sel2=2'b01;
+						reg_read_port2_addr={Wbit,RM};
+						reg_write_addr={Wbit,RM};
+					end
+					default:begin
+						`unimpl_addressing_mode
+					end
+				endcase
+				OUT_MOD=IN_MOD;
+				DEPENDS_ON_PREVIOUS<=0;
+				memio_address_select=0;
+				`normal_instruction;
+			end
+			11'b0000_00??_???:begin
+				/*                 ADD - Reg/memory with register to either                      */
+				/* 0 0 0 0  0 0 D W | MOD  REG    R/M  |     < DISP LO >  |     < DISP HI >   |  */
+				opcode_size=1;
+				Wbit=CIR[8:8];
+				Sbit=0;
+				OUT_MOD={1'b0,CIR[7:6]};
+				IN_MOD=3'b011;
+				RM=CIR[2:0];
+				in_alu_sel1=2'b01;//constantly register
+				reg_read_port1_addr={Wbit,CIR[5:3]};
+				if(IN_MOD==3'b011)begin
+					in_alu_sel2=2'b01;
+					reg_read_port2_addr={Wbit,RM};
+					reg_write_addr={Wbit,RM};
+					next_state=`EXEC_WRITE_ENTRY;
+				end else begin
+					in_alu_sel2=2'b00;
+					if(Wbit)
+						next_state=`EXEC_DE_LOAD_16_PARAM;
+					else
+						next_state=`EXEC_DE_LOAD_8_PARAM;
+				end
+				MEM_OR_IO=0;
+				memio_address_select=0;
+				ALU_OP=`ALU_OP_ADD;
+				DEPENDS_ON_PREVIOUS<=0;
+				`normal_instruction;
+			end
 			default:begin
 				`invalid_instruction
 			end
@@ -732,6 +827,10 @@ module InstrSize ( input [10:0] IN, output reg [2:0] VERDICT );
 			11'b1100_1101_??? : VERDICT <= 3'd2;                         /*     INT  - execute interrupt handler                             */
 			11'b1110_011?_??? : VERDICT <= 3'd2;                         /*     OUT  - write AL or AX to a defined output port               */
 			11'b1100_1111_??? : VERDICT <= 3'd1;                         /*     IRET - Return from interrupt                                 */
+			11'b1000_000?_100 : VERDICT <= 3'd3+{2'b0,IN[3:3]};          /*     AND  - Bitwise AND immediate and register/mem                */
+			11'b1000_000?_001 : VERDICT <= 3'd3+{2'b0,IN[3:3]};          /*     OR   - Bitwise OR immediate and register/mem                 */
+			11'b1010_100?_??? : VERDICT <= 3'd2+{2'b0,IN[3:3]};          /*     TEST - Bitwise AND affecting only flags                      */
+			11'b0000_00??_??? : VERDICT <= 3'd2;                         /*     ADD  - Reg/memory with register to either                    */
 			default:begin end
 		endcase
 	end
@@ -753,3 +852,5 @@ module Is1 ( input [7:0] IN, output reg VERDICT );
 	end
 endmodule
 `endif
+
+`undef unimpl_addressing_mode
