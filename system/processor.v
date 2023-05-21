@@ -42,9 +42,13 @@ module processor (
 	/*  STATISTICS */ ,output reg new_instruction
 `endif
 `ifdef OTUPUT_JSON_STATISTICS
-	/*             */ ,output wire [`L1_CACHE_SIZE-1:0] L1_SIZE_STAT, output wire VALID_INSTRUCTION_STAT
+	/*             */ ,output wire [`L1_CACHE_SIZE-1:0] L1_SIZE_STAT, output wire VALID_INSTRUCTION_STAT, output wire jump_req_debug
 `endif
 	);
+
+`ifdef OTUPUT_JSON_STATISTICS
+assign jump_req_debug=biu_jump_req;
+`endif
 
 /* If there is an error either from the decoder or execution unit set it to ERROR */
 assign ERROR=(DE_ERROR!=`ERR_NO_ERROR)?DE_ERROR:(EXEC_ERROR!=`ERR_NO_ERROR)?EXEC_ERROR:`ERR_NO_ERROR;

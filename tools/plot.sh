@@ -18,7 +18,7 @@ CSV_FILE=$(mktemp)
 IN=$1
 OUT=$3
 
-jq  -r '.Cycles[]| [.C,.L1,.VDI]|@csv' -- "$IN" > "$CSV_FILE"
+jq  -r '.Cycles[]| [.C,.L1,.VDI,.JMP]|@csv' -- "$IN" > "$CSV_FILE"
 
 BASE_GNUPLOT_OPTIONS="set datafile separator ',';set term svg;set output \"${OUT}\";"
 
@@ -26,21 +26,30 @@ parse_cache_size(){
 	CACHE_SIZE=$(jq -r .L1_size -- "$IN")
 }
 
+parse_total_cycles(){
+	TOTAL_CYCLES=$(jq -r .\"Total\ Cycles\" -- "$IN")
+}
+
 case "$2" in
 	"cache_time")
 		parse_cache_size
+		parse_total_cycles
 		gnuplot -e "${BASE_GNUPLOT_OPTIONS}\
 set xlabel \"Clock cycles\";\
 set ylabel \"Cache utilisation (bytes)\";\
 set offsets 0,  0, 3, 1;\
 set ytics 0,1,$((CACHE_SIZE-1));\
+set xtics 0,$((TOTAL_CYCLES/15)),${TOTAL_CYCLES};\
 unset colorbox;\
 set ytics add (\"Valid\" -1);\
 set grid ytics;\
 set yrange [-2:${CACHE_SIZE}];\
-set palette model RGB defined ( 0 'red', 1 'green' );\
-plot '${CSV_FILE}' using 1:2  with histeps notitle ,\
-     '${CSV_FILE}' using 1:(-0.75):(0):(-0.5):3 with vectors nohead palette notitle"
+set palette model RGB defined ( 0 'red', 1 'green', 2 'dark-khaki' );\
+plot\
+     '${CSV_FILE}' using 1:(-2):(0):("'$'"4*100):(2) with vectors nohead palette notitle,\
+     '${CSV_FILE}' using 1:2  with histeps notitle ls 1,\
+     '${CSV_FILE}' using 1:(-0.75):(0):(-0.5):3 with vectors nohead palette notitle \
+     "
 
 		;;
 	"cache_util_freq")

@@ -30,7 +30,7 @@ wire new_instruction;
 
 `ifdef OTUPUT_JSON_STATISTICS
 wire unsigned [`L1_CACHE_SIZE-1:0] L1_SIZE_STAT;
-wire VALID_INSTRUCTION_STAT;
+wire VALID_INSTRUCTION_STAT,jump_req;
 `endif
 
 processor p(
@@ -40,7 +40,7 @@ processor p(
 	/*  STATISTICS */ ,new_instruction
 `endif
 `ifdef OTUPUT_JSON_STATISTICS
-	/*             */ ,L1_SIZE_STAT, VALID_INSTRUCTION_STAT
+	/*             */ ,L1_SIZE_STAT, VALID_INSTRUCTION_STAT, jump_req
 `endif
 	);
 
@@ -81,7 +81,7 @@ end
 reg first_json_cycle;
 always @(negedge clock)begin
 	if(HALT==0 && json_file_descriptor!=0)begin
-		$fdisplay(json_file_descriptor,"%s{\"C\":%0d,\"L1\":%0d,\"VDI\":%0d}",first_json_cycle?"":",",cycles,L1_SIZE_STAT,VALID_INSTRUCTION_STAT);
+		$fdisplay(json_file_descriptor,"%s{\"C\":%0d,\"L1\":%0d,\"VDI\":%0d,\"JMP\":%0d}",first_json_cycle?"":",",cycles,L1_SIZE_STAT,VALID_INSTRUCTION_STAT,jump_req);
 		first_json_cycle <= 0;
 	end
 end
