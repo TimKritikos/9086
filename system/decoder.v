@@ -210,13 +210,16 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 					/*compare register with param*/
 					in_alu_sel2=2'b01;
 					reg_read_port2_addr={Wbit,RM};
-					next_state=`EXEC_DE_LOAD_8_PARAM;
 				end else begin
 					/*compare register indirect access
 					* with param */
 					in_alu_sel2=2'b00;
-					next_state=`EXEC_DE_LOAD_16_PARAM; /*will then call MEMIO_READ*/
+					/*will call MEMIO_READ after EXEC_DE_LOAD..*/
 				end
+				if(Wbit)
+					next_state=`EXEC_DE_LOAD_16_PARAM;
+				else
+					next_state=`EXEC_DE_LOAD_8_PARAM;
 				DEPENDS_ON_PREVIOUS<=0;
 				`normal_instruction;
 			end
@@ -417,6 +420,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 						else begin
 							next_state=`EXEC_WRITE_ENTRY;
 						end
+						`normal_instruction;
 					end
 					3'b010: begin
 						/* Jump on (not) Zero */
@@ -424,6 +428,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 							next_state=`EXEC_NEXT_INSTRUCTION;
 						else
 							next_state=`EXEC_WRITE_ENTRY;
+						`normal_instruction;
 					end
 					3'b100: begin
 						/* Jump on (not) Sign */
@@ -431,6 +436,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 							next_state=`EXEC_NEXT_INSTRUCTION;
 						else
 							next_state=`EXEC_WRITE_ENTRY;
+						`normal_instruction;
 					end
 					3'b101: begin
 						/* Jump on (not) Parity */
@@ -438,6 +444,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 							next_state=`EXEC_NEXT_INSTRUCTION;
 						else
 							next_state=`EXEC_WRITE_ENTRY;
+						`normal_instruction;
 					end
 					3'b001: begin
 						/* Jump on (not) Carry */
@@ -445,12 +452,12 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 							next_state=`EXEC_NEXT_INSTRUCTION;
 						else
 							next_state=`EXEC_WRITE_ENTRY;
+						`normal_instruction;
 					end
 					default:begin
 						`invalid_instruction; /*We don't support that condition*/
 					end
 				endcase
-				`normal_instruction;
 				DEPENDS_ON_PREVIOUS<=1;
 				memio_address_select=0;
 			end
@@ -717,13 +724,16 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				memio_address_select=0;
 				`normal_instruction;
 			end
-			11'b0000_00??_???:begin
+			11'b0000_00??_???,11'b0010_10??_???,11'b0011_10??_???:begin
+				/*                CMP - Compare Register/memory and register                     */
+				/* 0 0 1 1  1 0 D W | MOD  REG    R/M  |     < DISP LO >  |     < DISP HI >   |  */
+				/*                 SUB - Reg/memory with register to either                      */
+				/* 0 0 1 0  1 0 D W | MOD  REG    R/M  |     < DISP LO >  |     < DISP HI >   |  */
 				/*                 ADD - Reg/memory with register to either                      */
 				/* 0 0 0 0  0 0 D W | MOD  REG    R/M  |     < DISP LO >  |     < DISP HI >   |  */
 				opcode_size=1;
 				Wbit=CIR[8:8];
 				Sbit=0;
-				OUT_MOD={1'b0,CIR[7:6]};
 				IN_MOD=3'b011;
 				RM=CIR[2:0];
 				in_alu_sel1=2'b01;//constantly register
@@ -742,9 +752,24 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				end
 				MEM_OR_IO=0;
 				memio_address_select=0;
-				ALU_OP=`ALU_OP_ADD;
+				case (CIR[13:10])
+					4'b0000: ALU_OP=`ALU_OP_ADD;
+					4'b1010: ALU_OP=`ALU_OP_SUB;
+					4'b1110: ALU_OP=`ALU_OP_SUB_REVERSE;
+					default: begin end
+				endcase
+				case (CIR[13:10])
+					4'b0000: OUT_MOD={1'b0,CIR[7:6]};
+					4'b1010: OUT_MOD={1'b0,CIR[7:6]};
+					4'b1110: OUT_MOD=3'b100; /* NULL */
+					default: begin end
+				endcase
 				DEPENDS_ON_PREVIOUS<=0;
-				`normal_instruction;
+				if(CIR[9:9]==1'b0) begin
+					`normal_instruction;
+				end else begin
+					`unimpl_addressing_mode;
+				end
 			end
 			default:begin
 				`invalid_instruction
@@ -831,6 +856,8 @@ module InstrSize ( input [10:0] IN, output reg [2:0] VERDICT );
 			11'b1000_000?_001 : VERDICT <= 3'd3+{2'b0,IN[3:3]};          /*     OR   - Bitwise OR immediate and register/mem                 */
 			11'b1010_100?_??? : VERDICT <= 3'd2+{2'b0,IN[3:3]};          /*     TEST - Bitwise AND affecting only flags                      */
 			11'b0000_00??_??? : VERDICT <= 3'd2;                         /*     ADD  - Reg/memory with register to either                    */
+			11'b0010_10??_??? : VERDICT <= 3'd2;                         /*     SUB  - Reg/memory with register to either                    */
+			11'b0011_10??_??? : VERDICT <= 3'd2;                         /*     CMP - Compare Register/memory and register                   */
 			default:begin end
 		endcase
 	end
