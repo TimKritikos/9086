@@ -1,7 +1,7 @@
 <img width="186" height="70" style=" margin: 10px 0px 10px 10px;" alt="9086 logo" src="readme_files/9086_design1.svg">
 
 
-A CPU that aims to be binary compatible with the 8086 and with as many optimisations as possible
+A CPU that aims to be binary compatible with the 8086 ISA, focused on optimisation and flexibility.
 
 ### Progress
 

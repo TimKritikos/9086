@@ -93,7 +93,7 @@ execute_unit execute_unit (
 	/* STATE CONTROL */ ,exec_state, next_state
         /*  ALU CONTROL  */ ,in_alu_sel1, in_alu_sel2, ALU_OP, ALU_O
 	/* REGISTER DATA */ ,reg_read_port1_data, reg_read_port2_data, EXEC_reg_read_port1_addr, use_exec_reg_addr, reg_write_we
-	/*     FLAFS     */ ,EXEC_FLAGS
+	/*     FLAGS     */ ,EXEC_FLAGS
 	/*      BIU      */ ,BIU_ADDRESS_INPUT, biu_write_request, biu_read_request, BIU_VALID_DATA, BIU_DATA, biu_data_direction, biu_jump_req
 	);
 

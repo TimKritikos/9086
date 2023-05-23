@@ -77,7 +77,7 @@ module clock_gen (input enable, output reg clk);
 
 parameter FREQ = 1000;  // in HZ
 parameter PHASE = 0;    // in degrees
-parameter DUTY = 50;    // in percentage 
+parameter DUTY = 50;    // in percentage
 
 real clk_pd	= 1.0/FREQ * 1000000000; 	// convert to ms
 real clk_on	= DUTY/100.0 * clk_pd;
@@ -97,7 +97,7 @@ initial begin
 end
 
 // When clock is enabled, delay driving the clock to one in order
-// to achieve the phase effect. start_dly is configured to the 
+// to achieve the phase effect. start_dly is configured to the
 // correct delay for the configured phase. When enable is 0,
 // allow enough time to complete the current clock period
 always @ (posedge enable or negedge enable) begin
@@ -105,7 +105,7 @@ always @ (posedge enable or negedge enable) begin
 		#(start_dly) start_clk = 1;
 	end else begin
 		#(start_dly) start_clk = 0;
-	end      
+	end
 end
 
 // Achieve duty cycle by a skewed clock on/off time and let this
@@ -121,5 +121,5 @@ always @(posedge start_clk) begin
 
 		clk = 0;
 	end
-end 
+end
 endmodule

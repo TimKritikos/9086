@@ -532,7 +532,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				DEPENDS_ON_PREVIOUS<=0;
 			end
 			11'b1111_011?_000:begin
-				/*             TEST - Bitwise AND of immediate and registers/memmory affecting only flags                          */
+				/*             TEST - Bitwise AND of immediate and registers/memory affecting only flags                           */
 				/* 1 1 1 1  0 1 1 W | MOD 0 0  0  R/M  |    < DISP-LO >   |    < DISP-HI >   |       DATA       |    DATA if W     */
 				opcode_size=1;
 				Wbit=CIR[8:8];
@@ -640,7 +640,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				memio_address_select=0;
 			end
 			11'b1100_1101_???:begin
-				/*    INT - execute interrupt handler   */
+				/*    INT - Execute interrupt handler   */
 				/* 1 1 0 0  1 1 0 1 |       DATA       |*/
 				// [skipped] 1) push flags
 				// [skipped] 2) clear trap and interrupt enable flag
@@ -658,7 +658,7 @@ always @( FLAGS or CIR or SIMPLE_MICRO or seq_addr_input ) begin
 				memio_address_select=0;
 			end
 			11'b1110_011?_???:begin
-				/*  OUT - write AL or AX to a defined output port */
+				/*  OUT - Write AL or AX to a defined output port */
 				/*    | 1 1 1 0  0 1 1 W |     DATA 8       |     */
 				memio_address_select=1;
 				Wbit=CIR[8:8];
