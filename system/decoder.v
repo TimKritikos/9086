@@ -21,6 +21,147 @@
 `include "alu_header.v"
 `include "ucode_header.v"
 `include "error_header.v"
+`include "config.v"
+
+//TODO: rename CIR to OPCODE where applicable
+//TODO: check all includes
+
+module decoder(
+	/* GENERAL       */  input clock, input reset
+	/* INPUT FROM IF */ ,input wire [31:0] IF2DE_INSTRUCTION,input wire VALID_INSTRUCTION, input [15:0] INSTRUCTION_LOCATION
+	/* INPUT FROM EX */ ,input wire [7:0] EX2DE_FLAGS,input wire next_exec
+	/* OUTPUT TO EX  */ ,output reg [`EXEC_STATE_BITS+`ERROR_BITS+65:0] DE_OUTPUT_sampled,  output reg [23:0] DE2EX_INSTRUCTION
+	/*               */ ,output reg [15:0] ProgCount, output reg set_initial_values,output reg valid_exec_data
+	/* OUTPUT TO IF  */ ,output reg VALID_INSTRUCTION_ACK
+`ifdef CALCULATE_IPC
+	/* STATISTICS    */ ,output reg new_instruction
+`endif
+`ifdef DEBUG_PC_ADDRESS
+	/* DEBUG         */ ,input FULL_INSTRUCTION
+`endif
+);
+
+reg SIMPLE_MICRO; /* output simple decodings (=0) or microcode data (=1) */
+wire [`UCODE_ADDR_BITS-1:0] ucode_seq_addr_entry;
+reg [`UCODE_ADDR_BITS-1:0] ucode_seq_addr;
+wire DEPENDS_ON_PREVIOUS;
+
+wire [`EXEC_STATE_BITS+`ERROR_BITS+65:0] DE_OUTPUT;
+
+instruction_decode instruction_decode(
+	/*   INPUT   */ IF2DE_INSTRUCTION[31:16],{8'h0,EX2DE_FLAGS},
+	/* MICROCODE */ ucode_seq_addr_entry,SIMPLE_MICRO,ucode_seq_addr,
+	/*   OUTPUT  */ DE_OUTPUT,DEPENDS_ON_PREVIOUS
+	);
+
+reg [`PROC_STATE_BITS-1:0] proc_state;
+
+/*** RESET LOGIC ***/
+
+always @(negedge reset) begin
+	proc_state <= `PROC_HALT; //TODO: race condition ??
+	`ifdef CALCULATE_IPC
+	new_instruction<=0;
+	`endif
+end
+always @(posedge reset) begin
+	proc_state <= `PROC_RESET;
+	/* need early init */
+	VALID_INSTRUCTION_ACK <= 0;
+	instant_response <= 0;
+	stalled_response <= 0;
+end
+
+/*** Processor stages ***/
+wire [2:0] instr_end;
+InstrSize InstrSize({IF2DE_INSTRUCTION[31:24],IF2DE_INSTRUCTION[21:19]},instr_end);
+
+reg owe_set_init;
+
+//TODO: Why do we need to make a local copy on a register for the code inside the always @(next_state) to read it?
+//      For some reason the raw VALID_INSTRUCTION signal reads always 1 and it has something to do with the block
+//      being triggered by next_exec
+reg VALID_INSTRUCTION_lc;
+always @(VALID_INSTRUCTION)begin VALID_INSTRUCTION_lc<=VALID_INSTRUCTION; end
+
+reg instant_response, stalled_response;
+reg wait_exec;
+
+always @(next_exec) begin
+	proc_state<=`PROC_DE_STATE_ENTRY;
+	if ( VALID_INSTRUCTION_lc == 1 && DEPENDS_ON_PREVIOUS == 0 && ucode_seq_addr_entry==`UCODE_NO_INSTRUCTION) begin
+		instant_response <= !instant_response;
+	end else begin
+		wait_exec<=0;
+	end
+end
+
+always @(instant_response or stalled_response) begin
+	DE_OUTPUT_sampled <= DE_OUTPUT;
+
+	if(SIMPLE_MICRO==0||owe_set_init==1)begin
+		/* This runs at the start of the execution of an 8086 instruction */
+		`ifdef DEBUG_PC_ADDRESS
+			$display("Running command at %04x (%08x)",INSTRUCTION_LOCATION,FULL_INSTRUCTION);
+		`endif
+		`ifdef CALCULATE_IPC
+			new_instruction <= !new_instruction;
+		`endif
+		VALID_INSTRUCTION_ACK <= !VALID_INSTRUCTION_ACK;
+		owe_set_init<=0;
+		set_initial_values <= !set_initial_values;
+		ProgCount <= INSTRUCTION_LOCATION+{12'b0,instr_end};
+		DE2EX_INSTRUCTION <= IF2DE_INSTRUCTION[23:0]; // First byte is never useful to execute
+	end
+
+	if ( (ucode_seq_addr==`UCODE_NO_INSTRUCTION) && (ucode_seq_addr_entry!=`UCODE_NO_INSTRUCTION) )begin
+		/* switch to microcode decoding */
+		ucode_seq_addr <= ucode_seq_addr_entry;
+		SIMPLE_MICRO <= 1;
+		/*keep proc_state the same and rerun decode this time with all the data from the microcode rom*/
+	end else begin
+		/* This runs at the start of each execution cycle, with microcode this is more than once per 8086 instruction */
+		valid_exec_data<=!valid_exec_data;
+		if( SIMPLE_MICRO == 1 ) begin
+			ucode_seq_addr <= ucode_seq_addr_entry; /*Reused for next address*/
+			if( ucode_seq_addr_entry == `UCODE_NO_INSTRUCTION )begin
+				/*Finished microcode*/
+				SIMPLE_MICRO <= 0;
+			end
+		end
+		wait_exec<=1;
+	end
+end
+
+always @(posedge clock) begin
+	case(proc_state)
+		`PROC_RESET:begin
+			ucode_seq_addr <= `UCODE_NO_INSTRUCTION;
+			DE_OUTPUT_sampled <= 0;
+			SIMPLE_MICRO <= 0;
+			proc_state <= `PROC_DE_STATE_ENTRY;
+			owe_set_init <= 0;
+			set_initial_values<=0;
+			wait_exec<=0;
+			valid_exec_data<=0;
+		end
+		`PROC_DE_STATE_ENTRY:begin
+			if ( ( VALID_INSTRUCTION==1 || SIMPLE_MICRO == 1 ) && wait_exec==0) begin
+				stalled_response <= !stalled_response;
+			end
+		end
+		`PROC_HALT:begin
+		end
+		default:begin
+		end
+	endcase
+end
+
+endmodule
+
+
+
+
 
 module microcode(
 	input [`UCODE_ADDR_BITS-1:0] ADDR,
@@ -43,11 +184,12 @@ assign DATA=ucode_rom[ADDR];
 
 endmodule
 
-module decoder(
+module instruction_decode(
 	/*   INPUTS   */  input wire [15:0] CIR,input wire [15:0] FLAGS
 	/* MICROCODE  */ ,output reg [`UCODE_ADDR_BITS-1:0] seq_addr_entry, input wire SIMPLE_MICRO, input wire [`UCODE_ADDR_BITS-1:0] seq_addr_input
 	/*   OUTPUT   */ ,output wire [`EXEC_STATE_BITS+`ERROR_BITS+65:0] OUTPUT, output reg DEPENDS_ON_PREVIOUS
 );
+
 /* DEPENDS_ON_PREVIOUS -  This encodes weather the instruction requires the previous to be finished in order to be decoded. This, for example, affects
  *                        conditional jumps since flags are checked during decode.
 */
