@@ -20,13 +20,6 @@
 `include "exec_state_def.v"
 `include "alu_header.v"
 `include "config.v"
-`include "ucode_header.v"
-`include "error_header.v"
-
-`define PROC_STATE_BITS		3
-`define PROC_RESET		3'b000
-`define PROC_DE_STATE_ENTRY	3'b001
-`define PROC_HALT		3'b011
 
 //HALT: active high
 //IOMEM: 1=IO  0=MEM
@@ -82,11 +75,9 @@ assign OUT_MOD=DE_OUTPUT[49:47];
 wire [`ALU_OP_BITS-1:0] ALU_OP;
 assign ALU_OP = DE_OUTPUT[42:40];
 
-wire [23:0] DE2EX_INSTRUCTION;
-
 wire next_exec;
 execute_unit execute_unit (
-	/*    GENERAL    */ clock, reset, Wbit, Sbit, opcode_size, DE2EX_INSTRUCTION[23:0] , valid_exec_data
+	/*    GENERAL    */ clock, reset, Wbit, valid_exec_data
 	/*               */ ,IN_MOD, OUT_MOD,memio_address_select, ProgCount, RM, EXEC_ERROR, write
 	/*               */ ,set_initial_values,next_exec
 	/*     PARAM     */ ,PARAM1_INIT,PARAM2_INIT
@@ -122,13 +113,14 @@ assign BIU_DATA= biu_data_direction ? 16'hz : (memio_address_select ? reg_read_p
 /*############ Decoder ########################################################## */
 
 
+/* verilator lint_off UNUSEDSIGNAL */ //TODO
 wire [`EXEC_STATE_BITS+`ERROR_BITS+65:0] DE_OUTPUT;
 
 decoder decoder(
 	/* GENERAL       */ clock, reset,
 	/* INPUT FROM IF */ INSTRUCTION,VALID_INSTRUCTION,INSTRUCTION_LOCATION
 	/* INPUT FROM EX */ ,EX2DE_FLAGS[7:0],next_exec
-	/* OUTPUT TO EX  */ ,DE_OUTPUT,DE2EX_INSTRUCTION
+	/* OUTPUT TO EX  */ ,DE_OUTPUT
 	/*               */ ,ProgCount,set_initial_values,valid_exec_data
 	/* OUTPUT TO IF  */ ,VALID_INSTRUCTION_ACK
 `ifdef CALCULATE_IPC
@@ -152,9 +144,7 @@ assign reg_write_addr=DE_OUTPUT[61:58];
 wire MEM_OR_IO;
 assign MEM_OR_IO = DE_OUTPUT[7:7];
 
-wire Wbit, Sbit, opcode_size;
-assign opcode_size=DE_OUTPUT[62:62];
-assign Sbit=DE_OUTPUT[63:63];
+wire Wbit;
 assign Wbit=DE_OUTPUT[64:64];
 
 wire [`ERROR_BITS-1:0] DE_ERROR;

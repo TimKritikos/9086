@@ -17,8 +17,12 @@
    You should have received a copy of the GNU General Public License
    along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
 
+`include "exec_state_def.v"
+`include "alu_header.v"
+`include "error_header.v"
+
 module execute_unit (
-	/*    GENERAL    */  input clock, input reset ,input Wbit, input Sbit, input opcode_size,input [23:0]  INSTRUCTION_BUFFER,input valid_input
+	/*    GENERAL    */  input clock, input reset ,input Wbit , input valid_input
 	/*               */ ,input [2:0] IN_MOD, input [2:0] OUT_MOD, input memio_address_select, input [15:0] ProgCount, input [2:0] RM, output reg [`ERROR_BITS-1:0] ERROR , input write /*TODO: REMOVE!!*/
 	/*               */ ,input set_initial_values, output reg next_exec
 	/*     PARAM     */ ,input [15:0] PARAM1_INIT, input [15:0] PARAM2_INIT
@@ -110,44 +114,6 @@ always @(posedge clock) begin
 		end
 		`EXEC_DE_LOAD_REG_TO_PARAM:begin
 			PARAM2<=reg_read_port2_data;
-			case(IN_MOD)
-				3'b000,3'b001,3'b010: exec_state <= `EXEC_MEMIO_READ;
-				default:              exec_state <= `EXEC_WRITE_ENTRY;
-			endcase
-		end
-		`EXEC_DE_LOAD_8_PARAM:begin
-			if(opcode_size==0)begin
-				if({Sbit,Wbit}==2'b11)begin
-					/*signed "16bit" read*/
-					PARAM1 <= {{8{INSTRUCTION_BUFFER[23:23]}},INSTRUCTION_BUFFER[23:16]};
-				end else begin
-					PARAM1[7:0] <= INSTRUCTION_BUFFER[23:16];
-				end
-				case(IN_MOD)
-					3'b000,3'b001,3'b010: exec_state <= `EXEC_MEMIO_READ;
-					default:              exec_state <= `EXEC_WRITE_ENTRY;
-				endcase
-			end else begin
-				if({Sbit,Wbit}==2'b11)begin
-					/*signed "16bit" read*/
-					PARAM1 <= {{8{INSTRUCTION_BUFFER[15:15]}},INSTRUCTION_BUFFER[15:8]};
-				end else begin
-					PARAM1[7:0] <= INSTRUCTION_BUFFER[15:8];
-				end
-			end
-			case(IN_MOD)
-				3'b000,3'b001,3'b010: exec_state <= `EXEC_MEMIO_READ;
-				default:              exec_state <= `EXEC_WRITE_ENTRY;
-			endcase
-		end
-		`EXEC_DE_LOAD_16_PARAM:begin
-			if(opcode_size==0)begin
-				PARAM1[7:0] <= INSTRUCTION_BUFFER[23:16];
-				PARAM1[15:8] <= INSTRUCTION_BUFFER[15:8];
-			end else begin
-				PARAM1[15:8] <= INSTRUCTION_BUFFER[7:0];
-				PARAM1[7:0] <= INSTRUCTION_BUFFER[15:8];
-			end
 			case(IN_MOD)
 				3'b000,3'b001,3'b010: exec_state <= `EXEC_MEMIO_READ;
 				default:              exec_state <= `EXEC_WRITE_ENTRY;
