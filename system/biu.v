@@ -38,15 +38,34 @@
 `define BIU_GET_SECOND_BYTE1		4'b1110
 
 module BIU (
-/* Outside world */ input clock, input reset, output reg [19:0] external_address_bus,
-/*               */ inout [15:0] external_data_bus,output reg read, output reg write,output reg BHE,output reg IOMEM,
-/*   Internal    */ output reg [31:0] INSTRUCTION, output reg VALID_INSTRUCTION, output reg [15:0] INSTRUCTION_LOCATION, input jump_req,
-/*               */ input[15:0] ADDRESS_INPUT, inout [15:0] DATA, input write_request, input read_request, input Wbit, output reg VALID_DATA, input MEM_OR_IO,
-/*               */ input valid_instruction_ack
+
+	/*****************   GENERAL   *****************/
+	/*               */  input clock, input reset
+
+	/**************** OUTSIDE WORLD ****************/
+	/*               */ ,output reg [19:0] external_address_bus
+	/*               */ ,inout [15:0] external_data_bus,output reg read, output reg write,output reg BHE,output reg IOMEM
+
+	/**************** OUTPUT TO DE  ****************/
+	/*               */ ,output reg [31:0] INSTRUCTION, output reg VALID_INSTRUCTION, output reg [15:0] INSTRUCTION_LOCATION
+	/*               */ ,output reg VALID_DATA, output reg DATA_DIR
+
+	/**************** INPUT FROM DE ****************/
+	                    ,input Wbit, input MEM_OR_IO, input valid_instruction_ack
+
+	/**************** INPUT FROM EX ****************/
+	/*               */ ,input jump_req, input write_request, input read_request
+	/*               */ ,input[15:0] ADDRESS_INPUT
+
+	/************ BIDIRECTIONAL WITH EX ************/
+	/*               */ ,inout [15:0] DATA
+
 `ifdef OTUPUT_JSON_STATISTICS
-/*  Statistics   */ ,output  wire [`L1_CACHE_SIZE-1:0] FIFO_SIZE_STAT, output wire VALID_INSTRUCTION_STAT
+	/***************** STATISTICS  *****************/
+	/*               */ ,output  wire [`L1_CACHE_SIZE-1:0] FIFO_SIZE_STAT, output wire VALID_INSTRUCTION_STAT
 `endif
-	);
+
+);
 
 `ifdef OTUPUT_JSON_STATISTICS
 assign FIFO_SIZE_STAT = FIFO_SIZE;
@@ -57,7 +76,6 @@ reg [15:0] data_bus_output_register;
 assign external_data_bus=read?data_bus_output_register:16'hz;
 
 reg [15:0] DATA_OUT;
-reg DATA_DIR;
 assign DATA=DATA_DIR ? 16'hz:DATA_OUT;
 
 `define FIFO_SIZE_BYTES $rtoi($pow(2,`L1_CACHE_SIZE))
@@ -75,6 +93,10 @@ always @(negedge reset) begin
 end
 always @(posedge reset) begin
 	biu_state <= `BIU_RESET;
+	/* verilator lint_off BLKSEQ */
+	FIFO_start = `L1_CACHE_SIZE'b0;
+	/* verilator lint_on BLKSEQ */
+	FIFO_end <= `L1_CACHE_SIZE'b0;
 end
 
 reg jump_req_latch;
@@ -318,6 +340,7 @@ InstrSize fifoInstrSize2(
 always @( valid_instruction_ack ) begin
 	/* verilator lint_off BLKSEQ */
 	FIFO_start = FIFO_start + {{`L1_CACHE_SIZE-3{1'b0}},Isize};
+	/* verilator lint_on BLKSEQ */
 	INSTRUCTION_LOCATION <= INSTRUCTION_LOCATION + {13'd0,Isize};
 	`ifdef DOUBLE_INSTRUCTION_LOAD
 	if(FIFO_SIZE>`L1_CACHE_SIZE'd3+{{`L1_CACHE_SIZE-3{1'b0}},Isize})begin
@@ -340,7 +363,6 @@ always @( valid_instruction_ack ) begin
 			VALID_INSTRUCTION <= 0;
 	end else begin
 		VALID_INSTRUCTION <= 0;
-		/* verilator lint_on BLKSEQ */
 	end
 	`else
 		VALID_INSTRUCTION <= 0;
@@ -349,6 +371,7 @@ end
 
 always @( posedge jump_req ) begin
 	jump_req_latch <= 1;
+	DATA_DIR <= 1;
 	VALID_INSTRUCTION <= 0;
 end
 

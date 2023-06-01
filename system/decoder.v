@@ -24,34 +24,70 @@
 `include "config.v"
 
 `define DE_STATE_BITS	2
-`define DE_RESET	2'b00
 `define DE_STATE_ENTRY	2'b01
 `define DE_HALT		2'b10
 
 module decoder(
-	/* GENERAL       */  input clock, input reset
-	/* INPUT FROM IF */ ,input wire [31:0] IF2DE_INSTRUCTION,input wire VALID_INSTRUCTION, input [15:0] INSTRUCTION_LOCATION
-	/* INPUT FROM EX */ ,input wire [7:0] EX2DE_FLAGS,input wire next_exec
-	/* OUTPUT TO EX  */ ,output reg [`EXEC_STATE_BITS+`ERROR_BITS+65:0] DE_OUTPUT_sampled
-	/*               */ ,output reg [15:0] ProgCount, output reg set_initial_values,output reg valid_exec_data
-	/* OUTPUT TO IF  */ ,output reg VALID_INSTRUCTION_ACK
+	/*****************   GENERAL   *****************/
+	/* Input from sys. */  input clock, input reset
+	/* Output to sys.  */ ,output reg MEM_OR_IO_LATCHED, output reg [`ERROR_BITS-1:0] ERROR_LATCHED, output reg HALT_LATCHED
+
+	/***************  INPUT FROM IF  ***************/
+	/*                 */ ,input wire [31:0] IF2DE_INSTRUCTION, input wire VALID_INSTRUCTION
+	/*                 */ ,input wire [15:0] INSTRUCTION_LOCATION
+
+	/***************  OUTPUT TO IF   ***************/
+	/* OUTPUT TO IF    */ ,output reg VALID_INSTRUCTION_ACK
+
+	/***************  INPUT FROM EX  ***************/
+	/*                 */ ,input wire [7:0] EX2DE_FLAGS,input wire next_exec
+
+	/***************  OUTPUT TO DE   ***************/
+	/* SYNC SIGNALS    */ ,output reg set_initial_values, output reg valid_exec_data
+	/* INSTR. PARAMS   */ ,output reg Wbit_LATCHED, output reg [2:0] IN_MOD_LATCHED, output reg [2:0] OUT_MOD_LATCHED, output reg [2:0] RM_LATCHED
+	/* DATA            */ ,output reg [15:0] PARAM1_LATCHED, output reg [15:0] PARAM2_LATCHED,output reg [15:0] ProgCount
+	/* STATE CONTROL   */ ,output reg [`EXEC_STATE_BITS-1:0] next_state_LATCHED
+        /* ALU CONTROL     */ ,output reg [1:0] in_alu_sel1_LATCHED, output reg [1:0] in_alu_sel2_LATCHED,output reg [2:0] ALU_OP_LATCHED
+	/* OTHER           */ ,output reg memio_address_select_LATCHED
+
+	/************* OUTPUT TO REGISTERS  ************/
+	/*                 */ ,output reg [3:0] reg_write_addr_LATCHED, output reg [3:0] reg_read_port2_addr_LATCHED, output reg [3:0] reg_read_port1_addr_LATCHED
+
 `ifdef CALCULATE_IPC
-	/* STATISTICS    */ ,output reg new_instruction
+	/*  STATISTICS     */ ,output reg new_instruction
 `endif
+
 );
 
 reg SIMPLE_MICRO; /* use simple decodings (=0) or microcode data (=1) */
 wire [`UCODE_ADDR_BITS-1:0] ucode_seq_addr_entry;
 reg [`UCODE_ADDR_BITS-1:0] ucode_seq_addr;
 wire DEPENDS_ON_PREVIOUS;
-wire [`EXEC_STATE_BITS+`ERROR_BITS+65:0] DE_OUTPUT;
 wire set_params;
 
+wire MEM_OR_IO, HALT,Wbit,memio_address_select;
+wire [1:0] in_alu_sel1,in_alu_sel2;
+wire [2:0] IN_MOD,OUT_MOD,RM,ALU_OP;
+wire [3:0] reg_write_addr,reg_read_port2_addr,reg_read_port1_addr;
+wire [15:0] PARAM1,PARAM2;
+wire [`EXEC_STATE_BITS-1:0] next_state;
+wire [`ERROR_BITS-1:0] ERROR;
+
 instruction_decode instruction_decode(
-	/*   INPUT   */ IF2DE_INSTRUCTION,{8'h0,EX2DE_FLAGS},
-	/* MICROCODE */ ucode_seq_addr_entry,SIMPLE_MICRO,ucode_seq_addr,
-	/*   OUTPUT  */ DE_OUTPUT,DEPENDS_ON_PREVIOUS, set_params
-	);
+	/*   INPUT   */  IF2DE_INSTRUCTION,{8'h0,EX2DE_FLAGS}
+	/* MICROCODE */ ,ucode_seq_addr_entry,SIMPLE_MICRO,ucode_seq_addr
+	/*   OUTPUT  */ ,DEPENDS_ON_PREVIOUS, set_params, MEM_OR_IO,ERROR, HALT
+
+	/***************  INPUT FROM DE  ***************/
+	/* INSTR. PARAMS  */ ,Wbit, IN_MOD, OUT_MOD, RM
+	/* DATA           */ ,PARAM1, PARAM2
+	/* STATE CONTROL  */ ,next_state
+        /* ALU CONTROL    */ ,in_alu_sel1,in_alu_sel2, ALU_OP
+	/* OTHER          */ ,memio_address_select
+
+	/*****************  REGISTERS  *****************/
+	/*                */ ,reg_write_addr, reg_read_port2_addr, reg_read_port1_addr
+);
 
 reg [`DE_STATE_BITS-1:0] de_state;
 
@@ -61,13 +97,23 @@ always @(negedge reset) begin
 	`ifdef CALCULATE_IPC
 	new_instruction<=0;
 	`endif
-end
-always @(posedge reset) begin
-	de_state <= `DE_RESET;
-	/* need early init */
-	VALID_INSTRUCTION_ACK <= 0;
+	valid_exec_data<=0;
 	instant_response <= 0;
 	stalled_response <= 0;
+end
+
+always @(posedge reset) begin
+	de_state <= `DE_STATE_ENTRY;
+	/* need early init */
+			ucode_seq_addr <= `UCODE_NO_INSTRUCTION;
+			SIMPLE_MICRO <= 0;
+			owe_set_init <= 0;
+			set_initial_values<=0;
+			wait_exec<=0;
+			first_ucode <= 0;
+			HALT_LATCHED <= 0;
+			ERROR_LATCHED <= `ERROR_BITS'h0;
+	VALID_INSTRUCTION_ACK <= 0;
 end
 
 wire [2:0] instr_end;
@@ -96,8 +142,24 @@ end
 reg first_ucode;
 
 always @(instant_response or stalled_response) begin
-	DE_OUTPUT_sampled <= DE_OUTPUT;
-
+	//`define LATCH(VAR) VAR_LATCHED <= VAR; //TODO would this work?
+	IN_MOD_LATCHED <= IN_MOD;
+	OUT_MOD_LATCHED <= OUT_MOD;
+	RM_LATCHED <= RM;
+	MEM_OR_IO_LATCHED <= MEM_OR_IO;
+	PARAM1_LATCHED <= PARAM1;
+	PARAM2_LATCHED <= PARAM2;
+	ALU_OP_LATCHED <= ALU_OP;
+	in_alu_sel1_LATCHED <= in_alu_sel1;
+	in_alu_sel2_LATCHED <= in_alu_sel2;
+	reg_read_port1_addr_LATCHED <= reg_read_port1_addr;
+	reg_read_port2_addr_LATCHED <= reg_read_port2_addr;
+	reg_write_addr_LATCHED <= reg_write_addr;
+	Wbit_LATCHED <= Wbit;
+	ERROR_LATCHED <= ERROR;
+	HALT_LATCHED <= HALT;
+	next_state_LATCHED <= next_state;
+	memio_address_select_LATCHED <= memio_address_select;
 
 	if ( (ucode_seq_addr==`UCODE_NO_INSTRUCTION) && (ucode_seq_addr_entry!=`UCODE_NO_INSTRUCTION) )begin
 		/* switch to microcode decoding */
@@ -138,17 +200,6 @@ end
 
 always @(posedge clock) begin
 	case(de_state)
-		`DE_RESET:begin
-			ucode_seq_addr <= `UCODE_NO_INSTRUCTION;
-			DE_OUTPUT_sampled <= 0;
-			SIMPLE_MICRO <= 0;
-			de_state <= `DE_STATE_ENTRY;
-			owe_set_init <= 0;
-			set_initial_values<=0;
-			wait_exec<=0;
-			valid_exec_data<=0;
-			first_ucode <= 0;
-		end
 		`DE_STATE_ENTRY:begin
 			if ( ( VALID_INSTRUCTION==1 || SIMPLE_MICRO == 1 ) && wait_exec==0) begin
 				stalled_response <= !stalled_response;
@@ -164,12 +215,12 @@ end
 endmodule
 
 
-/************************  Instruction specific decoding  **********************************/
+/////////////////////////  Instruction specific decoding  ///////////////////////////////////
 
 
 module microcode(
-	input [`UCODE_ADDR_BITS-1:0] ADDR,
-	output [`UCODE_DATA_BITS-1:0] DATA
+	 input [`UCODE_ADDR_BITS-1:0] ADDR
+	,output [`UCODE_DATA_BITS-1:0] DATA
 );
 
 initial begin
@@ -189,63 +240,24 @@ assign DATA=ucode_rom[ADDR];
 endmodule
 
 module instruction_decode(
-	/*   INPUTS   */  input wire [31:0] INSTRUCTION,input wire [15:0] FLAGS
-	/* MICROCODE  */ ,output reg [`UCODE_ADDR_BITS-1:0] seq_addr_entry, input wire SIMPLE_MICRO, input wire [`UCODE_ADDR_BITS-1:0] seq_addr_input
-	/*   OUTPUT   */ ,output wire [`EXEC_STATE_BITS+`ERROR_BITS+65:0] OUTPUT, output reg DEPENDS_ON_PREVIOUS, output reg set_params
+	/*   INPUTS       */  input wire [31:0] INSTRUCTION,input wire [15:0] FLAGS
+	/* MICROCODE      */ ,output reg [`UCODE_ADDR_BITS-1:0] seq_addr_entry, input wire SIMPLE_MICRO, input wire [`UCODE_ADDR_BITS-1:0] seq_addr_input
+	/*   OUTPUT       */ ,output reg DEPENDS_ON_PREVIOUS, output reg set_params,output reg MEM_OR_IO, output reg [`ERROR_BITS-1:0] ERROR, output reg HALT
+
+	/***************  INPUT FROM DE  ***************/
+	/* INSTR. PARAMS  */ ,output reg Wbit, output reg [2:0] IN_MOD, output reg [2:0] OUT_MOD, output reg [2:0] RM
+	/* DATA           */ ,output reg [15:0] PARAM1, output reg [15:0] PARAM2
+	/* STATE CONTROL  */ ,output reg [`EXEC_STATE_BITS-1:0] next_state
+        /* ALU CONTROL    */ ,output reg [1:0] in_alu_sel1, output reg [1:0] in_alu_sel2,output reg [2:0] ALU_OP
+	/* OTHER          */ ,output reg memio_address_select
+
+	/*****************  REGISTERS  *****************/
+	/*                */ ,output reg [3:0]  reg_write_addr, output reg [3:0]  reg_read_port2_addr, output reg [3:0]  reg_read_port1_addr
 );
 
 /* DEPENDS_ON_PREVIOUS -  This encodes weather the instruction requires the previous to be finished in order to be decoded. This, for example, affects
  *                        conditional jumps since flags are checked during decode.
 */
-
-reg [2:0]IN_MOD;
-assign OUTPUT[2:0] = IN_MOD;
-
-reg [2:0]RM;
-assign OUTPUT[5:3] = RM;
-
-reg memio_address_select;
-assign OUTPUT[6:6] = memio_address_select;
-
-reg MEM_OR_IO;
-assign OUTPUT[7:7] = MEM_OR_IO;
-
-reg [15:0] PARAM1;
-assign OUTPUT[23:8] = PARAM1;
-
-reg [15:0] PARAM2;
-assign OUTPUT[39:24] = PARAM2;
-
-reg [2:0]ALU_OP;
-assign OUTPUT[42:40] = ALU_OP;
-
-reg [1:0]in_alu_sel1;
-assign OUTPUT[44:43] = in_alu_sel1;
-
-reg [1:0]in_alu_sel2;
-assign OUTPUT[46:45] = in_alu_sel2;
-
-reg [2:0]OUT_MOD;
-assign OUTPUT[49:47] = OUT_MOD;
-
-reg [3:0]reg_read_port1_addr;
-assign OUTPUT[53:50] = reg_read_port1_addr;
-
-reg [3:0]reg_read_port2_addr;
-assign OUTPUT[57:54] = reg_read_port2_addr;
-
-reg [3:0]reg_write_addr;
-assign OUTPUT[61:58] = reg_write_addr;
-
-reg Wbit,Sbit,opcode_size;
-assign OUTPUT[64:62] = {Wbit,Sbit,opcode_size};
-
-reg [`ERROR_BITS-1:0] ERROR;
-reg HALT;
-assign OUTPUT[`ERROR_BITS+65:65]={ERROR,HALT};
-
-reg [`EXEC_STATE_BITS-1:0] next_state;
-assign OUTPUT[`EXEC_STATE_BITS+`ERROR_BITS+65:`ERROR_BITS+66] = next_state;
 
 /* verilator lint_off UNUSEDSIGNAL */
 wire [`UCODE_DATA_BITS-1:0] ucode_data;
@@ -269,10 +281,12 @@ reg [1:0] PARAM_ACTION;
 `define LOAD_8  2'b01
 `define LOAD_16 2'b10
 
+reg Sbit,opcode_size;
+
 // I use blocking for basically putting names on the different fields of INSTRUCTION and
 // then branching off of that instead of the raw bits. otherwise the code
 // would be identical
-// verilator lint_off BLKSEQ
+/* verilator lint_off BLKSEQ */
 always @( FLAGS or INSTRUCTION or SIMPLE_MICRO or seq_addr_input ) begin
 	set_params = 1;
 	PARAM_ACTION = `NO_LOAD;
@@ -1009,7 +1023,7 @@ end
 `undef invalid_instruction
 
 endmodule
-// verilator lint_on BLKSEQ
+/* verilator lint_on BLKSEQ */
 
 
 /* IN: {INSTRUCTION[31:24],INSTRUCTION[21:19]} */

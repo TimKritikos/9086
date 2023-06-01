@@ -64,6 +64,7 @@ initial begin
 	end else
 		json_file_descriptor=0;
 	`endif
+	sane=0;
 end
 
 //integer killswitch=0;
@@ -118,7 +119,7 @@ always @(posedge clock) begin
 			/* instruction_count gets updated at the sme time as HALT is pulled so wait a clock cycle to get an accurate reading*/
 			$display("\x1b[7mProcessor halted.\nCycles run for   : %0d\x1b[m",cycles);
 			`ifdef CALCULATE_IPC
-			/* verilator lint_off REALCVT */
+				/* verilator lint_off REALCVT */
 				$display("\x1b[7mInstr. per cycle : %f\x1b[m", $itor(instruction_count) / $itor(cycles) );
 				/* verilator lint_on REALCVT */
 			`endif
@@ -132,8 +133,12 @@ always @(posedge clock) begin
 	endcase
 end
 
+always @(posedge reset)begin
+	sane<=1;
+end
+reg sane;
 always @( ERROR ) begin
-	if ( ERROR != `ERR_NO_ERROR ) begin
+	if ( ERROR != `ERR_NO_ERROR && sane == 1 ) begin
 		$display("PROCESSOR RUN INTO AN ERROR.");
 		case (ERROR)
 			default:begin

@@ -22,21 +22,42 @@
 `include "error_header.v"
 
 module execute_unit (
-	/*    GENERAL    */  input clock, input reset ,input Wbit , input valid_input
-	/*               */ ,input [2:0] IN_MOD, input [2:0] OUT_MOD, input memio_address_select, input [15:0] ProgCount, input [2:0] RM, output reg [`ERROR_BITS-1:0] ERROR , input write /*TODO: REMOVE!!*/
-	/*               */ ,input set_initial_values, output reg next_exec
-	/*     PARAM     */ ,input [15:0] PARAM1_INIT, input [15:0] PARAM2_INIT
-	/* STATE CONTROL */ ,input [`EXEC_STATE_BITS-1:0] init_state
-	/*  ALU CONTROL  */ ,input [1:0] in_alu_sel1, input [1:0] in_alu_sel2, input [`ALU_OP_BITS-1:0] ALU_OP, output [15:0] _ALU_O_
-	/* REGISTER DATA */ ,input [15:0] reg_read_port1_data ,input [15:0] reg_read_port2_data, output reg [3:0] reg_read_port1_addr, output reg use_exec_reg_addr, output reg reg_write_we
-	/*     FLAGS     */ ,output reg [7:0] FLAGS
-	/*      BIU      */ ,output reg [15:0] BIU_ADDRESS_INPUT,output reg biu_write_request, output reg biu_read_request, input BIU_VALID_DATA, input [15:0] BIU_DATA, output reg biu_data_direction, output reg biu_jump_req
-	);
+	/*****************   GENERAL   *****************/
+	/*                */  input clock, input reset, input write /*TODO: REMOVE!!*/,  output reg [`ERROR_BITS-1:0] ERROR
+
+	/***************  INPUT FROM DE  ***************/
+	/* SYNC SIGNALS   */ ,input valid_input,input set_initial_values
+	/* INSTR. PARAMS  */ ,input Wbit ,input [2:0] IN_MOD, input [2:0] OUT_MOD,  input [2:0] RM
+	/* DATA           */ ,input [15:0] PARAM1_INIT, input [15:0] PARAM2_INIT, input [15:0] ProgCount
+	/* STATE CONTROL  */ ,input [`EXEC_STATE_BITS-1:0] init_state
+        /* ALU CONTROL    */ ,input [1:0] in_alu_sel1, input [1:0] in_alu_sel2, input [`ALU_OP_BITS-1:0] ALU_OP, output [15:0] _ALU_O_
+	/* OTHER          */ ,input memio_address_select
+
+	/**************** OUTPUT TO DE  ****************/
+	/* SYNC SIGNALS   */ ,output reg next_exec
+	/* FLAGS          */ ,output reg [7:0] EX2DE_FLAGS
+
+	/**************** OUTPUT TO BIU ****************/
+	/*                */ ,output reg [15:0] BIU_ADDRESS_INPUT
+	/*                */ ,output reg biu_read_request, output reg biu_jump_req,output reg biu_write_request
+
+	/*************** INPUT FROM BIU ****************/
+	/*                */ ,input BIU_VALID_DATA, input biu_data_direction
+
+	/************ BIDIRECTIONAL WITH BIU ***********/
+	/*                */ ,inout [15:0] BIU_DATA
+
+	/*****************  REGISTERS  *****************/
+	/*                */ ,input [15:0] reg_read_port1_data ,input [15:0] reg_read_port2_data, output reg [3:0] reg_read_port1_addr
+	/*                */ ,output reg use_exec_reg_addr, output reg reg_write_we
+);
 
 assign _ALU_O_ = ALU_O;
 
 reg [`EXEC_STATE_BITS-1:0] exec_state;
 reg [15:0] PARAM1,PARAM2;
+
+assign BIU_DATA = biu_data_direction ? (memio_address_select ? reg_read_port1_data : ALU_O): 16'hz;
 
 /*############ ALU / Execution units ################################################## */
 
@@ -90,6 +111,7 @@ end
 
 always @(posedge reset) begin
 	exec_state <= `EXEC_RESET;
+	next_exec <= 0;
 end
 
 `define unimpl_addressing_mode exec_state <= `EXEC_WAIT;ERROR <= `ERR_UNIMPL_ADDRESSING_MODE;
@@ -101,7 +123,6 @@ always @(posedge clock) begin
 		`EXEC_RESET: begin
 			biu_write_request <= 0;
 			biu_read_request <= 0;
-			biu_data_direction <= 0;
 			biu_jump_req <= 0;
 			reg_write_we <= 1;
 			exec_state <= `EXEC_WAIT;
@@ -111,6 +132,7 @@ always @(posedge clock) begin
 		`EXEC_WAIT:begin
 			reg_write_we <= 1;
 			use_exec_reg_addr <= 0;
+			ERROR<=`ERR_NO_ERROR;
 		end
 		`EXEC_DE_LOAD_REG_TO_PARAM:begin
 			PARAM2<=reg_read_port2_data;
@@ -190,9 +212,7 @@ always @(posedge clock) begin
 				exec_state <= `EXEC_WRITE_ENTRY;
 				PARAM2 <= BIU_DATA;
 				biu_read_request <= 0;
-				biu_data_direction <= 0;
 			end else begin
-				biu_data_direction <= 1;
 				biu_read_request <= 1;
 			end
 		end
@@ -201,7 +221,7 @@ always @(posedge clock) begin
 			/*necessary for biu to see we went on another state from decode to give us a new instruction*/
 		end
 		`EXEC_WRITE_ENTRY:begin
-			FLAGS[7:0] <= ALU_FLAGS[7:0];
+			EX2DE_FLAGS[7:0] <= ALU_FLAGS[7:0];
 			case(OUT_MOD)
 				3'b000,
 					3'b001,
