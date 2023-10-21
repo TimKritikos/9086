@@ -43,7 +43,7 @@ module BIU (
 	/*               */  input clock, input reset
 
 	/**************** OUTSIDE WORLD ****************/
-	/*               */ ,output reg [19:0] external_address_bus
+	/*               */ ,output wire [19:0] external_address_bus
 	/*               */ ,inout [15:0] external_data_bus,output reg read, output reg write,output reg BHE,output reg IOMEM
 
 	/**************** OUTPUT TO DE  ****************/
@@ -105,7 +105,7 @@ reg func;
 reg [19:0]INSTRUCTION_ADDRESS;
 reg [19:0]DATA_ADDRESS;
 
-assign external_address_bus= func? INSTRUCTION_ADDRESS : DATA_ADDRESS ;
+assign external_address_bus= func ? INSTRUCTION_ADDRESS : DATA_ADDRESS ;
 
 always @(posedge clock) begin
 	if ( jump_req_latch ) begin
