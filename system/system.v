@@ -81,7 +81,7 @@ end
 `ifdef OTUPUT_JSON_STATISTICS
 reg first_json_cycle;
 always @(negedge clock)begin
-	if(HALT==0 && json_file_descriptor!=0)begin
+	if(finish < 2 && json_file_descriptor!=0)begin
 		$fdisplay(json_file_descriptor,"%s{\"C\":%0d,\"L1\":%0d,\"VDI\":%0d,\"JMP\":%0d}",first_json_cycle?"":",",cycles,L1_SIZE_STAT,VALID_INSTRUCTION_STAT,jump_req);
 		first_json_cycle <= 0;
 	end
@@ -110,6 +110,9 @@ always @(posedge HALT) begin
 	finish<=2'd1;
 end
 
+`ifdef OTUPUT_JSON_STATISTICS
+reg [128:0] instruction_count_temp;
+`endif
 always @(posedge clock) begin
 	/* Allow some clock cycles for the waveform*/
 	case(finish)
@@ -124,11 +127,16 @@ always @(posedge clock) begin
 				/* verilator lint_on REALCVT */
 			`endif
 			`ifdef OTUPUT_JSON_STATISTICS
-				if(json_file_descriptor!=0)
-					$fdisplay(json_file_descriptor,"],\n\"Total Cycles\":%0d,\n\"Instructions run\":%0d\n}",cycles,instruction_count);
+				instruction_count_temp <= instruction_count;
 			`endif
 		end
-		2'd2: finish <= 3;
+		2'd2: begin
+			finish <= 3;
+			`ifdef OTUPUT_JSON_STATISTICS
+				if(json_file_descriptor!=0)
+					$fdisplay(json_file_descriptor,"],\n\"Total Cycles\":%0d,\n\"Instructions run\":%0d\n}",cycles-1,instruction_count_temp);
+			`endif
+		end
 		2'd3: $finish;
 	endcase
 end

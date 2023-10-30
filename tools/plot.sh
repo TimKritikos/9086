@@ -35,6 +35,7 @@ case "$2" in
 		parse_cache_size
 		parse_total_cycles
 		gnuplot -e "${BASE_GNUPLOT_OPTIONS}\
+set term svg name \"Cache_time\";\
 set xlabel \"Clock cycles\";\
 set ylabel \"Cache utilisation (bytes)\";\
 set offsets 0,  0, 3, 1;\
@@ -44,6 +45,7 @@ unset colorbox;\
 set ytics add (\"Valid\" -1);\
 set grid ytics;\
 set yrange [-2:${CACHE_SIZE}];\
+set xrange [-10:${TOTAL_CYCLES}+9];\
 set palette model RGB defined ( 0 'red', 1 'green', 2 'dark-khaki' );\
 plot\
      '${CSV_FILE}' using 1:(-2):(0):("'$'"4*100):(2) with vectors nohead palette notitle,\
@@ -55,6 +57,7 @@ plot\
 	"cache_util_freq")
 		parse_cache_size
 		gnuplot -e "${BASE_GNUPLOT_OPTIONS}\
+set term svg name \"cache_util_freq\";\
 set xlabel \"Utilisation (bytes)\";\
 set ylabel \"Occurrences\";\
 set boxwidth 0.5;\
