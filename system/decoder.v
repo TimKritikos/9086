@@ -105,14 +105,14 @@ end
 always @(posedge reset) begin
 	de_state <= `DE_STATE_ENTRY;
 	/* need early init */
-			ucode_seq_addr <= `UCODE_NO_INSTRUCTION;
-			SIMPLE_MICRO <= 0;
-			owe_set_init <= 0;
-			set_initial_values<=0;
-			wait_exec<=0;
-			first_ucode <= 0;
-			HALT_LATCHED <= 0;
-			ERROR_LATCHED <= `ERROR_BITS'h0;
+	ucode_seq_addr <= `UCODE_NO_INSTRUCTION;
+	SIMPLE_MICRO <= 0;
+	owe_set_init <= 0;
+	set_initial_values<=0;
+	wait_exec<=0;
+	first_ucode <= 0;
+	HALT_LATCHED <= 0;
+	ERROR_LATCHED <= `ERROR_BITS'h0;
 	VALID_INSTRUCTION_ACK <= 0;
 end
 

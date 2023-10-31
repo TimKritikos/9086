@@ -276,11 +276,11 @@ always @(posedge clock) begin
 			/*************** DATA READ ***************/
 			`define finished_read  \
 				DATA_DIR <= 0; \
-				VALID_DATA <= 1;\
 				if ( read_request == 0 ) begin \
 					biu_state <= `BIU_NEXT_ACTION;\
 					VALID_DATA <= 0;\
-				end
+				end else \
+					VALID_DATA <= 1;
 			`BIU_GET_ALIGNED_DATA:begin
 				`ifdef DEBUG_DATA_READ_WRITES
 					if(Wbit==1)

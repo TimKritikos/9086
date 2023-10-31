@@ -65,6 +65,7 @@ initial begin
 		json_file_descriptor=0;
 	`endif
 	sane=0;
+	finish=0;
 end
 
 //integer killswitch=0;
@@ -81,7 +82,7 @@ end
 `ifdef OTUPUT_JSON_STATISTICS
 reg first_json_cycle;
 always @(negedge clock)begin
-	if(finish < 2 && json_file_descriptor!=0)begin
+	if(finish < 2 && json_file_descriptor!=0 && sane)begin
 		$fdisplay(json_file_descriptor,"%s{\"C\":%0d,\"L1\":%0d,\"VDI\":%0d,\"JMP\":%0d}",first_json_cycle?"":",",cycles,L1_SIZE_STAT,VALID_INSTRUCTION_STAT,jump_req);
 		first_json_cycle <= 0;
 	end
