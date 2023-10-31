@@ -54,7 +54,7 @@ string waveform_name;
 initial begin
 	if($value$plusargs("WAVEFORM=%s",waveform_name))begin
 		$dumpfile(waveform_name);
-		$dumpvars(0,p);
+		$dumpvars(0,p,cycles);
 	end
 	`ifdef OTUPUT_JSON_STATISTICS
 	if($value$plusargs("STATS=%s",stats_name))begin
