@@ -47,7 +47,7 @@ processor p(
 doublemem sysmem(address_bus,data_bus,rd,wr,BHE,IOMEM);
 
 `ifdef OTUPUT_JSON_STATISTICS
-string stats_name;
+string stats_name,version,commit;
 integer json_file_descriptor;
 `endif
 string waveform_name;
@@ -57,9 +57,11 @@ initial begin
 		$dumpvars(0,p,cycles);
 	end
 	`ifdef OTUPUT_JSON_STATISTICS
+	if(!$value$plusargs("VERSION=%s",version)) version="unkown";
+	if(!$value$plusargs("COMMIT=%s",commit)) commit="unkown";
 	if($value$plusargs("STATS=%s",stats_name))begin
 		json_file_descriptor=$fopen(stats_name,"w");
-		$fdisplay(json_file_descriptor,"{\n\"L1_size\":%0d,\n\"Cycles\":[",$rtoi($pow(2,`L1_CACHE_SIZE)));
+		$fdisplay(json_file_descriptor,"{\n\"L1_size\":%0d,\n\"9086 verison\":\"%s\",\n\"latest commit\":\"%s\",\n\"Cycles\":[",$rtoi($pow(2,`L1_CACHE_SIZE)),version,commit);
 		first_json_cycle = 1;
 	end else
 		json_file_descriptor=0;
