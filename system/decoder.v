@@ -1031,36 +1031,36 @@ endmodule
 module InstrSize ( input [10:0] IN, output reg [2:0] VERDICT );
 	always @( IN ) begin
 		casez(IN)
-			11'b0000_010?_??? : VERDICT <= 3'd2+{2'b0,IN[3:3]};          /*     ADD  - Add Immediate word/byte to accumulator                */
-			11'b1000_00??_101 : VERDICT <= 3'd3+{2'b0,(IN[4:3]==2'b01)}; /*     SUB  - Subtract immediate word/byte from register/memory     */
-			11'b1000_00??_000 : VERDICT <= 3'd3+{2'b0,(IN[4:3]==2'b01)}; /*     ADD  - Add Immediate word/byte to register/memory            */
-			11'b1000_00??_111 : VERDICT <= 3'd3+{2'b0,(IN[4:3]==2'b01)}; /*     CMP  - compare Immediate with register / memory              */
-			11'b1011_????_??? : VERDICT <= 3'd2+{2'b0,IN[6:6]};          /*     MOV  - Move Immediate byte to register                       */
-			11'b1000_10??_??? : VERDICT <= 3'd2;                         /*     MOV  - Reg/Mem to/from register                              */
-			11'b0100_????_??? : VERDICT <= 3'd1;                         /*     DEC  - Decrement Register | INC - Increment Register         */
-			11'b1111_111?_00? : VERDICT <= 3'd2;                         /*     INC  - Register/Memory    | DEC - Register/Memory            */
-			11'b1111_0100_??? : VERDICT <= 3'd1;                         /*     HLT  - Halt                                                  */
-			11'b0011_110?_??? : VERDICT <= 3'd2+{2'b0,IN[3:3]};          /*     CMP  - Compare Immediate with accumulator                    */
-			11'b0111_????_??? : VERDICT <= 3'd2;                         /*     Conditional relative jumps ( JE/JZ, JS/JNS ... )             */
-			11'b1110_1011_??? : VERDICT <= 3'd2;                         /*     JMP  - Unconditional jump direct within segment (short)      */
-			11'b1110_1000_??? : VERDICT <= 3'd3;                         /*     CALL - Direct call within segment                            */
-			11'b1100_0011_??? : VERDICT <= 3'd1;                         /*     RET  - Return from call within segment                       */
-			11'b1010_101?_??? : VERDICT <= 3'd1;                         /*     STOS - Write byte/word to [DI] and increment accordingly     */
-			11'b0101_0???_??? : VERDICT <= 3'd1;                         /*     PUSH - SP-=2; [SP]=REG                                       */
-			11'b1111_011?_000 : VERDICT <= 3'd3+{2'b0,IN[3:3]};          /*     TEST - Bitwise AND affecting only flags                      */
-			11'b0101_1???_??? : VERDICT <= 3'd1;                         /*     POP  - REG=[SP]; SP+=2                                       */
-			11'b1111_1111_100 : VERDICT <= 3'd2;                         /*     JMP  - Unconditional indirect within segment jump            */
-			11'b1100_011?_000 : VERDICT <= 3'd3+{2'b0,IN[3:3]};          /*     MOV  - Move immediate to register/memory                     */
-			11'b1100_1101_??? : VERDICT <= 3'd2;                         /*     INT  - execute interrupt handler                             */
-			11'b1110_011?_??? : VERDICT <= 3'd2;                         /*     OUT  - write AL or AX to a defined output port               */
-			11'b1100_1111_??? : VERDICT <= 3'd1;                         /*     IRET - Return from interrupt                                 */
-			11'b1000_000?_100 : VERDICT <= 3'd3+{2'b0,IN[3:3]};          /*     AND  - Bitwise AND immediate and register/mem                */
-			11'b1000_000?_001 : VERDICT <= 3'd3+{2'b0,IN[3:3]};          /*     OR   - Bitwise OR immediate and register/mem                 */
-			11'b1010_100?_??? : VERDICT <= 3'd2+{2'b0,IN[3:3]};          /*     TEST - Bitwise AND affecting only flags                      */
-			11'b0000_00??_??? : VERDICT <= 3'd2;                         /*     ADD  - Reg/memory with register to either                    */
-			11'b0010_10??_??? : VERDICT <= 3'd2;                         /*     SUB  - Reg/memory with register to either                    */
-			11'b0011_10??_??? : VERDICT <= 3'd2;                         /*     CMP - Compare Register/memory and register                   */
-			default:begin end
+			11'b0000_010?_??? : VERDICT = 3'd2+{2'b0,IN[3:3]};          /*     ADD  - Add Immediate word/byte to accumulator                */
+			11'b1000_00??_101 : VERDICT = 3'd3+{2'b0,(IN[4:3]==2'b01)}; /*     SUB  - Subtract immediate word/byte from register/memory     */
+			11'b1000_00??_000 : VERDICT = 3'd3+{2'b0,(IN[4:3]==2'b01)}; /*     ADD  - Add Immediate word/byte to register/memory            */
+			11'b1000_00??_111 : VERDICT = 3'd3+{2'b0,(IN[4:3]==2'b01)}; /*     CMP  - compare Immediate with register / memory              */
+			11'b1011_????_??? : VERDICT = 3'd2+{2'b0,IN[6:6]};          /*     MOV  - Move Immediate byte to register                       */
+			11'b1000_10??_??? : VERDICT = 3'd2;                         /*     MOV  - Reg/Mem to/from register                              */
+			11'b0100_????_??? : VERDICT = 3'd1;                         /*     DEC  - Decrement Register | INC - Increment Register         */
+			11'b1111_111?_00? : VERDICT = 3'd2;                         /*     INC  - Register/Memory    | DEC - Register/Memory            */
+			11'b1111_0100_??? : VERDICT = 3'd1;                         /*     HLT  - Halt                                                  */
+			11'b0011_110?_??? : VERDICT = 3'd2+{2'b0,IN[3:3]};          /*     CMP  - Compare Immediate with accumulator                    */
+			11'b0111_????_??? : VERDICT = 3'd2;                         /*     Conditional relative jumps ( JE/JZ, JS/JNS ... )             */
+			11'b1110_1011_??? : VERDICT = 3'd2;                         /*     JMP  - Unconditional jump direct within segment (short)      */
+			11'b1110_1000_??? : VERDICT = 3'd3;                         /*     CALL - Direct call within segment                            */
+			11'b1100_0011_??? : VERDICT = 3'd1;                         /*     RET  - Return from call within segment                       */
+			11'b1010_101?_??? : VERDICT = 3'd1;                         /*     STOS - Write byte/word to [DI] and increment accordingly     */
+			11'b0101_0???_??? : VERDICT = 3'd1;                         /*     PUSH - SP-=2; [SP]=REG                                       */
+			11'b1111_011?_000 : VERDICT = 3'd3+{2'b0,IN[3:3]};          /*     TEST - Bitwise AND affecting only flags                      */
+			11'b0101_1???_??? : VERDICT = 3'd1;                         /*     POP  - REG=[SP]; SP+=2                                       */
+			11'b1111_1111_100 : VERDICT = 3'd2;                         /*     JMP  - Unconditional indirect within segment jump            */
+			11'b1100_011?_000 : VERDICT = 3'd3+{2'b0,IN[3:3]};          /*     MOV  - Move immediate to register/memory                     */
+			11'b1100_1101_??? : VERDICT = 3'd2;                         /*     INT  - execute interrupt handler                             */
+			11'b1110_011?_??? : VERDICT = 3'd2;                         /*     OUT  - write AL or AX to a defined output port               */
+			11'b1100_1111_??? : VERDICT = 3'd1;                         /*     IRET - Return from interrupt                                 */
+			11'b1000_000?_100 : VERDICT = 3'd3+{2'b0,IN[3:3]};          /*     AND  - Bitwise AND immediate and register/mem                */
+			11'b1000_000?_001 : VERDICT = 3'd3+{2'b0,IN[3:3]};          /*     OR   - Bitwise OR immediate and register/mem                 */
+			11'b1010_100?_??? : VERDICT = 3'd2+{2'b0,IN[3:3]};          /*     TEST - Bitwise AND affecting only flags                      */
+			11'b0000_00??_??? : VERDICT = 3'd2;                         /*     ADD  - Reg/memory with register to either                    */
+			11'b0010_10??_??? : VERDICT = 3'd2;                         /*     SUB  - Reg/memory with register to either                    */
+			11'b0011_10??_??? : VERDICT = 3'd2;                         /*     CMP - Compare Register/memory and register                   */
+			default: VERDICT = 3'd7;
 		endcase
 	end
 endmodule
@@ -1069,14 +1069,14 @@ endmodule
 module Is1 ( input [7:0] IN, output reg VERDICT );
 	always @( IN ) begin
 		casez(IN)
-			8'b0100_???? : VERDICT <= 1;                         /*     DEC  - Decrement Register | INC - Increment Register         */
-			8'b1111_0100 : VERDICT <= 1;                         /*     HLT  - Halt                                                  */
-			8'b1100_0011 : VERDICT <= 1;                         /*     RET  - Return from call within segment                       */
-			8'b1010_101? : VERDICT <= 1;                         /*     STOS - Write byte/word to [DI] and increment accordingly     */
-			8'b0101_0??? : VERDICT <= 1;                         /*     PUSH - SP-=2; [SP]=REG                                       */
-			8'b0101_1??? : VERDICT <= 1;                         /*     POP  - REG=[SP]; SP+=2                                       */
-			8'b1100_1111 : VERDICT <= 1;                         /*     IRET - Return from interrupt                                 */
-			default:begin VERDICT<= 0; end
+			8'b0100_???? : VERDICT = 1;                         /*     DEC  - Decrement Register | INC - Increment Register         */
+			8'b1111_0100 : VERDICT = 1;                         /*     HLT  - Halt                                                  */
+			8'b1100_0011 : VERDICT = 1;                         /*     RET  - Return from call within segment                       */
+			8'b1010_101? : VERDICT = 1;                         /*     STOS - Write byte/word to [DI] and increment accordingly     */
+			8'b0101_0??? : VERDICT = 1;                         /*     PUSH - SP-=2; [SP]=REG                                       */
+			8'b0101_1??? : VERDICT = 1;                         /*     POP  - REG=[SP]; SP+=2                                       */
+			8'b1100_1111 : VERDICT = 1;                         /*     IRET - Return from interrupt                                 */
+			default:begin VERDICT = 0; end
 		endcase
 	end
 endmodule
