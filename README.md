@@ -32,7 +32,13 @@ After that you can run `make` on the top level directory and it should build eve
 <img width="700" style=" margin: 10px 0px 10px 10px;" alt="9086 logo" src="readme_files/9086_overview.svg">
 
 ### License
-All parts of this project are licensed under the GNU General Public License version 3 or later
+All parts of this project and files in this repository are licensed under the GNU General Public License version 3 or later
+
+Efthymios Kritikos is the copyright owner for all files except the following:
+
+|    File                                                 | Copyright owner | Original license |
+| :-----------------------------------------------------: | :-------------: | :--------------: |
+| system/fpga_config/OrangeCrab_r0.2.1/pin_constraint.pcf |   Greg Davill   |       MIT        |
 
 ### Version names
 The version name consist of three numbers:

@@ -25,12 +25,17 @@ module doublemem(input [19:0] address,inout wire [15:0] data ,input rd,input wr,
 reg [15:0] memory [0:32768];
 
 initial begin
+`ifndef YOSYS
 	string boot_code;
 	if(!$value$plusargs("BOOT_CODE=%s",boot_code))begin
 		$display("No boot code specified. Please add +BOOT_CODE=<path> to your vvp args");
 		$finish;
 	end
 	$readmemh(boot_code, memory,0,32767);
+`else
+	//TODO: don't have it hard coded
+	$readmemh("boot_code.txt", memory,0,32767);
+`endif
 end
 
 assign data[7:0] = !address[0:0] & !rd & !cs ? memory[address[16:1]][15:8]  : 8'hz;

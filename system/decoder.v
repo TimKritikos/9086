@@ -224,6 +224,7 @@ module microcode(
 );
 
 initial begin
+`ifndef YOSYS
 	string ucode_path;
 	if($value$plusargs("MICROCODE=%s",ucode_path))begin
 		$readmemb(ucode_path,ucode_rom,0,`UCODE_SIZE-1);
@@ -231,6 +232,10 @@ initial begin
 		$display("Please supply microcode rom file as a runtime vvp argument +MICROCODE=<path>");
 		$finish;
 	end
+`else
+	//TODO: don't have it hard coded
+	$readmemb("ucode.txt",ucode_rom,0,`UCODE_SIZE-1);
+`endif
 end
 
 reg [`UCODE_DATA_BITS-1:0] ucode_rom [ 0:`UCODE_SIZE-1 ];

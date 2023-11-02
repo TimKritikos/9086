@@ -50,21 +50,27 @@ doublemem sysmem(address_bus,data_bus,rd,wr,BHE,IOMEM);
 string stats_name,version,commit;
 integer json_file_descriptor;
 `endif
+
+`ifndef YOSYS
 string waveform_name;
+`endif
+
 initial begin
-	if($value$plusargs("WAVEFORM=%s",waveform_name))begin
-		$dumpfile(waveform_name);
-		$dumpvars(0,p,cycles);
-	end
-	`ifdef OTUPUT_JSON_STATISTICS
-	if(!$value$plusargs("VERSION=%s",version)) version="unkown";
-	if(!$value$plusargs("COMMIT=%s",commit)) commit="unkown";
-	if($value$plusargs("STATS=%s",stats_name))begin
-		json_file_descriptor=$fopen(stats_name,"w");
-		$fdisplay(json_file_descriptor,"{\n\"L1_size\":%0d,\n\"9086 verison\":\"%s\",\n\"latest commit\":\"%s\",\n\"Cycles\":[",$rtoi($pow(2,`L1_CACHE_SIZE)),version,commit);
-		first_json_cycle = 1;
-	end else
-		json_file_descriptor=0;
+	`ifndef YOSYS
+		if($value$plusargs("WAVEFORM=%s",waveform_name))begin
+			$dumpfile(waveform_name);
+			$dumpvars(0,p,cycles);
+		end
+		`ifdef OTUPUT_JSON_STATISTICS
+		if(!$value$plusargs("VERSION=%s",version)) version="unkown";
+		if(!$value$plusargs("COMMIT=%s",commit)) commit="unkown";
+		if($value$plusargs("STATS=%s",stats_name))begin
+			json_file_descriptor=$fopen(stats_name,"w");
+			$fdisplay(json_file_descriptor,"{\n\"L1_size\":%0d,\n\"9086 verison\":\"%s\",\n\"latest commit\":\"%s\",\n\"Cycles\":[",$rtoi($pow(2,`L1_CACHE_SIZE)),version,commit);
+			first_json_cycle = 1;
+		end else
+			json_file_descriptor=0;
+		`endif
 	`endif
 	sane=0;
 	finish=0;
@@ -105,11 +111,16 @@ end
 `endif
 
 reg [1:0] finish;
+
+`ifndef YOSYS
 string memdump_name;
+`endif
 always @(posedge HALT) begin
-	if($value$plusargs("MEMDUMP=%s",memdump_name))begin
-		$writememh(memdump_name, sysmem.memory,0,32767);
-	end
+	`ifndef YOSYS
+		if($value$plusargs("MEMDUMP=%s",memdump_name))begin
+			$writememh(memdump_name, sysmem.memory,0,32767);
+		end
+	`endif
 	finish<=2'd1;
 end
 
@@ -140,7 +151,11 @@ always @(posedge clock) begin
 					$fdisplay(json_file_descriptor,"],\n\"Total Cycles\":%0d,\n\"Instructions run\":%0d\n}",cycles-1,instruction_count_temp);
 			`endif
 		end
-		2'd3: $finish;
+		2'd3: begin
+		`ifndef SYNTHESIS
+			$finish;
+		`endif
+		end
 	endcase
 end
 
@@ -162,9 +177,11 @@ always @( ERROR ) begin
 			end
 		endcase
 		$display("Cycles run for: %0d",cycles-1);
-		if($value$plusargs("MEMDUMP=%s",memdump_name))begin
-			$writememh(memdump_name, system.sysmem.memory,0,32767);
-		end
+		`ifndef SYNTHESIS
+			if($value$plusargs("MEMDUMP=%s",memdump_name))begin
+				$writememh(memdump_name, system.sysmem.memory,0,32767);
+			end
+		`endif
 		finish<=2'd1;
 	end
 end

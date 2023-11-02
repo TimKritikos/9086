@@ -1,8 +1,12 @@
 .PRECIOUS:${BOOT_CODE}
 
+########## BUILD OPTIONS ##########
+
 QUIET=1
 # QUIET: 1=clean, non-verbose output
 #        2=normal make output
+
+####### SIMULATION OPTIONS ########
 
 SIM=VERILATOR
 # SIM: VERILATOR: use Verilator
@@ -10,15 +14,37 @@ SIM=VERILATOR
 
 NUMACTL=#numactl -m 0 -C 0,1 --
 
+######## SYNTHESIS OPTIONS ########
+
+FPGA_BOARD=OrangeCrab_r0.2.1
+# BOARD: the options are the directories in system/fpga_config/.
+#        Select the one you have
+
+#### ECP5 specific ####
+ECP5_DEVICE=25F
+# ECP5_DEVICE: 25F: Create bitstream for the LFE5U-25F
+#              85F: Create bitstream for the LFE5U-85F
+ECP5_PACKAGE=CSFBGA285
+# ECP5_PACKAGE: CSFBGA285: The one used in OrangeCrab
+
 VERSION="v0.2.0"
 COMMIT=$(shell git log --pretty=format:'%H' -1 |cat)
 
 ifeq "${QUIET}" "1"
-       QUIET_AS		= @echo   '  AS        '$@;
-       QUIET_CC		= @echo   '  CC        '$@;
-       QUIET_VVP	= @echo   '  VVP       '$@;
-       QUIET_IVERILOG	= @echo   '  IVERILOG  '$@;
-       QUIET_VERILATOR	= @echo   '  VERILATOR '$@;
+       QUIET_AS		= @echo   '  AS         '$@;
+
+       QUIET_VVP	= @echo   '  VVP        '$@;
+       QUIET_IVERILOG	= @echo   '  IVERILOG   '$@;
+
+       QUIET_VERILATOR	= @echo   '  VERILATOR  '$@;
+       QUIET_CC		= @echo   '  CC         '$@;
+
+       QUIET_YOSYS	= @echo   '  YOSYS      '$@;
+       QUIET_NEXTPNR	= @echo   '  NEXTPNR    '$@;
+       QUIET_ECPPACK	= @echo   '  ECPPACK    '$@;
+       QUIET_DFU_SUFFIX	= @echo   '  DFU-SUFFIX '$@;
+       QUIET_DFU_UTIL	= @echo   '  DFU-UTIL   '$<;
+
        QUIET_CLEAN	= @printf '  CLEAN   %s\n' $1;
        QUIET_VERILATOR_RUN = @printf '  %s  %s\n' $1 $2;
        Q = @

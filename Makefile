@@ -47,3 +47,6 @@ ${VERILATOR_BIN}:
 clean:
 	${Q}make ${MAKEOPTS} -C system clean
 	${Q}make ${MAKEOPTS} -C boot_code clean
+
+upload:
+	make -C system upload

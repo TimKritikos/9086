@@ -20,6 +20,7 @@
 `include "exec_state_def.v"
 `include "alu_header.v"
 `include "config.v"
+`include "error_header.v"
 
 //HALT: active high
 //IOMEM: 1=IO  0=MEM
