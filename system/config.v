@@ -47,6 +47,13 @@
 
 
 /********** Internal **********/
+`ifdef SYNTHESIS
+	`undef DEBUG_REG_WRITES
+	`undef DEBUG_PC_ADDRESS
+	`undef DEBUG_DATA_READ_WRITES
+	`undef CALCULATE_IPC
+	`undef OTUPUT_JSON_STATISTICS
+`endif
 
 `ifdef OTUPUT_JSON_STATISTICS
 	`define CALCULATE_IPC
