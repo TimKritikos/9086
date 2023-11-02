@@ -42,10 +42,10 @@ module execute_unit (
 	/*                */ ,output reg biu_read_request, output reg biu_jump_req,output reg biu_write_request
 
 	/*************** INPUT FROM BIU ****************/
-	/*                */ ,input BIU_VALID_DATA, input biu_data_direction
+	/*                */ ,input BIU_VALID_DATA,input [15:0] BIU_EX_DATA_READ
 
-	/************ BIDIRECTIONAL WITH BIU ***********/
-	/*                */ ,inout [15:0] BIU_DATA
+	/**************** OUTPUT TO BIU ****************/
+	/*                */ ,output [15:0] BIU_EX_DATA_WRITE
 
 	/*****************  REGISTERS  *****************/
 	/*                */ ,input [15:0] reg_read_port1_data ,input [15:0] reg_read_port2_data, output reg [3:0] reg_read_port1_addr
@@ -57,7 +57,7 @@ assign _ALU_O_ = ALU_O;
 reg [`EXEC_STATE_BITS-1:0] exec_state;
 reg [15:0] PARAM1,PARAM2;
 
-assign BIU_DATA = biu_data_direction ? (memio_address_select ? reg_read_port1_data : ALU_O): 16'hz;
+assign BIU_EX_DATA_WRITE = memio_address_select ? reg_read_port1_data : ALU_O;
 
 /*############ ALU / Execution units ################################################## */
 
@@ -210,7 +210,7 @@ always @(posedge clock) begin
 
 			if ( BIU_VALID_DATA == 1 ) begin
 				exec_state <= `EXEC_WRITE_ENTRY;
-				PARAM2 <= BIU_DATA;
+				PARAM2 <= BIU_EX_DATA_READ;
 				biu_read_request <= 0;
 			end else begin
 				biu_read_request <= 1;

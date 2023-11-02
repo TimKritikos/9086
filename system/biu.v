@@ -45,21 +45,21 @@ module BIU (
 
 	/**************** OUTSIDE WORLD ****************/
 	/*               */ ,output wire [19:0] external_address_bus
-	/*               */ ,inout [15:0] external_data_bus,output reg read, output reg write,output reg BHE,output reg IOMEM
+	/*               */ ,input [15:0] external_data_bus_read,output [15:0] external_data_bus_write,output reg read, output reg write,output reg BHE,output reg IOMEM
 
 	/**************** OUTPUT TO DE  ****************/
 	/*               */ ,output reg [31:0] INSTRUCTION, output reg VALID_INSTRUCTION, output reg [15:0] INSTRUCTION_LOCATION
-	/*               */ ,output reg VALID_DATA, output reg DATA_DIR
+	/*               */ ,output reg VALID_DATA
 
 	/**************** INPUT FROM DE ****************/
 	                    ,input Wbit, input MEM_OR_IO, input valid_instruction_ack
 
 	/**************** INPUT FROM EX ****************/
 	/*               */ ,input jump_req, input write_request, input read_request
-	/*               */ ,input[15:0] ADDRESS_INPUT
+	/*               */ ,input[15:0] ADDRESS_INPUT, input [15:0] DATA_EX_WRITE
 
-	/************ BIDIRECTIONAL WITH EX ************/
-	/*               */ ,inout [15:0] DATA
+	/**************** OTUPUT TO EX *****************/
+	/*               */ ,output [15:0] DATA_EX_READ
 
 `ifdef OTUPUT_JSON_STATISTICS
 	/***************** STATISTICS  *****************/
@@ -74,10 +74,10 @@ assign VALID_INSTRUCTION_STAT = ((Isit1==1) && (FIFO_SIZE!=0) && `EARLY_VALID_IN
 `endif
 
 reg [15:0] data_bus_output_register;
-assign external_data_bus=read?data_bus_output_register:16'hz;
+assign external_data_bus_write=data_bus_output_register; //TODO: should we rename
 
 reg [15:0] DATA_OUT;
-assign DATA=DATA_DIR ? 16'hz:DATA_OUT;
+assign DATA_EX_READ=DATA_OUT; //TODO should we ranme
 
 `define FIFO_SIZE_BYTES $rtoi($pow(2,`L1_CACHE_SIZE))
 
@@ -126,7 +126,6 @@ always @(posedge clock) begin
 				if (write_request) begin
 					func<=0;
 					DATA_ADDRESS <= { 4'b0 , ADDRESS_INPUT };
-					DATA_DIR <= 1 ;
 					IOMEM <= MEM_OR_IO;
 					biu_state <= (Wbit==0) ? `BIU_PUT_BYTE : (ADDRESS_INPUT[0:0]?`BIU_PUT_UNALIGNED_16BIT_DATA:`BIU_PUT_ALIGNED_16BIT_DATA) ;
 					INSTRUCTION_ADDRESS <= {4'b0,INSTRUCTION_LOCATION} ;
@@ -136,7 +135,6 @@ always @(posedge clock) begin
 				end else if ( read_request ) begin
 					func<=0;
 					DATA_ADDRESS <= { 4'b0 , ADDRESS_INPUT };
-					DATA_DIR <= 0;
 					IOMEM <= MEM_OR_IO;
 					read <= 0;
 					BHE <= 0;
@@ -162,20 +160,20 @@ always @(posedge clock) begin
 			`BIU_READ: begin
 				if(INSTRUCTION_ADDRESS[0:0]==0 && FIFO_SIZE<{{(`L1_CACHE_SIZE-1){1'b1}},1'b0})begin
 					/* verilator lint_off BLKSEQ */
-					INPUT_FIFO[FIFO_end] = external_data_bus[7:0];
-					INPUT_FIFO[FIFO_end+`L1_CACHE_SIZE'd1] = external_data_bus[15:8];
+					INPUT_FIFO[FIFO_end] = external_data_bus_read[7:0];
+					INPUT_FIFO[FIFO_end+`L1_CACHE_SIZE'd1] = external_data_bus_read[15:8];
 					FIFO_end = FIFO_end+`L1_CACHE_SIZE'd2;
 					/* verilator lint_on BLKSEQ */
 					INSTRUCTION_ADDRESS <= INSTRUCTION_ADDRESS+20'd2;
 				end else if(INSTRUCTION_ADDRESS[0:0]==0)begin
 					/* verilator lint_off BLKSEQ */
-					INPUT_FIFO[FIFO_end] = external_data_bus[7:0];
+					INPUT_FIFO[FIFO_end] = external_data_bus_read[7:0];
 					FIFO_end = FIFO_end+`L1_CACHE_SIZE'd1;
 					/* verilator lint_on BLKSEQ */
 					INSTRUCTION_ADDRESS <= INSTRUCTION_ADDRESS+20'd1;
 				end else begin
 					/* verilator lint_off BLKSEQ */
-					INPUT_FIFO[FIFO_end] = external_data_bus[15:8];
+					INPUT_FIFO[FIFO_end] = external_data_bus_read[15:8];
 					FIFO_end = FIFO_end+`L1_CACHE_SIZE'd1;
 					/* verilator lint_on BLKSEQ */
 					INSTRUCTION_ADDRESS <= INSTRUCTION_ADDRESS+20'd1;
@@ -188,10 +186,10 @@ always @(posedge clock) begin
 			//TODO TODO TODO flush fifo, self modifying code
 			`BIU_PUT_UNALIGNED_16BIT_DATA:begin
 				`ifdef DEBUG_DATA_READ_WRITES
-					$display("Writing 16bit %04x at %04x",DATA,DATA_ADDRESS);
+					$display("Writing 16bit %04x at %04x",DATA_EX_WRITE,DATA_ADDRESS);
 				`endif
 				BHE <= 0;
-				data_bus_output_register <= {DATA[7:0],DATA[15:8]};
+				data_bus_output_register <= {DATA_EX_WRITE[7:0],DATA_EX_WRITE[15:8]};
 				write <= 0;
 				biu_state <= `BIU_PUT_UNALIGNED_PREP_NEXT2;
 			end
@@ -203,22 +201,22 @@ always @(posedge clock) begin
 			end
 			`BIU_PUT_ALIGNED_16BIT_DATA:begin
 				`ifdef DEBUG_DATA_READ_WRITES
-					$display("Writing 16bit %04x at %04x",DATA,DATA_ADDRESS);
+					$display("Writing 16bit %04x at %04x",DATA_EX_WRTIE,DATA_ADDRESS);
 				`endif
-				data_bus_output_register <= {DATA[15:8],DATA[7:0]};
+				data_bus_output_register <= {DATA_EX_WRITE[15:8],DATA_EX_WRITE[7:0]};
 				write <= 0;
 				biu_state <= `BIU_WRITE_RELEASE;
 			end
 			`BIU_PUT_BYTE:begin
 				`ifdef DEBUG_DATA_READ_WRITES
-					$display("Writing 8bit %02x at %04x",DATA[7:0],DATA_ADDRESS);
+					$display("Writing 8bit %02x at %04x",DATA_EX_WRITE[7:0],DATA_ADDRESS);
 				`endif
 				if(ADDRESS_INPUT[0:0]==0) begin
 					BHE <= 1;
-					data_bus_output_register <= {8'b0,DATA[7:0]};
+					data_bus_output_register <= {8'b0,DATA_EX_WRITE[7:0]};
 				end else begin
 					BHE <= 0;
-					data_bus_output_register <= {DATA[7:0],8'b0};
+					data_bus_output_register <= {DATA_EX_WRITE[7:0],8'b0};
 				end
 				write <= 0;
 				biu_state <= `BIU_WRITE_RELEASE;
@@ -235,7 +233,6 @@ always @(posedge clock) begin
 
 			/*************** DATA READ ***************/
 			`define finished_read  \
-				DATA_DIR <= 0; \
 				if ( read_request == 0 ) begin \
 					biu_state <= `BIU_NEXT_ACTION;\
 					VALID_DATA <= 0;\
@@ -244,20 +241,20 @@ always @(posedge clock) begin
 			`BIU_GET_ALIGNED_DATA:begin
 				`ifdef DEBUG_DATA_READ_WRITES
 					if(Wbit==1)
-						$display("Reading 16bit %04x from %04x",external_data_bus,DATA_ADDRESS);
+						$display("Reading 16bit %04x from %04x",external_data_bus_read,DATA_ADDRESS);
 					else
-						$display("Reading 8bit %02x from %04x",external_data_bus[7:0],DATA_ADDRESS);
+						$display("Reading 8bit %02x from %04x",external_data_bus_read[7:0],DATA_ADDRESS);
 				`endif
-				DATA_OUT <= (Wbit==1)? external_data_bus : {8'b0,external_data_bus[7:0]} ;
+				DATA_OUT <= (Wbit==1)? external_data_bus_read : {8'b0,external_data_bus_read[7:0]} ;
 				read <=1;
 				`finished_read
 			end
 			`BIU_GET_UNALIGNED_DATA:begin
 				`ifdef DEBUG_DATA_READ_WRITES
 					if(Wbit==0)
-						$display("Reading 8bit %02x from %04x",external_data_bus[15:8],DATA_ADDRESS);
+						$display("Reading 8bit %02x from %04x",external_data_bus_read[15:8],DATA_ADDRESS);
 				`endif
-				DATA_OUT[7:0] <= external_data_bus[15:8];
+				DATA_OUT[7:0] <= external_data_bus_read[15:8];
 				read <=1;
 				if(Wbit==1) begin
 					biu_state <= `BIU_GET_SECOND_BYTE;
@@ -272,9 +269,9 @@ always @(posedge clock) begin
 			end
 			`BIU_GET_SECOND_BYTE1:begin
 				`ifdef DEBUG_DATA_READ_WRITES
-						$display("Reading 16bit %02x from %04x",{external_data_bus[7:0],DATA_OUT[7:0]},DATA_ADDRESS-1);//read started a byte earlier
+						$display("Reading 16bit %02x from %04x",{external_data_bus_read[7:0],DATA_OUT[7:0]},DATA_ADDRESS-1);//read started a byte earlier
 				`endif
-				DATA_OUT[15:8] <= external_data_bus[7:0];
+				DATA_OUT[15:8] <= external_data_bus_read[7:0];
 				`finished_read
 				read <=1;
 			end
@@ -293,7 +290,6 @@ always @(posedge clock) begin
 				INSTRUCTION_ADDRESS <= 20'h0FFF0;
 				INSTRUCTION_LOCATION <= 16'hFFF0;
 				VALID_DATA <= 0;
-				DATA_DIR <= 0;
 				sane<=1;
 			end
 			default: begin
@@ -405,7 +401,6 @@ always @( posedge jump_req ) begin
 	FIFO_start = FIFO_end ;
 	/* verilator lint_on BLKSEQ */
 	jump_req_latch <= 1;
-	DATA_DIR <= 1;
 	VALID_INSTRUCTION <= 0;
 end
 

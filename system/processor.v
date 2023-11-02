@@ -32,7 +32,7 @@
 module processor (
 
 	/*     MISC    */  input clock, input reset, output wire HALT,output [`ERROR_BITS-1:0] ERROR
-	/* MEMORY / IO */ ,output [19:0] external_address_bus, inout [15:0] external_data_bus,output read, output write,output BHE,output IOMEM
+	/* MEMORY / IO */ ,output [19:0] external_address_bus, input [15:0] external_data_bus_read, output [15:0] external_data_bus_write,output read, output write,output BHE,output IOMEM
 
 `ifdef CALCULATE_IPC
 	/*  STATISTICS */ ,output wire new_instruction
@@ -85,10 +85,10 @@ execute_unit execute_unit (
 	/*                */ ,biu_read_request, biu_jump_req, biu_write_request
 
 	/*************** INPUT FROM BIU ****************/
-	/*                */ ,BIU_VALID_DATA, BIU_DATA_DIR
+	/*                */ ,BIU_VALID_DATA,BIU_EX_DATA_READ
 
-	/************ BIDIRECTIONAL WITH BIU ***********/
-	/*                */ ,BIU_DATA
+	/**************** OUTPUT TO BIU ****************/
+	/*                */ ,BIU_EX_DATA_WRITE
 
 	/*****************  REGISTERS  *****************/
 	/*                */ ,reg_read_port1_data, reg_read_port2_data, EXEC_reg_read_port1_addr
@@ -99,11 +99,10 @@ execute_unit execute_unit (
 /*############ Bus Interface Unit ############################################### */
 
 wire [15:0] INSTRUCTION_LOCATION;
-wire [15:0] BIU_DATA;
+wire [15:0] BIU_EX_DATA_READ,BIU_EX_DATA_WRITE;
 wire [31:0] IF2DE_INSTRUCTION;
 wire BIU_VALID_DATA;
 wire VALID_INSTRUCTION;
-wire BIU_DATA_DIR;
 
 BIU BIU(
 	/*****************   GENERAL   *****************/
@@ -111,21 +110,21 @@ BIU BIU(
 
 	/**************** OUTSIDE WORLD ****************/
 	/*               */ ,external_address_bus
-	/*               */ ,external_data_bus,read,write,BHE,IOMEM
+	/*               */ ,external_data_bus_read,external_data_bus_write,read,write,BHE,IOMEM
 
 	/**************** OUTPUT TO DE  ****************/
 	/*               */ ,IF2DE_INSTRUCTION,VALID_INSTRUCTION,INSTRUCTION_LOCATION
-	/*               */ ,BIU_VALID_DATA,BIU_DATA_DIR
+	/*               */ ,BIU_VALID_DATA
 
 	/**************** INPUT FROM DE ****************/
 	                    ,Wbit,MEM_OR_IO,VALID_INSTRUCTION_ACK
 
 	/**************** INPUT FROM EX ****************/
 	/*               */ ,biu_jump_req,biu_write_request,biu_read_request
-	/*               */ ,BIU_ADDRESS_INPUT
+	/*               */ ,BIU_ADDRESS_INPUT,BIU_EX_DATA_WRITE
 
-	/************ BIDIRECTIONAL WITH EX ************/
-	/*               */ ,BIU_DATA
+	/***************** OUTPUT TO EX ****************/
+	/*               */ ,BIU_EX_DATA_READ
 
 `ifdef OTUPUT_JSON_STATISTICS
 	/***************** STATISTICS  *****************/

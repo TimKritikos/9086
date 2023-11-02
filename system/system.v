@@ -22,7 +22,7 @@
 `include "config.v"
 
 
-module system ( input clock,input reset, output [19:0]address_bus, inout [15:0]data_bus,output BHE, output rd, output wr, output IOMEM, output HALT, output [`ERROR_BITS-1:0] ERROR);
+module system ( input clock,input reset, output [19:0]address_bus, input [15:0]data_bus_read, output [15:0]data_bus_write ,output BHE, output rd, output wr, output IOMEM, output HALT, output [`ERROR_BITS-1:0] ERROR);
 
 `ifdef CALCULATE_IPC
 wire new_instruction;
@@ -33,9 +33,14 @@ wire unsigned [`L1_CACHE_SIZE-1:0] L1_SIZE_STAT;
 wire VALID_INSTRUCTION_STAT,jump_req;
 `endif
 
+wire [15:0]data_bus_read_,data_bus_write_;
+
+assign data_bus_read_=data_bus_read;
+assign data_bus_write=data_bus_write_;
+
 processor p(
 	/*     MISC    */ clock,reset,HALT,ERROR
-	/* MEMORY / IO */ ,address_bus,data_bus,rd,wr,BHE,IOMEM
+	/* MEMORY / IO */ ,address_bus,data_bus_read_,data_bus_write_,rd,wr,BHE,IOMEM
 `ifdef CALCULATE_IPC
 	/*  STATISTICS */ ,new_instruction
 `endif
@@ -44,7 +49,7 @@ processor p(
 `endif
 	);
 
-doublemem sysmem(address_bus,data_bus,rd,wr,BHE,IOMEM);
+doublemem sysmem(address_bus,data_bus_read_,data_bus_write_,rd,wr,BHE,IOMEM);
 
 `ifdef OTUPUT_JSON_STATISTICS
 string stats_name,version,commit;
@@ -99,7 +104,7 @@ end
 
 always @(negedge wr) begin
 	if(IOMEM==1'b1 && address_bus[7:0]==8'hA5 )
-		$write("%s" ,data_bus[15:8]);
+		$write("%s" ,data_bus_write[15:8]);
 end
 
 
