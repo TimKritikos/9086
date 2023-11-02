@@ -61,7 +61,7 @@ string waveform_name;
 `endif
 
 initial begin
-	`ifndef YOSYS
+	`ifndef SYNTHESIS
 		if($value$plusargs("WAVEFORM=%s",waveform_name))begin
 			$dumpfile(waveform_name);
 			$dumpvars(0,p,cycles);
@@ -76,9 +76,9 @@ initial begin
 		end else
 			json_file_descriptor=0;
 		`endif
+		sane=0;
+		finish=0;
 	`endif
-	sane=0;
-	finish=0;
 end
 
 //integer killswitch=0;
@@ -193,20 +193,19 @@ reg [128:0] instruction_count_temp;
 				finish<=2'd1;
 		end
 	end
+
+	always @(negedge clock)begin
+		if(reset==1)
+			cycles<=cycles+1;
+		else begin
+			cycles<=0;
+			`ifdef OTUPUT_JSON_STATISTICS
+			instruction_count <= 0;
+			`endif
+		end
+	end
 `endif
 
-
-
-always @(negedge clock)begin
-	if(reset==1)
-		cycles<=cycles+1;
-	else begin
-		cycles<=0;
-		`ifdef OTUPUT_JSON_STATISTICS
-		instruction_count <= 0;
-		`endif
-	end
-end
 
 
 endmodule
