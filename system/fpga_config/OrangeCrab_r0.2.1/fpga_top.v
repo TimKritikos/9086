@@ -22,19 +22,20 @@
 module fpga_top(
 	input clk48,
 
-	input user_button;
-	output reset_n;
+	input user_button,
+	output reset_n,
 
-	output reg rgb_led0_r;
-	output reg rgb_led0_g;
-	output reg rgb_led0_b;
+	output reg rgb_led0_r,
+	output reg rgb_led0_g,
+	output reg rgb_led0_b,
 );
 
-wire HALT,[`ERROR_BITS-1:0]ERROR;
+wire HALT;
+wire [`ERROR_BITS-1:0]ERROR;
 system system(
 	/*     MISC    */ clk48,user_button,HALT,ERROR
 	/* MEMORY / IO */ ,address_bus,data_bus,rd,wr,BHE,IOMEM
-)
+);
 
 always @(HALT or ERROR or user_button) begin
 	if (HALT==0) begin
@@ -53,3 +54,5 @@ always @(HALT or ERROR or user_button) begin
 		rgb_led_b=1;
 	end
 end
+
+endmodule
