@@ -62,7 +62,9 @@ module decoder(
 reg SIMPLE_MICRO; /* use simple decodings (=0) or microcode data (=1) */
 wire [`UCODE_ADDR_BITS-1:0] ucode_seq_addr_entry;
 reg [`UCODE_ADDR_BITS-1:0] ucode_seq_addr;
+/* verilator lint_off UNUSEDSIGNAL */
 wire DEPENDS_ON_PREVIOUS;
+/* verilator lint_on UNUSEDSIGNAL */
 wire set_params;
 
 wire MEM_OR_IO, HALT,Wbit,memio_address_select;
@@ -89,32 +91,7 @@ instruction_decode instruction_decode(
 	/*                */ ,reg_write_addr, reg_read_port2_addr, reg_read_port1_addr
 );
 
-reg [`DE_STATE_BITS-1:0] de_state;
 
-
-always @(negedge reset) begin
-	de_state <= `DE_HALT; //TODO: race condition ??
-	`ifdef CALCULATE_IPC
-	new_instruction<=0;
-	`endif
-	valid_exec_data<=0;
-	instant_response <= 0;
-	stalled_response <= 0;
-end
-
-always @(posedge reset) begin
-	de_state <= `DE_STATE_ENTRY;
-	/* need early init */
-	ucode_seq_addr <= `UCODE_NO_INSTRUCTION;
-	SIMPLE_MICRO <= 0;
-	owe_set_init <= 0;
-	set_initial_values<=0;
-	wait_exec<=0;
-	first_ucode <= 0;
-	HALT_LATCHED <= 0;
-	ERROR_LATCHED <= `ERROR_BITS'h0;
-	VALID_INSTRUCTION_ACK <= 0;
-end
 
 wire [2:0] instr_end;
 InstrSize InstrSize({IF2DE_INSTRUCTION[31:24],IF2DE_INSTRUCTION[21:19]},instr_end);
@@ -127,90 +104,82 @@ reg owe_set_init;
 reg VALID_INSTRUCTION_lc;
 always @(VALID_INSTRUCTION)begin VALID_INSTRUCTION_lc<=VALID_INSTRUCTION; end
 
-reg instant_response, stalled_response;
-reg wait_exec;
 
-always @(next_exec) begin
-	de_state<=`DE_STATE_ENTRY;
-	if ( VALID_INSTRUCTION_lc == 1 && DEPENDS_ON_PREVIOUS == 0 && ucode_seq_addr_entry==`UCODE_NO_INSTRUCTION) begin
-		instant_response <= !instant_response;
+always @(posedge clock)begin
+	if(reset==0)begin
+		`ifdef CALCULATE_IPC
+		new_instruction<=0;
+		`endif
+		valid_exec_data<=0;
+		ucode_seq_addr <= `UCODE_NO_INSTRUCTION;
+		SIMPLE_MICRO <= 0;
+		owe_set_init <= 0;
+		set_initial_values<=0;
+		first_ucode <= 0;
+		HALT_LATCHED <= 0;
+		ERROR_LATCHED <= `ERROR_BITS'h0;
+		VALID_INSTRUCTION_ACK <= 0;
 	end else begin
-		wait_exec<=0;
+		if(next_exec==1'b1)begin
+			if ( ( VALID_INSTRUCTION_lc == 1 || SIMPLE_MICRO == 1 ) /*&& DEPENDS_ON_PREVIOUS == 0 && ucode_seq_addr_entry==`UCODE_NO_INSTRUCTION*/) begin
+				//`define LATCH(VAR) VAR_LATCHED <= VAR; //TODO would this work?
+				IN_MOD_LATCHED <= IN_MOD;
+				OUT_MOD_LATCHED <= OUT_MOD;
+				RM_LATCHED <= RM;
+				MEM_OR_IO_LATCHED <= MEM_OR_IO;
+				PARAM1_LATCHED <= PARAM1;
+				PARAM2_LATCHED <= PARAM2;
+				ALU_OP_LATCHED <= ALU_OP;
+				in_alu_sel1_LATCHED <= in_alu_sel1;
+				in_alu_sel2_LATCHED <= in_alu_sel2;
+				reg_read_port1_addr_LATCHED <= reg_read_port1_addr;
+				reg_read_port2_addr_LATCHED <= reg_read_port2_addr;
+				reg_write_addr_LATCHED <= reg_write_addr;
+				Wbit_LATCHED <= Wbit;
+				ERROR_LATCHED <= ERROR;
+				HALT_LATCHED <= HALT;
+				next_state_LATCHED <= next_state;
+				memio_address_select_LATCHED <= memio_address_select;
+
+				if ( (ucode_seq_addr==`UCODE_NO_INSTRUCTION) && (ucode_seq_addr_entry!=`UCODE_NO_INSTRUCTION) )begin
+					/* switch to microcode decoding */
+					ucode_seq_addr <= ucode_seq_addr_entry;
+					SIMPLE_MICRO <= 1;
+					first_ucode <= 1;
+					set_initial_values <= !set_initial_values;
+				end else begin
+					if(SIMPLE_MICRO==0||first_ucode==1||owe_set_init==1)begin
+						first_ucode <= 0;
+						/* This runs at the start of the execution of an 8086 instruction */
+						`ifdef DEBUG_PC_ADDRESS
+							$display("Running command at %04x (%08x)",INSTRUCTION_LOCATION,IF2DE_INSTRUCTION);
+						`endif
+						`ifdef CALCULATE_IPC
+							new_instruction <= !new_instruction;
+						`endif
+						owe_set_init<=0;
+						ProgCount <= INSTRUCTION_LOCATION+{12'b0,instr_end};
+						VALID_INSTRUCTION_ACK <= !VALID_INSTRUCTION_ACK;
+					end
+					if(set_params)begin
+						set_initial_values <= !set_initial_values;
+					end
+					/* This runs at the start of each execution cycle, with microcode this is more than once per 8086 instruction */
+					valid_exec_data<=!valid_exec_data;
+					if( SIMPLE_MICRO == 1 ) begin
+						ucode_seq_addr <= ucode_seq_addr_entry; /*Reused for next address*/
+						if( ucode_seq_addr_entry == `UCODE_NO_INSTRUCTION )begin
+							/*Finished microcode*/
+							SIMPLE_MICRO <= 0;
+						end
+					end
+				end
+			end
+		end
 	end
 end
 
 reg first_ucode;
-
-always @(instant_response or stalled_response) begin
-	//`define LATCH(VAR) VAR_LATCHED <= VAR; //TODO would this work?
-	IN_MOD_LATCHED <= IN_MOD;
-	OUT_MOD_LATCHED <= OUT_MOD;
-	RM_LATCHED <= RM;
-	MEM_OR_IO_LATCHED <= MEM_OR_IO;
-	PARAM1_LATCHED <= PARAM1;
-	PARAM2_LATCHED <= PARAM2;
-	ALU_OP_LATCHED <= ALU_OP;
-	in_alu_sel1_LATCHED <= in_alu_sel1;
-	in_alu_sel2_LATCHED <= in_alu_sel2;
-	reg_read_port1_addr_LATCHED <= reg_read_port1_addr;
-	reg_read_port2_addr_LATCHED <= reg_read_port2_addr;
-	reg_write_addr_LATCHED <= reg_write_addr;
-	Wbit_LATCHED <= Wbit;
-	ERROR_LATCHED <= ERROR;
-	HALT_LATCHED <= HALT;
-	next_state_LATCHED <= next_state;
-	memio_address_select_LATCHED <= memio_address_select;
-
-	if ( (ucode_seq_addr==`UCODE_NO_INSTRUCTION) && (ucode_seq_addr_entry!=`UCODE_NO_INSTRUCTION) )begin
-		/* switch to microcode decoding */
-		ucode_seq_addr <= ucode_seq_addr_entry;
-		SIMPLE_MICRO <= 1;
-		first_ucode <= 1;
-		set_initial_values <= !set_initial_values;
-		/*keep de_state the same and rerun decode this time with all the data from the microcode rom*/
-	end else begin
-		if(SIMPLE_MICRO==0||first_ucode==1||owe_set_init==1)begin
-			first_ucode <= 0;
-			/* This runs at the start of the execution of an 8086 instruction */
-			`ifdef DEBUG_PC_ADDRESS
-				$display("Running command at %04x (%08x)",INSTRUCTION_LOCATION,IF2DE_INSTRUCTION);
-			`endif
-			`ifdef CALCULATE_IPC
-				new_instruction <= !new_instruction;
-			`endif
-			owe_set_init<=0;
-			ProgCount <= INSTRUCTION_LOCATION+{12'b0,instr_end};
-			VALID_INSTRUCTION_ACK <= !VALID_INSTRUCTION_ACK;
-		end
-		if(set_params)begin
-			set_initial_values <= !set_initial_values;
-		end
-		/* This runs at the start of each execution cycle, with microcode this is more than once per 8086 instruction */
-		valid_exec_data<=!valid_exec_data;
-		if( SIMPLE_MICRO == 1 ) begin
-			ucode_seq_addr <= ucode_seq_addr_entry; /*Reused for next address*/
-			if( ucode_seq_addr_entry == `UCODE_NO_INSTRUCTION )begin
-				/*Finished microcode*/
-				SIMPLE_MICRO <= 0;
-			end
-		end
-		wait_exec<=1;
-	end
-end
-
-always @(posedge clock) begin
-	case(de_state)
-		`DE_STATE_ENTRY:begin
-			if ( ( VALID_INSTRUCTION==1 || SIMPLE_MICRO == 1 ) && wait_exec==0) begin
-				stalled_response <= !stalled_response;
-			end
-		end
-		`DE_HALT:begin
-		end
-		default:begin
-		end
-	endcase
-end
 
 endmodule
 

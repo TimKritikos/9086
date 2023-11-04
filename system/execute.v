@@ -98,6 +98,7 @@ always @(valid_input) begin
 	reg_write_we <= 1;
 	biu_jump_req <= 0;
 	use_exec_reg_addr <= 0;
+	next_exec<=0;
 end
 
 always @( set_initial_values) begin
@@ -111,12 +112,11 @@ end
 
 always @(posedge reset) begin
 	exec_state <= `EXEC_RESET;
-	next_exec <= 0;
 end
 
 `define unimpl_addressing_mode exec_state <= `EXEC_WAIT;ERROR <= `ERR_UNIMPL_ADDRESSING_MODE;
 
-`define finished_instruction next_exec<=!next_exec; exec_state <= `EXEC_WAIT;
+`define finished_instruction  exec_state <= `EXEC_WAIT;next_exec<=1;
 
 always @(posedge clock) begin
 	case (exec_state)
@@ -126,13 +126,13 @@ always @(posedge clock) begin
 			biu_jump_req <= 0;
 			reg_write_we <= 1;
 			exec_state <= `EXEC_WAIT;
-			next_exec <= 0;
 			ERROR <= `ERR_NO_ERROR;
 		end
 		`EXEC_WAIT:begin
 			reg_write_we <= 1;
 			use_exec_reg_addr <= 0;
 			ERROR<=`ERR_NO_ERROR;
+			next_exec<=1;
 		end
 		`EXEC_DE_LOAD_REG_TO_PARAM:begin
 			PARAM2<=reg_read_port2_data;

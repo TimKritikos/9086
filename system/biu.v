@@ -322,33 +322,33 @@ end
 
 always @( FIFO_start or FIFO_end ) begin
 	if(sane==1) begin
-		if(VALID_INSTRUCTION == 1 ) begin
-			`ifdef DOUBLE_INSTRUCTION_LOAD
-				if(FIFO_SIZE>`L1_CACHE_SIZE'd3+{{`L1_CACHE_SIZE-3{1'b0}},Isize})begin
-					if((fifoIsize2==2) && (FIFO_SIZE > `L1_CACHE_SIZE'd1+{{`L1_CACHE_SIZE-3{1'b0}},fifoIsize}))begin
-						VALID_INSTRUCTION <= 1;
-						INSTRUCTION[31:24] <= INPUT_FIFO[FIFO_start];
-						INSTRUCTION[23:16] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd1];
-					end else if((fifoIsize2==3) && (FIFO_SIZE > `L1_CACHE_SIZE'd2+{{`L1_CACHE_SIZE-3{1'b0}},fifoIsize}))begin
-						VALID_INSTRUCTION <= 1;
-						INSTRUCTION[31:24] <= INPUT_FIFO[FIFO_start];
-						INSTRUCTION[23:16] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd1];
-						INSTRUCTION[15: 8] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd2];
-					end else if(FIFO_SIZE>`L1_CACHE_SIZE'd3+{{`L1_CACHE_SIZE-3{1'b0}},fifoIsize})begin
-						VALID_INSTRUCTION <= 1;
-						INSTRUCTION[31:24] <= INPUT_FIFO[FIFO_start];
-						INSTRUCTION[23:16] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd1];
-						INSTRUCTION[15: 8] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd2];
-						INSTRUCTION[ 7: 0] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd3];
-					end else
-						VALID_INSTRUCTION <= 0;
-				end else begin
-					VALID_INSTRUCTION <= 0;
-				end
-			`else
-				VALID_INSTRUCTION <= 0;
-			`endif
-		end else begin
+		//if(VALID_INSTRUCTION == 1 ) begin
+		//	`ifdef DOUBLE_INSTRUCTION_LOAD
+		//		if(FIFO_SIZE>`L1_CACHE_SIZE'd3+{{`L1_CACHE_SIZE-3{1'b0}},Isize})begin
+		//			if((fifoIsize2==2) && (FIFO_SIZE > `L1_CACHE_SIZE'd1+{{`L1_CACHE_SIZE-3{1'b0}},fifoIsize}))begin
+		//				VALID_INSTRUCTION <= 1;
+		//				INSTRUCTION[31:24] <= INPUT_FIFO[FIFO_start];
+		//				INSTRUCTION[23:16] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd1];
+		//			end else if((fifoIsize2==3) && (FIFO_SIZE > `L1_CACHE_SIZE'd2+{{`L1_CACHE_SIZE-3{1'b0}},fifoIsize}))begin
+		//				VALID_INSTRUCTION <= 1;
+		//				INSTRUCTION[31:24] <= INPUT_FIFO[FIFO_start];
+		//				INSTRUCTION[23:16] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd1];
+		//				INSTRUCTION[15: 8] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd2];
+		//			end else if(FIFO_SIZE>`L1_CACHE_SIZE'd3+{{`L1_CACHE_SIZE-3{1'b0}},fifoIsize})begin
+		//				VALID_INSTRUCTION <= 1;
+		//				INSTRUCTION[31:24] <= INPUT_FIFO[FIFO_start];
+		//				INSTRUCTION[23:16] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd1];
+		//				INSTRUCTION[15: 8] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd2];
+		//				INSTRUCTION[ 7: 0] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd3];
+		//			end else
+		//				VALID_INSTRUCTION <= 0;
+		//		end else begin
+		//			VALID_INSTRUCTION <= 0;
+		//		end
+		//	`else
+		//		VALID_INSTRUCTION <= 0;
+		//	`endif
+		//end else begin
 			//$display("trig fifoIsize=%d   %d/%d [%02x %02x]",fifoIsize,FIFO_start,FIFO_end,INPUT_FIFO[FIFO_start],INPUT_FIFO[FIFO_start+1]);
 			`ifdef EARLY_VALID_INSTRUCTION
 				if(FIFO_start==FIFO_end) begin
@@ -375,7 +375,8 @@ always @( FIFO_start or FIFO_end ) begin
 					INSTRUCTION[23:16] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd1];
 					INSTRUCTION[15: 8] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd2];
 					INSTRUCTION[ 7: 0] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd3];
-				end
+				end else
+					VALID_INSTRUCTION <= 0;
 			`else
 				if(FIFO_start==FIFO_end) begin
 					/*TODO: Same as on the first statment on the other side of the `ifdef */
@@ -386,9 +387,10 @@ always @( FIFO_start or FIFO_end ) begin
 					INSTRUCTION[23:16] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd1];
 					INSTRUCTION[15: 8] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd2];
 					INSTRUCTION[ 7: 0] <= INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd3];
-				end
+				end else
+					VALID_INSTRUCTION <= 0;
 			`endif
-		end
+		//end
 	end
 end
 

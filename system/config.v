@@ -34,8 +34,10 @@
  * for the maximum instruction size worth of bytes */
 `define EARLY_VALID_INSTRUCTION
 
+/*********** CURRENTLY DOESN'T WORK *************/
 /* Enables the ability in BIU to pre-decode two instructions, one after the other in memory*/
-`define DOUBLE_INSTRUCTION_LOAD
+//`define DOUBLE_INSTRUCTION_LOAD
+/************************************************/
 
 /* Size is in powers of two with minimal 3.
  *   3 : 8 Bytes

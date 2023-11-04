@@ -50,22 +50,26 @@ initial begin
 	do_reset = 0;
 end
 
-reg [1:0]do_reset;
+reg [2:0]do_reset;
 
 always @(posedge clock) begin
 	case(do_reset)
-		2'd0:begin
+		3'd0:begin
 			do_reset<=1;
 			end
-		2'd1:begin
+		3'd1:begin
 			do_reset<=2;
 			reset <= 0;
 			end
-		2'd2:begin
+		3'd2:begin
 			do_reset<=3;
+			reset <= 0;
+			end
+		3'd3:begin
+			do_reset<=4;
 			reset <= 1;
 			end
-		2'd3:begin
+		3'd4:begin
 			end
 	endcase
 end

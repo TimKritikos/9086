@@ -165,9 +165,9 @@ end
 					if(json_file_descriptor!=0)
 						$fdisplay(json_file_descriptor,"],\n\"Total Cycles\":%0d,\n\"Instructions run\":%0d\n}",cycles-1,instruction_count_temp);
 				`endif
+				$finish;
 			end
 			2'd3: begin
-				$finish;
 			end
 		endcase
 	end
