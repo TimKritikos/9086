@@ -93,25 +93,9 @@ ALU ALU1(
 
 /*############ Execute logic ########################################################## */
 
-always @(valid_input) begin
-	exec_state <= init_state;
-	reg_write_we <= 1;
-	biu_jump_req <= 0;
-	use_exec_reg_addr <= 0;
-	next_exec<=0;
-end
-
 always @( set_initial_values) begin
 	PARAM1 <= PARAM1_INIT;
 	PARAM2 <= PARAM2_INIT;
-end
-
-always @(negedge reset) begin
-	exec_state <= `EXEC_WAIT;
-end
-
-always @(posedge reset) begin
-	exec_state <= `EXEC_RESET;
 end
 
 `define unimpl_addressing_mode exec_state <= `EXEC_WAIT;ERROR <= `ERR_UNIMPL_ADDRESSING_MODE;
@@ -119,117 +103,44 @@ end
 `define finished_instruction  exec_state <= `EXEC_WAIT;next_exec<=1;
 
 always @(posedge clock) begin
-	case (exec_state)
-		`EXEC_RESET: begin
-			biu_write_request <= 0;
-			biu_read_request <= 0;
-			biu_jump_req <= 0;
-			reg_write_we <= 1;
-			exec_state <= `EXEC_WAIT;
-			ERROR <= `ERR_NO_ERROR;
-		end
-		`EXEC_WAIT:begin
-			reg_write_we <= 1;
-			use_exec_reg_addr <= 0;
-			ERROR<=`ERR_NO_ERROR;
-			next_exec<=1;
-		end
-		`EXEC_DE_LOAD_REG_TO_PARAM:begin
-			PARAM2<=reg_read_port2_data;
-			case(IN_MOD)
-				3'b000,3'b001,3'b010: exec_state <= `EXEC_MEMIO_READ;
-				default:              exec_state <= `EXEC_WRITE_ENTRY;
-			endcase
-		end
-		`EXEC_MEMIO_READ:begin
-			/*Decode MOD R/M, read the data and place it to PARAM1*/
-			case (IN_MOD)
-				3'b000,
-					3'b001,
-					3'b010:begin
-					case (RM)
-						3'b000:begin
-							/*[BX]+[SI]*/
-							`unimpl_addressing_mode
-						end
-						3'b001:begin
-							/*[BX]+[SI]*/
-							`unimpl_addressing_mode
-						end
-						3'b010:begin
-							/*[BP]+[SI]*/
-							`unimpl_addressing_mode
-						end
-						3'b011:begin
-							/*[BP]+[DI]*/
-							`unimpl_addressing_mode
-						end
-						3'b100:begin
-							/*[SI]*/
-							reg_read_port1_addr <= 4'b1110;
-							use_exec_reg_addr <= 1;
-							exec_state <= `EXEC_MEMIO_READ_SETADDR;
-						end
-						3'b101:begin
-							/*[DI]*/
-							reg_read_port1_addr <= 4'b1111;
-							use_exec_reg_addr <= 1;
-							exec_state <= `EXEC_MEMIO_READ_SETADDR;
-						end
-						3'b110:begin
-							/*d16 */
-							`unimpl_addressing_mode
-						end
-						3'b111:begin
-							/*[BX]*/
-							reg_read_port1_addr <= 4'b1011;
-							use_exec_reg_addr <= 1;
-							exec_state <= `EXEC_MEMIO_READ_SETADDR;
-						end
-					endcase
-					if(IN_MOD!=3'b000)begin
-						/*Actually check if 01 and add the 8bits or if 10 add the 16bits ....*/
-						`unimpl_addressing_mode;
-					end
-				end
-				3'b110:begin /* SP Indirect read*/
-					reg_read_port1_addr <= 4'b1100;
-					use_exec_reg_addr <= 1;
-					exec_state <= `EXEC_MEMIO_READ_SETADDR;
-				end
-				default:begin
-					`unimpl_addressing_mode
-				end
-			endcase
-		end
-		`EXEC_MEMIO_READ_SETADDR:begin
-			if(memio_address_select==0)
-				BIU_ADDRESS_INPUT <= reg_read_port1_data[15:0];
-			else
-				BIU_ADDRESS_INPUT <= ALU_O;
-
-			if ( BIU_VALID_DATA == 1 ) begin
-				exec_state <= `EXEC_WRITE_ENTRY;
-				PARAM2 <= BIU_EX_DATA_READ;
+	if ( !reset ) begin
+		exec_state <= `EXEC_RESET;
+	end else begin
+		case (exec_state)
+			`EXEC_RESET: begin
+				biu_write_request <= 0;
 				biu_read_request <= 0;
-			end else begin
-				biu_read_request <= 1;
+				biu_jump_req <= 0;
+				reg_write_we <= 1;
+				exec_state <= `EXEC_WAIT;
+				ERROR <= `ERR_NO_ERROR;
 			end
-		end
-		`EXEC_NEXT_INSTRUCTION:begin
-			`finished_instruction
-			/*necessary for biu to see we went on another state from decode to give us a new instruction*/
-		end
-		`EXEC_WRITE_ENTRY:begin
-			EX2DE_FLAGS[7:0] <= ALU_FLAGS[7:0];
-			case(OUT_MOD)
-				3'b000,
-					3'b001,
-					3'b010 : begin
-					if(memio_address_select==1)
-						exec_state <= `EXEC_MEMIO_WRITE;
-					else
-						case (RM) /* Duplicate code with write... */
+			`EXEC_WAIT:begin
+				if(valid_input)begin
+					exec_state <= init_state;
+					next_exec<=0;
+				end else begin
+					next_exec<=1;
+				end
+				biu_jump_req <= 0;
+				reg_write_we <= 1;
+				use_exec_reg_addr <= 0;
+				ERROR<=`ERR_NO_ERROR;
+			end
+			`EXEC_DE_LOAD_REG_TO_PARAM:begin
+				PARAM2<=reg_read_port2_data;
+				case(IN_MOD)
+					3'b000,3'b001,3'b010: exec_state <= `EXEC_MEMIO_READ;
+					default:              exec_state <= `EXEC_WRITE_ENTRY;
+				endcase
+			end
+			`EXEC_MEMIO_READ:begin
+				/*Decode MOD R/M, read the data and place it to PARAM1*/
+				case (IN_MOD)
+					3'b000,
+						3'b001,
+						3'b010:begin
+						case (RM)
 							3'b000:begin
 								/*[BX]+[SI]*/
 								`unimpl_addressing_mode
@@ -250,13 +161,13 @@ always @(posedge clock) begin
 								/*[SI]*/
 								reg_read_port1_addr <= 4'b1110;
 								use_exec_reg_addr <= 1;
-								exec_state <= `EXEC_MEMIO_WRITE;
+								exec_state <= `EXEC_MEMIO_READ_SETADDR;
 							end
 							3'b101:begin
 								/*[DI]*/
 								reg_read_port1_addr <= 4'b1111;
 								use_exec_reg_addr <= 1;
-								exec_state <= `EXEC_MEMIO_WRITE;
+								exec_state <= `EXEC_MEMIO_READ_SETADDR;
 							end
 							3'b110:begin
 								/*d16 */
@@ -266,60 +177,143 @@ always @(posedge clock) begin
 								/*[BX]*/
 								reg_read_port1_addr <= 4'b1011;
 								use_exec_reg_addr <= 1;
-								exec_state <= `EXEC_MEMIO_WRITE;
+								exec_state <= `EXEC_MEMIO_READ_SETADDR;
 							end
 						endcase
-				end
-				3'b011:begin
-					reg_write_we <= 0;
-					`finished_instruction
-				end
-				3'b100:begin /*No output*/
-					`finished_instruction
-				end
-				3'b101:begin /* Program Counter*/
-					BIU_ADDRESS_INPUT <= ALU_O[15:0];
-					biu_jump_req <= 1;
-					exec_state <= `EXEC_JUMP_RELEASE;
-				end
-				3'b110:begin /* SP Indirect write*/
-					reg_read_port1_addr <= 4'b1100;
-					use_exec_reg_addr <= 1;
-					exec_state <= `EXEC_MEMIO_WRITE;
-				end
-				3'b111:begin /* Write to PRAM1 (for microcode calculations) */
-					PARAM1 <= ALU_O;
-					`finished_instruction
-				end
-				default:begin
-					`unimpl_addressing_mode
-				end
-			endcase
-		end
-		`EXEC_JUMP_RELEASE:begin
-			biu_jump_req <= 0;
-			`finished_instruction
-		end
-		`EXEC_MEMIO_WRITE:begin
-			/* if memio_address_select == 0  ADDRESS: reg_read_port1_data   DATA:ALU1_O */
-			/* if memio_address_select == 1  ADDRESS: ALU1_O                DATA: reg_read_port1_data */
+						if(IN_MOD!=3'b000)begin
+							/*Actually check if 01 and add the 8bits or if 10 add the 16bits ....*/
+							`unimpl_addressing_mode;
+						end
+					end
+					3'b110:begin /* SP Indirect read*/
+						reg_read_port1_addr <= 4'b1100;
+						use_exec_reg_addr <= 1;
+						exec_state <= `EXEC_MEMIO_READ_SETADDR;
+					end
+					default:begin
+						`unimpl_addressing_mode
+					end
+				endcase
+			end
+			`EXEC_MEMIO_READ_SETADDR:begin
+				if(memio_address_select==0)
+					BIU_ADDRESS_INPUT <= reg_read_port1_data[15:0];
+				else
+					BIU_ADDRESS_INPUT <= ALU_O;
 
-			biu_write_request <= 1;
-
-			if(memio_address_select==0)
-				BIU_ADDRESS_INPUT <= reg_read_port1_data[15:0];
-			else
-				BIU_ADDRESS_INPUT <= ALU_O;
-
-			if (write == 0) begin //TODO: don't do it that was or better yet don't do it at all somehow
-				biu_write_request <= 0;
+				if ( BIU_VALID_DATA == 1 ) begin
+					exec_state <= `EXEC_WRITE_ENTRY;
+					PARAM2 <= BIU_EX_DATA_READ;
+					biu_read_request <= 0;
+				end else begin
+					biu_read_request <= 1;
+				end
+			end
+			`EXEC_NEXT_INSTRUCTION:begin
+				`finished_instruction
+				/*necessary for biu to see we went on another state from decode to give us a new instruction*/
+			end
+			`EXEC_WRITE_ENTRY:begin
+				EX2DE_FLAGS[7:0] <= ALU_FLAGS[7:0];
+				case(OUT_MOD)
+					3'b000,
+						3'b001,
+						3'b010 : begin
+						if(memio_address_select==1)
+							exec_state <= `EXEC_MEMIO_WRITE;
+						else
+							case (RM) /* Duplicate code with write... */
+								3'b000:begin
+									/*[BX]+[SI]*/
+									`unimpl_addressing_mode
+								end
+								3'b001:begin
+									/*[BX]+[SI]*/
+									`unimpl_addressing_mode
+								end
+								3'b010:begin
+									/*[BP]+[SI]*/
+									`unimpl_addressing_mode
+								end
+								3'b011:begin
+									/*[BP]+[DI]*/
+									`unimpl_addressing_mode
+								end
+								3'b100:begin
+									/*[SI]*/
+									reg_read_port1_addr <= 4'b1110;
+									use_exec_reg_addr <= 1;
+									exec_state <= `EXEC_MEMIO_WRITE;
+								end
+								3'b101:begin
+									/*[DI]*/
+									reg_read_port1_addr <= 4'b1111;
+									use_exec_reg_addr <= 1;
+									exec_state <= `EXEC_MEMIO_WRITE;
+								end
+								3'b110:begin
+									/*d16 */
+									`unimpl_addressing_mode
+								end
+								3'b111:begin
+									/*[BX]*/
+									reg_read_port1_addr <= 4'b1011;
+									use_exec_reg_addr <= 1;
+									exec_state <= `EXEC_MEMIO_WRITE;
+								end
+							endcase
+					end
+					3'b011:begin
+						reg_write_we <= 0;
+						`finished_instruction
+					end
+					3'b100:begin /*No output*/
+						`finished_instruction
+					end
+					3'b101:begin /* Program Counter*/
+						BIU_ADDRESS_INPUT <= ALU_O[15:0];
+						biu_jump_req <= 1;
+						exec_state <= `EXEC_JUMP_RELEASE;
+					end
+					3'b110:begin /* SP Indirect write*/
+						reg_read_port1_addr <= 4'b1100;
+						use_exec_reg_addr <= 1;
+						exec_state <= `EXEC_MEMIO_WRITE;
+					end
+					3'b111:begin /* Write to PRAM1 (for microcode calculations) */
+						PARAM1 <= ALU_O;
+						`finished_instruction
+					end
+					default:begin
+						`unimpl_addressing_mode
+					end
+				endcase
+			end
+			`EXEC_JUMP_RELEASE:begin
+				biu_jump_req <= 0;
 				`finished_instruction
 			end
+			`EXEC_MEMIO_WRITE:begin
+				/* if memio_address_select == 0  ADDRESS: reg_read_port1_data   DATA:ALU1_O */
+				/* if memio_address_select == 1  ADDRESS: ALU1_O                DATA: reg_read_port1_data */
 
-		end
-		default:begin
-		end
-	endcase
+				biu_write_request <= 1;
+
+				if(memio_address_select==0)
+					BIU_ADDRESS_INPUT <= reg_read_port1_data[15:0];
+				else
+					BIU_ADDRESS_INPUT <= ALU_O;
+
+				if (write == 0) begin //TODO: don't do it that was or better yet don't do it at all somehow
+					biu_write_request <= 0;
+					`finished_instruction
+				end
+
+			end
+			default:begin
+			end
+		endcase
+	end
 end
 
 endmodule

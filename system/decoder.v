@@ -104,6 +104,7 @@ reg owe_set_init;
 reg VALID_INSTRUCTION_lc;
 always @(VALID_INSTRUCTION)begin VALID_INSTRUCTION_lc<=VALID_INSTRUCTION; end
 
+reg wait_;
 
 always @(posedge clock)begin
 	if(reset==0)begin
@@ -119,8 +120,11 @@ always @(posedge clock)begin
 		HALT_LATCHED <= 0;
 		ERROR_LATCHED <= `ERROR_BITS'h0;
 		VALID_INSTRUCTION_ACK <= 0;
+		wait_<=0;
 	end else begin
-		if(next_exec==1'b1)begin
+		if(wait_!=0)
+			wait_<=0;
+		else if(next_exec==1'b1)begin
 			if ( ( VALID_INSTRUCTION_lc == 1 || SIMPLE_MICRO == 1 ) /*&& DEPENDS_ON_PREVIOUS == 0 && ucode_seq_addr_entry==`UCODE_NO_INSTRUCTION*/) begin
 				//`define LATCH(VAR) VAR_LATCHED <= VAR; //TODO would this work?
 				IN_MOD_LATCHED <= IN_MOD;
@@ -147,6 +151,7 @@ always @(posedge clock)begin
 					SIMPLE_MICRO <= 1;
 					first_ucode <= 1;
 					set_initial_values <= !set_initial_values;
+					valid_exec_data<=0;
 				end else begin
 					if(SIMPLE_MICRO==0||first_ucode==1||owe_set_init==1)begin
 						first_ucode <= 0;
@@ -165,7 +170,8 @@ always @(posedge clock)begin
 						set_initial_values <= !set_initial_values;
 					end
 					/* This runs at the start of each execution cycle, with microcode this is more than once per 8086 instruction */
-					valid_exec_data<=!valid_exec_data;
+					valid_exec_data<=1;
+					wait_<=1;
 					if( SIMPLE_MICRO == 1 ) begin
 						ucode_seq_addr <= ucode_seq_addr_entry; /*Reused for next address*/
 						if( ucode_seq_addr_entry == `UCODE_NO_INSTRUCTION )begin
@@ -174,8 +180,10 @@ always @(posedge clock)begin
 						end
 					end
 				end
-			end
-		end
+			end else
+				valid_exec_data<=0;
+		end else
+			valid_exec_data<=0;
 	end
 end
 
