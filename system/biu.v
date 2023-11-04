@@ -89,19 +89,6 @@ wire [`L1_CACHE_SIZE-1:0] FIFO_SIZE = FIFO_end-FIFO_start;
 reg [3:0] biu_state;
 reg sane;
 
-always @(negedge reset) begin
-	biu_state <= `BIU_HALT;
-	write <= 1;
-	sane <= 0;
-end
-always @(posedge reset) begin
-	biu_state <= `BIU_RESET1;
-	/* verilator lint_off BLKSEQ */
-	FIFO_start = `L1_CACHE_SIZE'b0;
-	FIFO_end = `L1_CACHE_SIZE'b0;
-	/* verilator lint_on BLKSEQ */
-end
-
 reg jump_req_latch;
 
 reg func;
@@ -111,7 +98,16 @@ reg [19:0]DATA_ADDRESS;
 assign external_address_bus= func ? INSTRUCTION_ADDRESS : DATA_ADDRESS ;
 
 always @(posedge clock) begin
-	if ( jump_req_latch ) begin
+	if ( reset == 0 ) begin
+		biu_state <= `BIU_HALT;
+		write <= 1;
+		sane <= 0;
+		biu_state <= `BIU_RESET1;
+		/* verilator lint_off BLKSEQ */
+		FIFO_start = `L1_CACHE_SIZE'b0;
+		FIFO_end = `L1_CACHE_SIZE'b0;
+		/* verilator lint_on BLKSEQ */
+	end else if ( jump_req_latch ) begin
 		INSTRUCTION_ADDRESS <= { 4'b0 , ADDRESS_INPUT };
 		INSTRUCTION_LOCATION <= ADDRESS_INPUT;
 		func <= 1;
@@ -401,7 +397,6 @@ always @( posedge jump_req ) begin
 	FIFO_start = FIFO_end ;
 	/* verilator lint_on BLKSEQ */
 	jump_req_latch <= 1;
-	VALID_INSTRUCTION <= 0;
 end
 
 endmodule
