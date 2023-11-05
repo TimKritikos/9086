@@ -122,9 +122,10 @@ always @(posedge clock)begin
 		VALID_INSTRUCTION_ACK <= 0;
 		wait_<=0;
 	end else begin
-		if(wait_!=0)
+		if(wait_!=0) begin
 			wait_<=0;
-		else if(next_exec==1'b1)begin
+			VALID_INSTRUCTION_ACK<=0;
+		end else if(next_exec==1'b1)begin
 			if ( ( VALID_INSTRUCTION_lc == 1 || SIMPLE_MICRO == 1 ) /*&& DEPENDS_ON_PREVIOUS == 0 && ucode_seq_addr_entry==`UCODE_NO_INSTRUCTION*/) begin
 				//`define LATCH(VAR) VAR_LATCHED <= VAR; //TODO would this work?
 				IN_MOD_LATCHED <= IN_MOD;
@@ -164,7 +165,7 @@ always @(posedge clock)begin
 						`endif
 						owe_set_init<=0;
 						ProgCount <= INSTRUCTION_LOCATION+{12'b0,instr_end};
-						VALID_INSTRUCTION_ACK <= !VALID_INSTRUCTION_ACK;
+						VALID_INSTRUCTION_ACK <= 1;
 					end
 					if(set_params)begin
 						set_initial_values <= !set_initial_values;

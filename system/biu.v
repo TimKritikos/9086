@@ -110,6 +110,11 @@ always @(posedge clock) begin
 		func <= 1;
 		if (biu_state==`BIU_READ)
 			biu_state <= `BIU_NEXT_ACTION;
+	end else if(valid_instruction_ack) begin
+		/* verilator lint_off BLKSEQ */
+		FIFO_start <= FIFO_start + {{`L1_CACHE_SIZE-3{1'b0}},Isize};
+		/* verilator lint_on BLKSEQ */
+		INSTRUCTION_LOCATION <= INSTRUCTION_LOCATION + {13'd0,Isize};
 	end else begin
 		case(biu_state)
 			`BIU_HALT: begin
@@ -376,12 +381,5 @@ InstrSize fifoInstrSize2(
 	,fifoIsize2
 	);
 `endif
-
-always @( valid_instruction_ack ) begin
-	/* verilator lint_off BLKSEQ */
-	FIFO_start <= FIFO_start + {{`L1_CACHE_SIZE-3{1'b0}},Isize};
-	/* verilator lint_on BLKSEQ */
-	INSTRUCTION_LOCATION <= INSTRUCTION_LOCATION + {13'd0,Isize};
-end
 
 endmodule
