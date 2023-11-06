@@ -286,8 +286,10 @@ always @(posedge clock) begin
 			end
 		endcase
 	end
+end
 
-	/**** UPDATE VALID_INSTRUCTION ****/
+/* update VALID_INSTRUCTION and INSTRUCTION */
+always @( posedge clock) begin
 
 	if(jump_req==1)begin
 		VALID_INSTRUCTION <= 0;
