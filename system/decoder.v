@@ -123,6 +123,7 @@ always @(posedge clock)begin
 		wait_<=0;
 	end else begin
 		if(wait_!=0) begin
+			set_initial_values <= 0;
 			wait_<=0;
 			VALID_INSTRUCTION_ACK<=0;
 		end else if(next_exec==1'b1)begin
@@ -151,8 +152,9 @@ always @(posedge clock)begin
 					ucode_seq_addr <= ucode_seq_addr_entry;
 					SIMPLE_MICRO <= 1;
 					first_ucode <= 1;
-					set_initial_values <= !set_initial_values;
-					valid_exec_data<=0;
+					set_initial_values <= 1;
+					valid_exec_data <= 0;
+					wait_<=1;
 				end else begin
 					if(SIMPLE_MICRO==0||first_ucode==1||owe_set_init==1)begin
 						first_ucode <= 0;
@@ -168,7 +170,7 @@ always @(posedge clock)begin
 						VALID_INSTRUCTION_ACK <= 1;
 					end
 					if(set_params)begin
-						set_initial_values <= !set_initial_values;
+						set_initial_values <= 1;
 					end
 					/* This runs at the start of each execution cycle, with microcode this is more than once per 8086 instruction */
 					valid_exec_data<=1;
