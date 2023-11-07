@@ -20,14 +20,8 @@ FPGA_BOARD=OrangeCrab_r0.2.1
 # BOARD: the options are the directories in system/fpga_config/.
 #        Select the one you have
 
-#### ECP5 specific ####
-ECP5_DEVICE=25F
-# ECP5_DEVICE: 25F: Create bitstream for the LFE5U-25F
-#              85F: Create bitstream for the LFE5U-85F
-ECP5_PACKAGE=CSFBGA285
-# ECP5_PACKAGE: CSFBGA285: The one used in OrangeCrab
+VERSION="v0.3.0-dev"
 
-VERSION="v0.2.0"
 COMMIT=$(shell git log --pretty=format:'%H' -1 |cat)
 
 ifeq "${QUIET}" "1"
