@@ -66,7 +66,7 @@ else
 $(error invalid ECP5 device ${ECP5_DEVICE})
 endif
 
-ECP5_TARGETS=synth_ecp5.json synth_ecp5_out.config synth_ecp5.bit synth_ecp5.dfu
+ECP5_TARGETS=synth_ecp5.json synth_ecp5_out.config synth_ecp5.bit synth_ecp5.dfu synth_pnr_report.json
 ECP5_TARGETS+=abc.history # created from yosys
 
 EXTRA_SYNTHESIS_SOURCES=peripherals/I2C_driver.v peripherals/ascii_to_HD44780_driver.v peripherals/pcf8574_for_HD44780.v
@@ -78,7 +78,8 @@ synth_ecp5.json: ${SOURCES} ${TOP_LEVEL_SOURCE} fpga_config/${FPGA_BOARD}/fpga_t
 
 synth_ecp5_out.config:synth_ecp5.json
 	${QUIET_NEXTPNR}
-	${Q} nextpnr-ecp5 --Werror -q --json $< --textcfg $@ ${NEXTPNR_ECP5_DEV} --package ${ECP5_PACKAGE} --lpf fpga_config/${FPGA_BOARD}/pin_constraint.pcf
+	${Q} nextpnr-ecp5 --Werror -q --json $< --textcfg $@ ${NEXTPNR_ECP5_DEV} --package ${ECP5_PACKAGE} --lpf fpga_config/${FPGA_BOARD}/pin_constraint.pcf --report=synth_pnr_report.json
+	${Q}../tools/parse_nextpnr_stats.sh --brief synth_pnr_report.json
 
 synth_ecp5.bit:synth_ecp5_out.config
 	${QUIET_ECPPACK}
