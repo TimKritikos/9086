@@ -36,7 +36,7 @@ VERILATOR_OPTS += --cc --exe
 VERILATOR_OPTS += --trace-fst --threads 1 --autoflush
 
 #linter options
-VERILATOR_OPTS += -Wall --Wno-DECLFILENAME -Wno-SYNCASYNCNET  -Wno-MULTIDRIVEN
+VERILATOR_OPTS += -Wall --Wno-DECLFILENAME
 
 #optimisation options
 VERILATOR_OPTS += -x-assign fast --x-initial fast

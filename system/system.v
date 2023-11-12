@@ -117,7 +117,9 @@ end
 
 
 `ifdef CALCULATE_IPC
+/* verilator lint_off MULTIDRIVEN */
 reg [128:0] instruction_count;
+/* verilator lint_on MULTIDRIVEN */
 always @(new_instruction) begin
 	instruction_count<=instruction_count+1;
 end
@@ -139,7 +141,9 @@ end
 		finish<=2'd1;
 	end
 
+	/* verilator lint_off MULTIDRIVEN */
 	reg [1:0] finish;
+	/* verilator lint_on MULTIDRIVEN */
 
 	reg sane;
 	reg [128:0] cycles;
@@ -209,6 +213,7 @@ end
 			`endif
 		end
 	end
+
 `endif
 
 
