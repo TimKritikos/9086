@@ -11,6 +11,7 @@ all: ${BINARIES}
 brainfuck_interpreted.bin: brainfuck_interpreter_v0.asm hello_9086.bf.asm dos_layer.asm
 brainfuck_compiled.bin: brainfuck_compiler_v1.asm hello_9086.bf.asm dos_layer.asm
 brainfuck_mandelbrot.bin: brainfuck_compiler_v1.asm mandelbrot.bf.asm dos_layer.asm
+colored_led.bin: dos_layer.asm
 
 fibonacci.bin: helpers.asm
 gnome_sort.bin: helpers.asm
