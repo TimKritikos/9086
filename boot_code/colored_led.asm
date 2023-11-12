@@ -12,7 +12,14 @@ JNZ DELAY11
 
 MOV AL,#0x01
 out byte #0xB0
-MOV AL,#0x48
+
+MOV SI,#RESERVED
+MOV DI,#RESERVED
+MOV AL,#0x68 ; 'h'
+MOV [DI],AL
+MOV AL,#0x00
+MOV AL,[SI]
+
 out byte #0xA5
 MOV AL,#0x65
 out byte #0xA5
@@ -38,6 +45,8 @@ out byte #0xB0
 
 MOV AX,#0x0100
 JMP AX
+
+RESERVED: DB 0x48 ; 'H'
 
 .ORG 0xFFF0
 MOV AX,#0x0100
