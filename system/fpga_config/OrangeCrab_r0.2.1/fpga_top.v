@@ -40,7 +40,7 @@ wire [15:0] data_bus_read,data_bus_write;
 wire rd,wr,BHE,IOMEM;
 
 system system(
-	/*     MISC    */ clk48,reset
+	/*     MISC    */ counter[7],reset
 	/* MEMORY / IO */ ,address_bus,data_bus_read,data_bus_write,BHE,rd,wr,IOMEM,HALT,ERROR
 );
 
@@ -76,7 +76,7 @@ end
 reg reset=0;
 reg [1:0] state=0;
 
-always @(posedge counter[3]) begin
+always @(posedge counter[15]) begin
 	if(user_button==0)
 		state=2'b00;
 	case (state)
@@ -100,7 +100,7 @@ always @(negedge wr) begin
 	if(IOMEM==1'b1 && address_bus[7:0]==8'hA5 )begin
 		//disp_write_cache[disp_cache_end]<=data_bus_write[7:0];
 		disp_write_cache[disp_cache_end]<=data_bus_write[15:8];
-		disp_cache_end<=disp_cache_end+5'd1;
+		disp_cache_end<=disp_cache_end+6'd1;
 	end else if(IOMEM==1'b1 && address_bus[7:0]==8'hB0 )begin
 		if(data_bus_write[0:0]==1)
 			rgb_led_color=3'b000;
@@ -113,16 +113,16 @@ end
 // Cache to allow the slow display to have a
 // chance to keep up with the relentless CPU
 
-reg [4:0] disp_cache_start=0;
-reg [4:0] disp_cache_end=0;
-reg [7:0] disp_write_cache [31:0];
+reg [5:0] disp_cache_start=0;
+reg [5:0] disp_cache_end=0;
+reg [7:0] disp_write_cache [63:0];
 reg ascii_state=0;
 always @(posedge clk48)begin
 	case (ascii_state)
 		1'b0:begin
 			if(ascii_data_ready&disp_cache_start!=disp_cache_end)begin
 				ascii_data<=disp_write_cache[disp_cache_start];
-				disp_cache_start<=disp_cache_start+5'd1;
+				disp_cache_start<=disp_cache_start+6'd1;
 				ascii_data_write_req<=1;
 				ascii_state<=1'b1;
 			end

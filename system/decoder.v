@@ -504,13 +504,21 @@ always @( posedge clock ) begin
 			11'b1111_0100_??? : begin
 				/*     HLT - Halt     */
 				/* 1 1 1 1  0 1 0 0 | */
-				opcode_size=0;
 				IN_MOD=3'b011;
 				HALT<=1;
 				ERROR<=`ERR_NO_ERROR;
 				MEM_OR_IO<=0;
 				seq_addr_entry<=`UCODE_NO_INSTRUCTION;
-				next_state=`EXEC_WAIT;
+
+				opcode_size=0;
+				Wbit=1;
+				in_alu_sel1=2'b10;
+				in_alu_sel2=2'b00;
+				PARAM2=16'hFFFF;
+				ALU_OP<=`ALU_OP_ADD_SIGNED_B;
+				OUT_MOD=3'b101;
+				MEM_OR_IO<=0;
+				next_state=`EXEC_WRITE_ENTRY;
 				DEPENDS_ON_PREVIOUS<=0;
 				memio_address_select=0;
 			end
