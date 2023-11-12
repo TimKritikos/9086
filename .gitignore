@@ -15,4 +15,5 @@ boot_code/*.txt
 system/boot_code.bin
 system/boot_code.txt
 system/obj_dir/
+system/simplified_ucode.txt
 tools/*svg

@@ -214,7 +214,7 @@ initial begin
 	end
 `else
 	//TODO: don't have it hard coded
-	$readmemb("ucode.txt",ucode_rom,0,`UCODE_SIZE-1);
+	$readmemb("simplified_ucode.txt",ucode_rom,0,`UCODE_SIZE-1);
 `endif
 end
 

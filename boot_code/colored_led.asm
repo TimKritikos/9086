@@ -1,4 +1,7 @@
+INCLUDE dos_layer.asm
+
 .org 0x100
+mov sp,#STACK
 
 MAIN_LOOP:
 MOV DL,#0xF0
@@ -16,11 +19,14 @@ out byte #0xB0
 MOV SI,#RESERVED
 MOV DI,#RESERVED
 MOV AL,#0x68 ; 'h'
-MOV [DI],AL
+STOSB
 MOV AL,#0x00
 MOV AL,[SI]
 
-out byte #0xA5
+MOV AH,#0x02
+MOV DL,AL
+INT #0x21
+
 MOV AL,#0x65
 out byte #0xA5
 MOV AL,#0x6c
@@ -47,6 +53,8 @@ MOV AX,#0x0100
 JMP AX
 
 RESERVED: DB 0x48 ; 'H'
+.BLKB 200
+STACK:
 
 .ORG 0xFFF0
 MOV AX,#0x0100
