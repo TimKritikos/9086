@@ -68,6 +68,8 @@ reg [5:0]col=0;
 
 reg [7:0] driver_state =0;
 
+reg next_line;
+
 always @(posedge clock,negedge rst_n) begin
 	if(rst_n==0)begin
 		in_data_ready<=0;
@@ -102,11 +104,26 @@ always @(posedge clock,negedge rst_n) begin
 							cmd_data<=1'b0;
 							data_write_wait_counter<=6'd50;
 							driver_state<=8'd2;
+							next_line<=1;
 						end else if(data_write_req==1)begin
-							cmd_data<=1'b1;
-							print_data<=in_ascii_data;
+							if(in_ascii_data==8'h0a)begin
+								data<=4'hf;
+								cmd_data<=1'b0;
+								write_req<=1'b1;
+								driver_state<=8'd2;
+								next_line<=1;
+							end else if(in_ascii_data==8'h0d)begin
+								data<=4'hf;
+								cmd_data<=1'b0;
+								write_req<=1'b1;
+								driver_state<=8'd2;
+								next_line<=0;
+							end else begin
+								cmd_data<=1'b1;
+								print_data<=in_ascii_data;
+								driver_state<=8'd9;
+							end
 							in_data_ready<=0;
-							driver_state<=8'd9;
 						end else begin
 							in_data_ready<=1;
 						end
@@ -148,12 +165,21 @@ always @(posedge clock,negedge rst_n) begin
 						driver_state<=8'd6;
 				end
 				8'd6:begin
-					case(line)
-						2'd0: data<=4'hC;
-						2'd1: data<=4'h9;
-						2'd2: data<=4'hD;
-						2'd3: data<=4'hD;
-					endcase
+					if(next_line)begin
+						case(line)
+							2'd0: data<=4'hC;
+							2'd1: data<=4'h9;
+							2'd2: data<=4'hD;
+							2'd3: data<=4'hD;
+						endcase
+					end else begin
+						case(line)
+							2'd0: data<=4'h0;
+							2'd1: data<=4'hC;
+							2'd2: data<=4'h9;
+							2'd3: data<=4'hD;
+						endcase
+					end
 					data_write_wait_counter<=6'd50;
 					if(!done_writing)begin
 						driver_state<=8'd7;
@@ -166,24 +192,35 @@ always @(posedge clock,negedge rst_n) begin
 						driver_state<=8'd8;
 				end
 				8'd8:begin
-					case(line)
-						2'd0: begin data<=4'h0; ; end
-						2'd1: begin data<=4'h4; ; end
-						2'd2: begin data<=4'h4; ; end
-						2'd3: begin data<=4'h4; ; end
-					endcase
+					if(next_line)begin
+						case(line)
+							2'd0: begin data<=4'h0; ; end
+							2'd1: begin data<=4'h4; ; end
+							2'd2: begin data<=4'h4; ; end
+							2'd3: begin data<=4'h4; ; end
+						endcase
+					end else begin
+						case(line)
+							2'd0: begin data<=4'h0; ; end
+							2'd1: begin data<=4'h0; ; end
+							2'd2: begin data<=4'h4; ; end
+							2'd3: begin data<=4'h4; ; end
+						endcase
+					end
 					cmd_data<=1'b0;
 					data_write_wait_counter<=6'd50;
 					if(!done_writing)begin
 						driver_state<=8'd0;
 						col<=0;
 						write_req<=1'b0;
-						case(line)
-							2'd0: begin  line<=1; end
-							2'd1: begin  line<=2; end
-							2'd2: begin  line<=3; end
-							2'd3: begin  line<=3; end
-						endcase
+						if(next_line)begin
+							case(line)
+								2'd0: begin  line<=1; end
+								2'd1: begin  line<=2; end
+								2'd2: begin  line<=3; end
+								2'd3: begin  line<=3; end
+							endcase
+						end
 					end else
 						write_req<=1'b1;
 				end

@@ -48,5 +48,5 @@ clean:
 	${Q}make ${MAKEOPTS} -C system clean
 	${Q}make ${MAKEOPTS} -C boot_code clean
 
-upload: boot_code/gnome_sort.txt
+upload: boot_code/brainfuck_compiled.txt
 	make -C system upload

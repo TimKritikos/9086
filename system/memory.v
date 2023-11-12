@@ -34,7 +34,7 @@ initial begin
 	$readmemh(boot_code, memory,0,`BUILTIN_RAM-1);
 `else
 	//TODO: don't have it hard coded
-	$readmemh("../boot_code/gnome_sort.txt", memory,0,`BUILTIN_RAM-1);
+	$readmemh("../boot_code/brainfuck_compiled.txt", memory,0,`BUILTIN_RAM-1);
 `endif
 
 `ifdef NOT_FULL
