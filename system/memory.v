@@ -19,7 +19,7 @@
 
 /* This warning is because we don't use the full address bus. */
 /* verilator lint_off UNUSEDSIGNAL */
-module doublemem(input [19:0] address,output [15:0] cpu_read_data ,input [15:0] cpu_write_data,input rd,input wr,input BHE,input cs);
+module doublemem(input [19:0] address,output [15:0] cpu_read_data ,input [15:0] cpu_write_data,input rd,input wr,input BHE,input cs,input clock);
 /* verilator lint_on UNUSEDSIGNAL */
 
 reg [15:0] memory [0:`BUILTIN_RAM];
@@ -58,8 +58,8 @@ assign cpu_read_data[15:8] =     !BHE     & !rd & !cs ? (address[15:4]==12'b1111
 
 `endif
 
-always @(negedge wr) begin
-	if( cs == 0 ) begin
+always @(posedge clock) begin
+	if( cs == 0 && wr == 0) begin
 		if(BHE==0)
 			memory[address[16:1]][7:0]<=cpu_write_data[15:8];
 		if(address[0]==0)

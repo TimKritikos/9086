@@ -194,7 +194,8 @@ register_file register_file(
 	/*  READ 1  */ .read_port1_addr(reg_read_port1_addr),
 	/*          */ .read_port1_data(reg_read_port1_data),
 	/*  READ 2  */ .read_port2_addr(DE_reg_read_port2_addr),
-	/*          */ .read_port2_data(reg_read_port2_data)
+	/*          */ .read_port2_data(reg_read_port2_data),
+	/*  GENERAL */ .clock(clock)
 	);
 
 /*############################################################################### */

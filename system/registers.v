@@ -21,7 +21,8 @@
 
 /* Register address format:
 * [W-bit] [ 3-bit address] */
-module register_file (write_port1_addr,write_port1_data,write_port1_we,read_port1_addr,read_port1_data,read_port2_addr,read_port2_data);
+module register_file (write_port1_addr,write_port1_data,write_port1_we,read_port1_addr,read_port1_data,read_port2_addr,read_port2_data,clock);
+input clock;
 input [3:0] write_port1_addr;
 input [3:0] read_port1_addr;
 input [3:0] read_port2_addr;
@@ -48,47 +49,48 @@ assign read_port2_data[7:0] = ( read_port2_addr[3:3] ? registers[read_port2_addr
 wire write_Wbit;
 assign write_Wbit=write_port1_addr[3:3];
 
-always @(negedge write_port1_we) begin
-	if(write_Wbit==1)begin
-		/* Word  : AX,CX,DX,BX,SP,BP,SI,DI */
-		registers[write_port1_addr[2:0]] <= write_port1_data;
-	end else begin
-		/* Byte  : AL,CL,DL,BL,AX,CX,DX,BX */
-		if(write_port1_addr[2:2]==1)begin
-			/* Byte */
-			registers[ {1'b0,write_port1_addr[1:0]} ][15:8] <= write_port1_data[7:0];
+always @(posedge clock) begin
+	if(write_port1_we==0)begin
+		if(write_Wbit==1)begin
+			/* Word  : AX,CX,DX,BX,SP,BP,SI,DI */
+			registers[write_port1_addr[2:0]] <= write_port1_data;
 		end else begin
-			/* Byte */
-			registers[ {1'b0,write_port1_addr[1:0]} ][7:0] <= write_port1_data[7:0];
+			/* Byte  : AL,CL,DL,BL,AX,CX,DX,BX */
+			if(write_port1_addr[2:2]==1)begin
+				/* Byte */
+				registers[ {1'b0,write_port1_addr[1:0]} ][15:8] <= write_port1_data[7:0];
+			end else begin
+				/* Byte */
+				registers[ {1'b0,write_port1_addr[1:0]} ][7:0] <= write_port1_data[7:0];
+			end
 		end
+		`ifdef DEBUG_REG_WRITES
+			// Icarus Verilog really doesn't like non-blocking assignments
+			// here
+			/* verilator lint_off BLKSEQ */
+			if(write_port1_addr[3:2]==2'b11)begin
+				case(write_port1_addr[1:0])
+					2'b00: debug_name="sp";
+					2'b01: debug_name="bp";
+					2'b10: debug_name="si";
+					2'b11: debug_name="di";
+				endcase
+			end else begin
+				case(write_port1_addr[1:0])
+					2'b00: debug_name="ax";
+					2'b01: debug_name="cx";
+					2'b10: debug_name="dx";
+					2'b11: debug_name="bx";
+				endcase
+			end
+			/* verilator lint_on BLKSEQ */
+			if (write_Wbit)
+				debug_address<=write_port1_addr[2:0];
+			else
+				debug_address<={1'b0,write_port1_addr[1:0]};
+
+		`endif
 	end
-	`ifdef DEBUG_REG_WRITES
-		// Icarus Verilog really doesn't like non-blocking assignments
-		// here
-		/* verilator lint_off BLKSEQ */
-		if(write_port1_addr[3:2]==2'b11)begin
-			case(write_port1_addr[1:0])
-				2'b00: debug_name="sp";
-				2'b01: debug_name="bp";
-				2'b10: debug_name="si";
-				2'b11: debug_name="di";
-			endcase
-		end else begin
-			case(write_port1_addr[1:0])
-				2'b00: debug_name="ax";
-				2'b01: debug_name="cx";
-				2'b10: debug_name="dx";
-				2'b11: debug_name="bx";
-			endcase
-		end
-		/* verilator lint_on BLKSEQ */
-		if (write_Wbit)
-			debug_address<=write_port1_addr[2:0];
-		else
-			debug_address<={1'b0,write_port1_addr[1:0]};
-
-	`endif
-
 end
 
 `ifdef DEBUG_REG_WRITES

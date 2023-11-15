@@ -121,62 +121,6 @@ always @(posedge clock) begin
 					in_data_ready<=1;
 				end
 			end
-
-			////////////////////////////////////////////////
-			/* TODO: These are unreachable states but from
-			 * what i assume to be a bug in yosys. They need
-			 * to be here for brainfuck_compiled.asm to work.
-			 * Specifically for the compiled program to not output
-			 * random characters.
-			 */
-			8'd14:begin
-				data<=4'hf;
-				next_line<=1;
-				if(!done_writing)begin
-					driver_state<=8'd1;
-					write_req<=1'b0;
-				end else
-					write_req<=1'b1;
-			end
-			8'd13:begin
-				data<=4'hf;
-				if(!done_writing)begin
-					driver_state<=8'd1;
-					write_req<=1'b0;
-				end else
-					write_req<=1'b1;
-			end
-			8'd1:begin
-				if(done_writing==1)
-					driver_state<=8'd2;
-			end
-			8'd2:begin
-				data<=4'hE;
-				if(!done_writing)begin
-					driver_state<=8'd3;
-					write_req<=1'b0;
-				end else
-					write_req<=1'b1;
-			end
-			8'd3:begin
-				if(done_writing==1)
-					driver_state<=8'd4;
-			end
-			8'd4:begin
-				data<=4'h0;
-				cmd_data<=1'b0;
-				if(!done_writing)begin
-					driver_state<=8'd5;
-					write_req<=1'b0;
-				end else
-					write_req<=1'b1;
-			end
-			8'd5:begin
-				if(done_writing==1)
-					driver_state<=8'd6;
-			end
-			////////////////////////////////////////////////
-
 			8'd6:begin
 				if(next_line)begin
 					case(line)
