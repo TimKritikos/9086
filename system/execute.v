@@ -304,7 +304,7 @@ always @(posedge clock) begin
 					else
 						BIU_ADDRESS_INPUT <= ALU_O;
 
-					if (write == 0) begin //TODO: don't do it that was or better yet don't do it at all somehow
+					if (write == 0) begin //TODO: don't do it that way or better yet don't do it at all somehow
 						biu_write_request <= 0;
 						`finished_instruction
 					end

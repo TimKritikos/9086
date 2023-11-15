@@ -25,7 +25,7 @@
 /** OUTPUT **/
 /* These are usually set at build time*/
 //`define CALCULATE_IPC
-//`define OTUPUT_JSON_STATISTICS
+//`define OUTPUT_JSON_STATISTICS
 
 /** Optimisations **/
 
@@ -62,10 +62,10 @@
 	`undef DEBUG_PC_ADDRESS
 	`undef DEBUG_DATA_READ_WRITES
 	`undef CALCULATE_IPC
-	`undef OTUPUT_JSON_STATISTICS
+	`undef OUTPUT_JSON_STATISTICS
 `endif
 
-`ifdef OTUPUT_JSON_STATISTICS
+`ifdef OUTPUT_JSON_STATISTICS
 	`define CALCULATE_IPC
 `endif
 
@@ -75,12 +75,12 @@
 `endif
 
 `ifdef EARLY_VALID_INSTRUCTION
-	`define INCLUDE_EARLY_CALC_CIRUIT
+	`define INCLUDE_EARLY_CALC_CIRCUIT
 	`define EARLY_VALID_INSTRUCTION_ 1
 `else
 	`define EARLY_VALID_INSTRUCTION_ 0
 `endif
 
 `ifdef CALCULATE_IPC
-	`define INCLUDE_EARLY_CALC_CIRUIT
+	`define INCLUDE_EARLY_CALC_CIRCUIT
 `endif

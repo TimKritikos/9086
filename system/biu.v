@@ -58,26 +58,26 @@ module BIU (
 	/*               */ ,input jump_req, input write_request, input read_request
 	/*               */ ,input[15:0] ADDRESS_INPUT, input [15:0] DATA_EX_WRITE
 
-	/**************** OTUPUT TO EX *****************/
+	/**************** OUTPUT TO EX *****************/
 	/*               */ ,output [15:0] DATA_EX_READ
 
-`ifdef OTUPUT_JSON_STATISTICS
+`ifdef OUTPUT_JSON_STATISTICS
 	/***************** STATISTICS  *****************/
 	/*               */ ,output  wire [`L1_CACHE_SIZE-1:0] FIFO_SIZE_STAT, output wire VALID_INSTRUCTION_STAT
 `endif
 
 );
 
-`ifdef OTUPUT_JSON_STATISTICS
+`ifdef OUTPUT_JSON_STATISTICS
 assign FIFO_SIZE_STAT = FIFO_SIZE;
 assign VALID_INSTRUCTION_STAT = ((Isit1==1) && (FIFO_SIZE!=0) && `EARLY_VALID_INSTRUCTION_) || ((fifoIsize==2) && (FIFO_SIZE > 1) && `EARLY_VALID_INSTRUCTION_) || ((fifoIsize==3) && (FIFO_SIZE > 2) && `EARLY_VALID_INSTRUCTION_) || (FIFO_SIZE>3);
 `endif
 
 reg [15:0] data_bus_output_register;
-assign external_data_bus_write=data_bus_output_register; //TODO: should we rename
+assign external_data_bus_write=data_bus_output_register; //TODO: should we rename?
 
 reg [15:0] DATA_OUT;
-assign DATA_EX_READ=DATA_OUT; //TODO should we ranme
+assign DATA_EX_READ=DATA_OUT; //TODO should we rename?
 
 `define FIFO_SIZE_BYTES $rtoi($pow(2,`L1_CACHE_SIZE))
 
@@ -172,7 +172,6 @@ always @(posedge clock) begin
 			end
 
 			/*************** DATA WRITE ***************/
-			//TODO TODO TODO flush fifo, self modifying code
 			`BIU_PUT_UNALIGNED_16BIT_DATA:begin
 				`ifdef DEBUG_DATA_READ_WRITES
 					$display("Writing 16bit %04x at %04x",DATA_EX_WRITE,DATA_ADDRESS);
@@ -351,7 +350,7 @@ always @( posedge clock) begin
 					VALID_INSTRUCTION <= 0;
 			`else
 				if(FIFO_start==FIFO_end) begin
-					/*TODO: Same as on the first statment on the other side of the `ifdef */
+					/*TODO: Same as on the first statement on the other side of the `ifdef */
 					VALID_INSTRUCTION <= 0;
 				end else if(FIFO_SIZE>`L1_CACHE_SIZE'd3)begin
 					VALID_INSTRUCTION <= 1;
@@ -369,7 +368,7 @@ end
 wire [2:0] Isize;
 InstrSize InstrSize({INSTRUCTION[31:24],INSTRUCTION[21:19]},Isize);
 
-`ifdef INCLUDE_EARLY_CALC_CIRUIT
+`ifdef INCLUDE_EARLY_CALC_CIRCUIT
 wire [2:0] fifoIsize;
 wire Isit1;
 InstrSize fifoInstrSize({INPUT_FIFO[FIFO_start][7:0],INPUT_FIFO[FIFO_start+`L1_CACHE_SIZE'd1][5:3]},fifoIsize);

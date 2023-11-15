@@ -30,9 +30,9 @@ module I2C_driver (
 
 reg SDA;
 
+reg i2c_bus_dir=0;
 assign SDA_=(i2c_bus_dir==0)?SDA:1'bz;
 
-reg i2c_bus_dir=0;
 reg [5:0] i2c_state = 6'b100100;
 
 reg [3:0] data_bit_counter;

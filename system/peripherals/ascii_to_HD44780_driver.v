@@ -206,17 +206,17 @@ always @(posedge clock) begin
 			8'd8:begin
 				if(next_line)begin
 					case(line)
-						2'd0: begin data<=4'h0; ; end
-						2'd1: begin data<=4'h4; ; end
-						2'd2: begin data<=4'h4; ; end
-						2'd3: begin data<=4'h4; ; end
+						2'd0: begin data<=4'h0; end
+						2'd1: begin data<=4'h4; end
+						2'd2: begin data<=4'h4; end
+						2'd3: begin data<=4'h4; end
 					endcase
 				end else begin
 					case(line)
-						2'd0: begin data<=4'h0; ; end
-						2'd1: begin data<=4'h0; ; end
-						2'd2: begin data<=4'h4; ; end
-						2'd3: begin data<=4'h4; ; end
+						2'd0: begin data<=4'h0; end
+						2'd1: begin data<=4'h0; end
+						2'd2: begin data<=4'h4; end
+						2'd3: begin data<=4'h4; end
 					endcase
 				end
 				if(!done_writing)begin

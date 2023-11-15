@@ -28,7 +28,7 @@ module system ( input clock,input reset, output [19:0]address_bus, input [15:0]d
 wire new_instruction;
 `endif
 
-`ifdef OTUPUT_JSON_STATISTICS
+`ifdef OUTPUT_JSON_STATISTICS
 wire unsigned [`L1_CACHE_SIZE-1:0] L1_SIZE_STAT;
 wire VALID_INSTRUCTION_STAT,jump_req;
 `endif
@@ -44,14 +44,14 @@ processor p(
 `ifdef CALCULATE_IPC
 	/*  STATISTICS */ ,new_instruction
 `endif
-`ifdef OTUPUT_JSON_STATISTICS
+`ifdef OUTPUT_JSON_STATISTICS
 	/*             */ ,L1_SIZE_STAT, VALID_INSTRUCTION_STAT, jump_req
 `endif
 	);
 
 doublemem sysmem(address_bus,data_bus_read_,data_bus_write_,rd,wr,BHE,IOMEM);
 
-`ifdef OTUPUT_JSON_STATISTICS
+`ifdef OUTPUT_JSON_STATISTICS
 string stats_name,version,commit;
 integer json_file_descriptor;
 `endif
@@ -66,7 +66,7 @@ initial begin
 			$dumpfile(waveform_name);
 			$dumpvars(0,p,cycles);
 		end
-		`ifdef OTUPUT_JSON_STATISTICS
+		`ifdef OUTPUT_JSON_STATISTICS
 			if(!$value$plusargs("VERSION=%s",version)) version="unkown";
 			if(!$value$plusargs("COMMIT=%s",commit)) commit="unkown";
 			if($value$plusargs("STATS=%s",stats_name))begin
@@ -92,7 +92,7 @@ end
 //	end
 //end
 
-`ifdef OTUPUT_JSON_STATISTICS
+`ifdef OUTPUT_JSON_STATISTICS
 reg first_json_cycle;
 always @(negedge clock)begin
 	if(finish < 2 && json_file_descriptor!=0 && sane)begin
@@ -128,7 +128,7 @@ end
 
 `ifndef SYNTHESIS
 
-	`ifdef OTUPUT_JSON_STATISTICS
+	`ifdef OUTPUT_JSON_STATISTICS
 	reg [128:0] instruction_count_temp;
 	`endif
 
@@ -165,13 +165,13 @@ end
 					$display("\x1b[7mInstr. per cycle : %f\x1b[m", $itor(instruction_count) / $itor(cycles) );
 					/* verilator lint_on REALCVT */
 				`endif
-				`ifdef OTUPUT_JSON_STATISTICS
+				`ifdef OUTPUT_JSON_STATISTICS
 					instruction_count_temp <= instruction_count;
 				`endif
 			end
 			2'd2: begin
 				finish <= 3;
-				`ifdef OTUPUT_JSON_STATISTICS
+				`ifdef OUTPUT_JSON_STATISTICS
 					if(json_file_descriptor!=0)
 						$fdisplay(json_file_descriptor,"],\n\"Total Cycles\":%0d,\n\"Instructions run\":%0d\n}",cycles-1,instruction_count_temp);
 				`endif
@@ -208,7 +208,7 @@ end
 			cycles<=cycles+1;
 		else begin
 			cycles<=0;
-			`ifdef OTUPUT_JSON_STATISTICS
+			`ifdef OUTPUT_JSON_STATISTICS
 			instruction_count <= 0;
 			`endif
 		end

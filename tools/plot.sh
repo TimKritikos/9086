@@ -5,7 +5,7 @@ print_help(){
 	echo "$0 <json data file> <function> <output filename>"
 	echo " Possible functions:"
 	echo "      cache_time      : graph of cache utilisation in bytes over time in clock cycles"
-	echo "      cache_util_freq : graph of the likelyhood of the cache for each utilisation"
+	echo "      cache_util_freq : graph of the likelihood of the cache for each utilisation"
 }
 
 if [ "$#" != 3 ] || ! [ -e "$1" ]

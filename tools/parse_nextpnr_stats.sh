@@ -3,7 +3,7 @@ set -eu
 
 if ! which jq &> /dev/null
 then
-	echo to get stastics, please install jq
+	echo to get statistics, please install jq
 	exit 0
 fi
 
@@ -20,7 +20,7 @@ then
 			REPORT_TYPE=brief
 			;;
 		*)
-			echo unkown parameter "\"$1\""
+			echo unknown parameter "\"$1\""
 			exit 1
 			;;
 	esac

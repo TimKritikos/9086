@@ -98,10 +98,6 @@ InstrSize InstrSize({IF2DE_INSTRUCTION[31:24],IF2DE_INSTRUCTION[21:19]},instr_en
 
 reg owe_set_init;
 
-//TODO: Why do we need to make a local copy on a register for the code inside the always @(next_state) to read it?
-//      For some reason the raw VALID_INSTRUCTION signal reads always 1 and it has something to do with the block
-//      being triggered by next_exec
-
 reg [1:0] wait_;
 
 always @(posedge clock)begin
@@ -254,12 +250,6 @@ microcode ucode(seq_addr_input,ucode_data);
 
 `define invalid_instruction next_state=`EXEC_WAIT;ERROR<=`ERR_UNIMPL_INSTRUCTION;HALT<=0;IN_MOD=3'b011;seq_addr_entry<=`UCODE_NO_INSTRUCTION;opcode_size=0;DEPENDS_ON_PREVIOUS<=0;
 `define unimpl_addressing_mode next_state=`EXEC_WAIT;ERROR <= `ERR_UNIMPL_ADDRESSING_MODE;HALT<=0;IN_MOD=3'b011;seq_addr_entry<=`UCODE_NO_INSTRUCTION;
-
-
-//TODO: A possible optimisation for instruction with 8bit parameter and
-//opcode_size=0 would be to set PARAM1 here instead of sending execution over
-//to EXEC_DE_LOAD_8_PARAM
-
 `define normal_instruction seq_addr_entry<=`UCODE_NO_INSTRUCTION;ERROR<=`ERR_NO_ERROR;HALT<=0;MEM_OR_IO<=0;
 `define normal_microcoded  ERROR<=`ERR_NO_ERROR;HALT<=0;MEM_OR_IO<=0;
 
@@ -300,7 +290,7 @@ always @( posedge clock ) begin
 				else
 					PARAM_ACTION=`LOAD_8;
 				DEPENDS_ON_PREVIOUS<=0;
-				`normal_instruction;
+				`normal_instruction
 			end
 			11'b1000_00??_101, /* SUB */
 				11'b1000_00??_000 : /* ADD */ begin
@@ -344,7 +334,7 @@ always @( posedge clock ) begin
 					end
 				endcase
 				DEPENDS_ON_PREVIOUS<=0;
-				`normal_instruction;
+				`normal_instruction
 			end
 			11'b1000_00??_111 : begin
 				/*                                  CMP - compare Immediate with register / memory                                        */
@@ -379,7 +369,7 @@ always @( posedge clock ) begin
 				else
 					PARAM_ACTION=`LOAD_8;
 				DEPENDS_ON_PREVIOUS<=0;
-				`normal_instruction;
+				`normal_instruction
 			end
 			11'b1011_????_??? : begin
 				/*        MOV - Move Immediate byte to register            */
@@ -399,7 +389,7 @@ always @( posedge clock ) begin
 				PARAM2=0;
 				ALU_OP<=`ALU_OP_ADD;
 				next_state=`EXEC_WRITE_ENTRY;
-				`normal_instruction;
+				`normal_instruction
 				DEPENDS_ON_PREVIOUS<=0;
 				memio_address_select=0;
 			end
@@ -445,7 +435,7 @@ always @( posedge clock ) begin
 				end
 				ALU_OP<=`ALU_OP_ADD;
 
-				`normal_instruction;
+				`normal_instruction
 				DEPENDS_ON_PREVIOUS<=0;
 				memio_address_select=0;
 			end
@@ -469,7 +459,7 @@ always @( posedge clock ) begin
 				else
 					ALU_OP<=`ALU_OP_SUB;
 				next_state=`EXEC_WRITE_ENTRY;
-				`normal_instruction;
+				`normal_instruction
 				DEPENDS_ON_PREVIOUS<=0;
 				memio_address_select=0;
 			end
@@ -497,7 +487,7 @@ always @( posedge clock ) begin
 					next_state=`EXEC_WRITE_ENTRY;
 				else
 					next_state=`EXEC_MEMIO_READ;
-				`normal_instruction;
+				`normal_instruction
 				DEPENDS_ON_PREVIOUS<=0;
 				memio_address_select=0;
 			end
@@ -544,7 +534,7 @@ always @( posedge clock ) begin
 					//PARAM1[7:0]=INSTRUCTION[7:0]; TODO:needed?
 				end
 				next_state=`EXEC_WRITE_ENTRY;
-				`normal_instruction;
+				`normal_instruction
 				DEPENDS_ON_PREVIOUS<=0;
 				memio_address_select=0;
 			end
@@ -573,7 +563,7 @@ always @( posedge clock ) begin
 						else begin
 							next_state=`EXEC_WRITE_ENTRY;
 						end
-						`normal_instruction;
+						`normal_instruction
 					end
 					3'b010: begin
 						/* Jump on (not) Zero */
@@ -581,7 +571,7 @@ always @( posedge clock ) begin
 							next_state=`EXEC_NEXT_INSTRUCTION;
 						else
 							next_state=`EXEC_WRITE_ENTRY;
-						`normal_instruction;
+						`normal_instruction
 					end
 					3'b100: begin
 						/* Jump on (not) Sign */
@@ -589,7 +579,7 @@ always @( posedge clock ) begin
 							next_state=`EXEC_NEXT_INSTRUCTION;
 						else
 							next_state=`EXEC_WRITE_ENTRY;
-						`normal_instruction;
+						`normal_instruction
 					end
 					3'b101: begin
 						/* Jump on (not) Parity */
@@ -597,7 +587,7 @@ always @( posedge clock ) begin
 							next_state=`EXEC_NEXT_INSTRUCTION;
 						else
 							next_state=`EXEC_WRITE_ENTRY;
-						`normal_instruction;
+						`normal_instruction
 					end
 					3'b001: begin
 						/* Jump on (not) Carry */
@@ -605,10 +595,10 @@ always @( posedge clock ) begin
 							next_state=`EXEC_NEXT_INSTRUCTION;
 						else
 							next_state=`EXEC_WRITE_ENTRY;
-						`normal_instruction;
+						`normal_instruction
 					end
 					default:begin
-						`invalid_instruction; /*We don't support that condition*/
+						`invalid_instruction /*We don't support that condition*/
 					end
 				endcase
 				DEPENDS_ON_PREVIOUS<=1;
@@ -626,7 +616,7 @@ always @( posedge clock ) begin
 				OUT_MOD=3'b101;
 				MEM_OR_IO<=0;
 				next_state=`EXEC_WRITE_ENTRY;
-				`normal_instruction;
+				`normal_instruction
 				DEPENDS_ON_PREVIOUS<=0;
 				memio_address_select=0;
 			end
@@ -711,7 +701,7 @@ always @( posedge clock ) begin
 					end
 				endcase
 				OUT_MOD=3'b100;/*NULL*/
-				`normal_instruction;
+				`normal_instruction
 				DEPENDS_ON_PREVIOUS<=0;
 				memio_address_select=0;
 			end
@@ -734,7 +724,7 @@ always @( posedge clock ) begin
 				in_alu_sel2=2'b01;
 				reg_read_port2_addr<={Wbit,RM};
 				OUT_MOD=3'b100;/*NULL*/
-				`normal_instruction;
+				`normal_instruction
 				DEPENDS_ON_PREVIOUS<=0;
 				memio_address_select=0;
 			end
@@ -770,7 +760,7 @@ always @( posedge clock ) begin
 				end
 				ALU_OP<=`ALU_OP_ADD;
 				OUT_MOD=3'b101;
-				`normal_instruction;
+				`normal_instruction
 				DEPENDS_ON_PREVIOUS<=0;
 				memio_address_select=0;
 			end
@@ -791,7 +781,7 @@ always @( posedge clock ) begin
 				OUT_MOD={1'b0,INSTRUCTION[23:22]};
 				IN_MOD=3'b011;
 				RM=INSTRUCTION[18:16];
-				`normal_instruction;
+				`normal_instruction
 				DEPENDS_ON_PREVIOUS<=0;
 				memio_address_select=0;
 				next_state=`EXEC_WRITE_ENTRY;
@@ -883,7 +873,7 @@ always @( posedge clock ) begin
 				OUT_MOD=IN_MOD;
 				DEPENDS_ON_PREVIOUS<=0;
 				memio_address_select=0;
-				`normal_instruction;
+				`normal_instruction
 			end
 			11'b0000_00??_???,11'b0010_10??_???,11'b0011_10??_???:begin
 				/*                CMP - Compare Register/memory and register                     */
@@ -929,9 +919,9 @@ always @( posedge clock ) begin
 				DEPENDS_ON_PREVIOUS<=0;
 				next_state=`EXEC_WRITE_ENTRY;
 				if(INSTRUCTION[25:25]==1'b0) begin
-					`normal_instruction;
+					`normal_instruction
 				end else begin
-					`unimpl_addressing_mode;
+					`unimpl_addressing_mode
 				end
 			end
 			default:begin
@@ -1063,7 +1053,7 @@ module InstrSize ( input [10:0] IN, output reg [2:0] VERDICT );
 	end
 endmodule
 
-`ifdef INCLUDE_EARLY_CALC_CIRUIT
+`ifdef INCLUDE_EARLY_CALC_CIRCUIT
 module Is1 ( input [7:0] IN, output reg VERDICT );
 	always @* begin
 		casez(IN)

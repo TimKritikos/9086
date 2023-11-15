@@ -51,7 +51,7 @@ assign rgb_led0_r=rgb_led_color[0];
 assign rgb_led0_g=rgb_led_color[1];
 assign rgb_led0_b=rgb_led_color[2];
 
-// A bit useless since if the cpu ERORRS out or HALTS it will continue executing anyway
+// A bit useless since if the cpu ERRORS out or HALTS it will continue executing anyway
 //always @(HALT or ERROR or user_button) begin
 //	if (HALT==1) begin
 //		/* yellow */

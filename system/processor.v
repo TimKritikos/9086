@@ -37,14 +37,14 @@ module processor (
 `ifdef CALCULATE_IPC
 	/*  STATISTICS */ ,output wire new_instruction
 `endif
-`ifdef OTUPUT_JSON_STATISTICS
+`ifdef OUTPUT_JSON_STATISTICS
 	/*             */ ,output wire [`L1_CACHE_SIZE-1:0] L1_SIZE_STAT, output wire VALID_INSTRUCTION_STAT, output wire jump_req_debug
 `endif
 
 );
 
 
-`ifdef OTUPUT_JSON_STATISTICS
+`ifdef OUTPUT_JSON_STATISTICS
 assign jump_req_debug=biu_jump_req;
 `endif
 
@@ -126,7 +126,7 @@ BIU BIU(
 	/***************** OUTPUT TO EX ****************/
 	/*               */ ,BIU_EX_DATA_READ
 
-`ifdef OTUPUT_JSON_STATISTICS
+`ifdef OUTPUT_JSON_STATISTICS
 	/***************** STATISTICS  *****************/
 	/*               */ ,L1_SIZE_STAT, VALID_INSTRUCTION_STAT
 `endif
