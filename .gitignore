@@ -8,6 +8,7 @@
 *.json
 *.dfu
 *.bit
+*.fst.hier
 abc.history
 system/synth_ecp5_out.config
 boot_code/*.bin
