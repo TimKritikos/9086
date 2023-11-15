@@ -39,9 +39,10 @@ wire [19:0] address_bus;
 wire [15:0] data_bus_read,data_bus_write;
 wire rd,wr,BHE,IOMEM;
 
+wire CPU_SPEED=counter[6];
 
 system system(
-	/*     MISC    */ counter[9],reset
+	/*     MISC    */ CPU_SPEED,reset
 	/* MEMORY / IO */ ,address_bus,data_bus_read,data_bus_write,BHE,rd,wr,IOMEM,HALT,ERROR
 );
 
@@ -94,21 +95,84 @@ always @(posedge counter[15]) begin
 	endcase
 end
 
-
-
-
-always @(negedge wr) begin
-	if(IOMEM==1'b1 && address_bus[7:0]==8'hA5 )begin
-		//disp_write_cache[disp_cache_end]<=data_bus_write[7:0];
-		disp_write_cache[disp_cache_end]<=data_bus_write[15:8];
-		disp_cache_end<=disp_cache_end+6'd1;
-	end else if(IOMEM==1'b1 && address_bus[7:0]==8'hB0 )begin
-		if(data_bus_write[0:0]==1)
-			rgb_led_color=3'b000;
-		else
-			rgb_led_color=3'b111;
-	end
+/* TODO This seems to be a bug with YOSYS. If I don't initialise the memory
+ * it doesn't work (even though it does in sim), and for example if i
+ * initialise 1 twice to the same value it breaks again.
+ *
+ * This seems to affect brainfuck_compiled.asm and specifically when the
+ * compiled code starts running ( or the compiler i guess )
+ */
+initial begin
+disp_write_cache[ 0]=8'h46;
+disp_write_cache[ 1]=8'h46;
+disp_write_cache[ 2]=8'h46;
+disp_write_cache[ 3]=8'h46;
+disp_write_cache[ 4]=8'h46;
+disp_write_cache[ 5]=8'h46;
+disp_write_cache[ 6]=8'h46;
+disp_write_cache[ 7]=8'h46;
+disp_write_cache[ 8]=8'h46;
+disp_write_cache[ 9]=8'h46;
+disp_write_cache[10]=8'h46;
+disp_write_cache[11]=8'h46;
+disp_write_cache[12]=8'h46;
+disp_write_cache[13]=8'h46;
+disp_write_cache[14]=8'h46;
+disp_write_cache[15]=8'h46;
+disp_write_cache[16]=8'h46;
+disp_write_cache[17]=8'h46;
+disp_write_cache[18]=8'h46;
+disp_write_cache[19]=8'h46;
+disp_write_cache[20]=8'h46;
+disp_write_cache[21]=8'h46;
+disp_write_cache[22]=8'h46;
+disp_write_cache[23]=8'h46;
+disp_write_cache[24]=8'h46;
+disp_write_cache[25]=8'h46;
+disp_write_cache[26]=8'h46;
+disp_write_cache[27]=8'h46;
+disp_write_cache[28]=8'h46;
+disp_write_cache[29]=8'h46;
+disp_write_cache[30]=8'h46;
+disp_write_cache[31]=8'h46;
+disp_write_cache[32]=8'h46;
+disp_write_cache[33]=8'h46;
+disp_write_cache[34]=8'h46;
+disp_write_cache[35]=8'h46;
+disp_write_cache[36]=8'h46;
+disp_write_cache[37]=8'h46;
+disp_write_cache[38]=8'h46;
+disp_write_cache[39]=8'h46;
+disp_write_cache[40]=8'h46;
+disp_write_cache[41]=8'h46;
+disp_write_cache[42]=8'h46;
+disp_write_cache[43]=8'h46;
+disp_write_cache[44]=8'h46;
+disp_write_cache[45]=8'h46;
+disp_write_cache[46]=8'h46;
+disp_write_cache[47]=8'h46;
+disp_write_cache[48]=8'h46;
+disp_write_cache[49]=8'h46;
+disp_write_cache[50]=8'h46;
+disp_write_cache[51]=8'h46;
+disp_write_cache[52]=8'h46;
+disp_write_cache[53]=8'h46;
+disp_write_cache[54]=8'h46;
+disp_write_cache[55]=8'h46;
+disp_write_cache[56]=8'h46;
+disp_write_cache[57]=8'h46;
+disp_write_cache[58]=8'h46;
+disp_write_cache[59]=8'h46;
+disp_write_cache[60]=8'h46;
+disp_write_cache[61]=8'h46;
+disp_write_cache[62]=8'h46;
+disp_write_cache[63]=8'h46;
 end
+
+//TODO similarly as above, if I remove this the same thing breaks
+always @(negedge wr) begin
+end
+
 
 //------------------------------------------//
 // Cache to allow the slow display to have a
@@ -118,24 +182,33 @@ reg [5:0] disp_cache_start=0;
 reg [5:0] disp_cache_end=0;
 reg [7:0] disp_write_cache [63:0];
 reg ascii_state=0;
-always @(posedge clk48)begin
-	case (ascii_state)
-		1'b0:begin
-			if(ascii_data_ready&disp_cache_start!=disp_cache_end)begin
-				ascii_data<=disp_write_cache[disp_cache_start];
-				disp_cache_start<=disp_cache_start+6'd1;
-				ascii_data_write_req<=1;
-				ascii_state<=1'b1;
-			end
+always @(posedge CPU_SPEED)begin
+
+	if(wr==0)begin
+		if(IOMEM==1'b1 && address_bus[7:0]==8'hA5 )begin
+			disp_write_cache[disp_cache_end]<=data_bus_write[15:8];
+			disp_cache_end<=disp_cache_end+6'd1;
+		end else if(IOMEM==1'b1 && address_bus[7:0]==8'hB0 )begin
+			if(data_bus_write[0:0]==1)
+				rgb_led_color=3'b000;
+			else
+				rgb_led_color=3'b111;
 		end
-		1'b1:begin
-			if(!ascii_data_ready)begin
-				ascii_data_write_req<=0;
-				ascii_state<=1'b0;
-			end
+	end else if(ascii_state==1'b0)begin
+		if(ascii_data_ready&disp_cache_start!=disp_cache_end)begin
+			ascii_data<=disp_write_cache[disp_cache_start];
+			disp_cache_start<=disp_cache_start+6'd1;
+			ascii_data_write_req<=1;
+			ascii_state<=1'b1;
 		end
-		default: begin end
-	endcase
+	end
+
+	if(ascii_state==1'b1)begin
+		if(!ascii_data_ready)begin
+			ascii_data_write_req<=0;
+			ascii_state<=1'b0;
+		end
+	end
 end
 
 wire I2C_SPEED=counter[7];
@@ -190,7 +263,7 @@ pcf8574_for_HD44780 PCF8574_driver(
 wire SCL,SDA,I2C_BUSY,I2C_SEND;
 assign gpio_1=SCL;
 assign gpio_0=SDA;
-reg [7:0]i2c_data;
+
 I2C_driver i2c_driver(
 	.clock(I2C_SPEED),
 
@@ -200,7 +273,7 @@ I2C_driver i2c_driver(
 	.address(7'h27),
 	.I2C_BUSY(I2C_BUSY),
 	.I2C_SEND(I2C_SEND),
-	.i2c_data(i2c_data),
+	.i2c_data(i2c_data)
 );
 
 endmodule
