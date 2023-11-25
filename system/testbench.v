@@ -25,7 +25,7 @@ wire clock;
 reg reset;
 reg  clk_enable;
 wire [19:0]address_bus;
-wire [15:0]data_bus_read,data_bus_write;
+wire [15:0]data_bus_write;
 wire rd,wr,HALT;
 wire [2:0] ERROR;
 wire IOMEM;
@@ -33,7 +33,6 @@ wire IOMEM;
 system system( .clock(clock),
 	.reset(reset),
 	.address_bus(address_bus),
-	.data_bus_read(data_bus_read),
 	.data_bus_write(data_bus_write),
 	.rd(rd),
 	.wr(wr),

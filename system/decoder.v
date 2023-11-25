@@ -822,6 +822,7 @@ always @( posedge clock ) begin
 				next_state=`EXEC_WRITE_ENTRY;
 				`normal_instruction
 				MEM_OR_IO<=1;
+				ALU_OP<=`ALU_OP_ADD;
 			end
 			11'b1100_1111_???:begin
 				/*  IRET - Return from interrupt  */
@@ -923,6 +924,27 @@ always @( posedge clock ) begin
 				end else begin
 					`unimpl_addressing_mode
 				end
+			end
+			11'b1110_010?_???:begin
+				/*  IN - Read from a defined port to AL or AX     */
+				/*    | 1 1 1 0  0 1 0 W |     DATA 8       |     */
+				memio_address_select=1;
+				OUT_MOD=3'b011;
+				Wbit=INSTRUCTION[24:24];
+				opcode_size=0;
+				in_alu_sel1=2'b00;
+				in_alu_sel2=2'b00;
+				PARAM2= {8'b0,INSTRUCTION[23:16]}; //TODO: this is a bit of a hack, i should've used PARAM_ACTION but it loads into PARAM1 and messes up my next_state
+				PARAM1<=0;
+				reg_write_addr<={Wbit,3'b000};
+				reg_read_port1_addr<={Wbit,3'b000};
+				DEPENDS_ON_PREVIOUS<=0;
+				IN_MOD=3'b110;
+				MEM_OR_IO<=1;
+				HALT<=0;
+				ERROR<=0;
+				ALU_OP<=`ALU_OP_ADD;
+				next_state=`EXEC_MEMIO_READ_SETADDR;
 			end
 			default:begin
 				`invalid_instruction
@@ -1047,7 +1069,8 @@ module InstrSize ( input [10:0] IN, output reg [2:0] VERDICT );
 			11'b1010_100?_??? : VERDICT = 3'd2+{2'b0,IN[3:3]};          /*     TEST - Bitwise AND affecting only flags                      */
 			11'b0000_00??_??? : VERDICT = 3'd2;                         /*     ADD  - Reg/memory with register to either                    */
 			11'b0010_10??_??? : VERDICT = 3'd2;                         /*     SUB  - Reg/memory with register to either                    */
-			11'b0011_10??_??? : VERDICT = 3'd2;                         /*     CMP - Compare Register/memory and register                   */
+			11'b0011_10??_??? : VERDICT = 3'd2;                         /*     CMP  - Compare Register/memory and register                  */
+			11'b1110_010?_??? : VERDICT = 3'd2;                         /*     IN   - Read from a defined port to AL or AX                  */
 			default: VERDICT = 3'd7;
 		endcase
 	end

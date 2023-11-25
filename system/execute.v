@@ -196,6 +196,9 @@ always @(posedge clock) begin
 					endcase
 				end
 				`EXEC_MEMIO_READ_SETADDR:begin
+					/* if memio_address_select == 0  ADDRESS: reg_read_port1_data   DATA:ALU1_O */
+					/* if memio_address_select == 1  ADDRESS: ALU1_O                DATA: reg_read_port1_data */
+
 					if(memio_address_select==0)
 						BIU_ADDRESS_INPUT <= reg_read_port1_data[15:0];
 					else

@@ -188,7 +188,7 @@ assign reg_read_port1_addr = use_exec_reg_addr ? EXEC_reg_read_port1_addr : DE_r
 wire [15:0] reg_read_port1_data, reg_read_port2_data;
 
 register_file register_file(
-	/*   WRITE  */ .write_port1_addr(reg_write_addr),
+	/*   WRITE  */ .write_port1_addr(reg_write_addr), //TODO: should this come from exec instead?
 	/*          */ .write_port1_data(ALU_O),
 	/*          */ .write_port1_we(reg_write_we),
 	/*  READ 1  */ .read_port1_addr(reg_read_port1_addr),

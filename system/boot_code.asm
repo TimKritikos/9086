@@ -25,16 +25,21 @@ dec [si]
 dec cx
 cmp CX,#0x00
 MOV CH,#0x9A
-TEST CH,#0x70
+inw #0x20
+CMP AL,#0xCD
 jz WAZZ
-mov ah,#2
-mov dl,#'1
-int #0x21
+mov al,#'0
+out byte #0xA5
 hlt
 WAZZ:
-mov ah,#2
-mov dl,#'0
-int #0x21
+CMP AH,#0xAB
+jz WAZZ2
+mov al,#'0
+out byte #0xA5
+hlt
+WAZZ2:
+mov al,#'1
+outb #0xA5
 hlt
 TEST_:
 ADD AX,#0xDEAD

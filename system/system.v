@@ -22,7 +22,7 @@
 `include "config.v"
 
 
-module system ( input clock,input reset, output [19:0]address_bus, input [15:0]data_bus_read, output [15:0]data_bus_write ,output BHE, output rd, output wr, output IOMEM, output HALT, output [`ERROR_BITS-1:0] ERROR);
+module system ( input clock,input reset, output [19:0]address_bus, output [15:0]data_bus_write ,output BHE, output rd, output wr, output IOMEM, output HALT, output [`ERROR_BITS-1:0] ERROR);
 
 `ifdef CALCULATE_IPC
 wire new_instruction;
@@ -33,14 +33,14 @@ wire unsigned [`L1_CACHE_SIZE-1:0] L1_SIZE_STAT;
 wire VALID_INSTRUCTION_STAT,jump_req;
 `endif
 
-wire [15:0]data_bus_read_,data_bus_write_;
+wire [15:0]data_bus_read_CPU,data_bus_write_CPU;
 
-assign data_bus_read_=data_bus_read;
-assign data_bus_write=data_bus_write_;
+assign data_bus_read_CPU=(IOMEM==0)?data_bus_read_RAM:data_bus_IO;
+assign data_bus_write=data_bus_write_CPU;
 
 processor p(
 	/*     MISC    */ clock,reset,HALT,ERROR
-	/* MEMORY / IO */ ,address_bus,data_bus_read_,data_bus_write_,rd,wr,BHE,IOMEM
+	/* MEMORY / IO */ ,address_bus,data_bus_read_CPU,data_bus_write_CPU,rd,wr,BHE,IOMEM
 `ifdef CALCULATE_IPC
 	/*  STATISTICS */ ,new_instruction
 `endif
@@ -49,7 +49,9 @@ processor p(
 `endif
 	);
 
-doublemem sysmem(address_bus,data_bus_read_,data_bus_write_,rd,wr,BHE,IOMEM,clock);
+wire [15:0] data_bus_read_RAM;
+
+doublemem sysmem(address_bus,data_bus_read_RAM,data_bus_write_CPU,rd,wr,BHE,IOMEM,clock);
 
 `ifdef OUTPUT_JSON_STATISTICS
 string stats_name,version,commit;
@@ -102,6 +104,8 @@ always @(negedge clock)begin
 end
 `endif
 
+reg [15:0]data_bus_IO;
+
 `ifndef SYNTHESIS
 always @(negedge wr) begin
 	if(IOMEM==1'b1 && address_bus[7:0]==8'hA5 )begin
@@ -111,6 +115,13 @@ always @(negedge wr) begin
 			$display("\x1b[7mLed turned on\x1b[m\n");
 		else
 			$display("\x1b[7mLed turned off\x1b[m\n");
+	end
+end
+always @(negedge rd) begin
+	if(IOMEM==1'b1 && address_bus[7:1]==7'h10 )begin // 0xABCD on address 0x20
+		data_bus_IO<=16'hABCD;
+	end else begin
+		data_bus_IO<=16'h0000;
 	end
 end
 `endif
