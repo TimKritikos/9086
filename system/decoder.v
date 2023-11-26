@@ -945,6 +945,7 @@ always @( posedge clock ) begin
 				ERROR<=0;
 				ALU_OP<=`ALU_OP_ADD;
 				next_state=`EXEC_MEMIO_READ_SETADDR;
+				seq_addr_entry<=`UCODE_NO_INSTRUCTION;
 			end
 			default:begin
 				`invalid_instruction
