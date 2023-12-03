@@ -19,10 +19,24 @@
 
 /* This warning is because we don't use the full address bus. */
 /* verilator lint_off UNUSEDSIGNAL */
-module doublemem(input [19:0] address,output [15:0] cpu_read_data ,input [15:0] cpu_write_data,input rd,input wr,input BHE,input cs,input clock);
+module doublemem
+	#(
+		parameter RAM_SIZE_IN_BYTES,
+		parameter ADDRESS_WIDTH=$clog2(RAM_SIZE_IN_BYTES)
+	)
+	(	input  [ ADDRESS_WIDTH-1 : 0 ] address,
+		output [15:0] cpu_read_data,
+		input  [15:0] cpu_write_data,
+		input rd,
+		input wr,
+		input BHE,
+		input cs,
+		input clock
+	);
 /* verilator lint_on UNUSEDSIGNAL */
 
-reg [15:0] memory [0:`BUILTIN_RAM];
+reg [15:0] memory [0:(RAM_SIZE_IN_BYTES/2)-1];
+
 
 initial begin
 `ifndef YOSYS
@@ -31,39 +45,26 @@ initial begin
 		$display("No boot code specified. Please add +BOOT_CODE=<path> to your vvp args");
 		$finish;
 	end
-	$readmemh(boot_code, memory,0,`BUILTIN_RAM-1);
+	$readmemh(boot_code, memory,0,32767);
 `else
 	//TODO: don't have it hard coded
-	$readmemh("../boot_code/brainfuck_compiled.txt", memory,0,`BUILTIN_RAM-1);
-`endif
-
-`ifdef NOT_FULL
-	jump_mem[0]=16'hB800;
-	jump_mem[1]=16'h01ff;
-	jump_mem[2]=16'hE000;
+	$readmemh("../boot_code/bios.stxt", memory,0,(RAM_SIZE_IN_BYTES/2)-1); // 2KiB
 `endif
 end
 
-`ifndef NOT_FULL
-assign cpu_read_data[7:0] = !address[0:0] & !rd & !cs ? memory[address[16:1]][15:8]  : 8'hz;
 
-assign cpu_read_data[15:8] =     !BHE     & !rd & !cs ? memory[address[16:1]][7:0]   : 8'hz;
-`else
 
-reg[15:0] jump_mem [0:4'h7];
+assign cpu_read_data[7:0] = !address[0:0] & !rd & !cs ? memory[address[ADDRESS_WIDTH-1:1]][15:8]  : 8'hz;
 
-assign cpu_read_data[7:0] = !address[0:0] & !rd & !cs ? (address[15:4]==12'b111111111111 ? jump_mem[address[3:1]][15:8]:memory[address[16:1]][15:8])  : 8'hz;
+assign cpu_read_data[15:8] =     !BHE     & !rd & !cs ? memory[address[ADDRESS_WIDTH-1:1]][ 7:0]  : 8'hz;
 
-assign cpu_read_data[15:8] =     !BHE     & !rd & !cs ? (address[15:4]==12'b111111111111 ? jump_mem[address[3:1]][7:0]:memory[address[16:1]][7:0])   : 8'hz;
-
-`endif
 
 always @(posedge clock) begin
 	if( cs == 0 && wr == 0) begin
 		if(BHE==0)
-			memory[address[16:1]][7:0]<=cpu_write_data[15:8];
+			memory[address[ADDRESS_WIDTH-1:1]][7:0]<=cpu_write_data[15:8];
 		if(address[0]==0)
-			memory[address[16:1]][15:8]<=cpu_write_data[7:0];
+			memory[address[ADDRESS_WIDTH-1:1]][15:8]<=cpu_write_data[7:0];
 	end
 end
 

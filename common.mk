@@ -39,7 +39,9 @@ ifeq "${QUIET}" "1"
        QUIET_DFU_SUFFIX	= @echo   '  DFU-SUFFIX '$@;
        QUIET_DFU_UTIL	= @echo   '  DFU-UTIL   '$<;
 
-       QUIET_CLEAN	= @printf '  CLEAN   %s\n' $1;
+       QUIET_DOWNLOAD	= @echo   '  DOWNLOAD   '$@;
+
+       QUIET_CLEAN	= @echo   '  CLEAN      '$1;
        QUIET_VERILATOR_RUN = @printf '  %s  %s\n' $1 $2;
        Q = @
        MAKEOPTS=--no-print-directory
@@ -55,11 +57,19 @@ wave: $(subst .txt,.wave,${BOOT_CODE})
 disas: $(subst .txt,.disas,${BOOT_CODE})
 
 # Assembling code
+%.stxt: %.bin
+	${Q}dd if=/dev/zero bs=1 count=2048 of="$(subst .bin,.stage,$<)" status=none
+	${Q}dd if="$<" bs=1 skip=63488 of="$(subst .bin,.stage,$<)" conv=notrunc,nocreat status=none
+	${Q}xxd -ps -c 2 "$(subst .bin,.stage,$<)" > "$@"
+	${Q}rm "$(subst .bin,.stage,$<)"
+
+# Assembling code
 %.txt:%.bin
 	${Q}dd if=/dev/zero bs=1 count=65536 of="$(subst .bin,.stage,$<)" status=none
 	${Q}dd if="$<" of="$(subst .bin,.stage,$<)" conv=notrunc,nocreat status=none
 	${Q}xxd -ps -c 2 "$(subst .bin,.stage,$<)" > "$@"
 	${Q}rm "$(subst .bin,.stage,$<)"
+
 
 ifeq "${NO_ASM}" "0"
 %.bin:%.asm

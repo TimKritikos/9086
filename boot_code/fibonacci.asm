@@ -1,8 +1,8 @@
-INCLUDE dos_layer.asm
 
 
-org 0x100
+org 0xF000
 mov sp,#STACK
+call INIT_INT_VECT_TABLE
 
 MOV AX,#0x1
 MOV BX,#0x1
@@ -26,6 +26,7 @@ MOV DL,#0x0a
 INT #0x21
 
 hlt
+INCLUDE dos_layer.asm
 
 
 .BLKB 200
@@ -33,6 +34,6 @@ STACK:
 INCLUDE helpers.asm
 
 .ORG 0xFFF0
-MOV AX,#0x0100
+MOV AX,#0xF000
 JMP AX
 

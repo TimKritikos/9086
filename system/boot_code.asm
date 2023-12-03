@@ -1,8 +1,4 @@
-.ORG 0x84           ; INT 21
-DW 0xFFFF           ; Code Segment
-DW PRINT_INT_HANDLE ; Program Counter
-
-.ORG 0x0100
+.ORG 0xFF00
 start:
 MOV SP,#STACK
 MOV AX,#0x0000
@@ -26,20 +22,14 @@ dec cx
 cmp CX,#0x00
 MOV CH,#0x9A
 inw #0x20
-CMP AL,#0xCD
+CMP AX,#0xABCD
 jz WAZZ
 mov al,#'0
 out byte #0xA5
 hlt
 WAZZ:
-CMP AH,#0xAB
-jz WAZZ2
-mov al,#'0
-out byte #0xA5
-hlt
-WAZZ2:
 mov al,#'1
-outb #0xA5
+out byte #0xA5
 hlt
 TEST_:
 ADD AX,#0xDEAD
@@ -57,5 +47,5 @@ iret
 STACK:
 
 .ORG 0xFFF0
-MOV AX,#0x0100
+MOV AX,#0xFF00
 JMP AX

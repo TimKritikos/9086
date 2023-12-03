@@ -32,7 +32,7 @@
 module processor (
 
 	/*     MISC    */  input clock, input reset, output wire HALT,output [`ERROR_BITS-1:0] ERROR
-	/* MEMORY / IO */ ,output [19:0] external_address_bus, input [15:0] external_data_bus_read, output [15:0] external_data_bus_write,output read, output write,output BHE,output IOMEM
+	/* MEMORY / IO */ ,output [19:0] external_address_bus, input [15:0] external_data_bus_read, output [15:0] external_data_bus_write, input wait_state, output read, output write,output BHE,output IOMEM
 
 `ifdef CALCULATE_IPC
 	/*  STATISTICS */ ,output wire new_instruction
@@ -111,6 +111,7 @@ BIU BIU(
 	/**************** OUTSIDE WORLD ****************/
 	/*               */ ,external_address_bus
 	/*               */ ,external_data_bus_read,external_data_bus_write,read,write,BHE,IOMEM
+	/*               */ ,wait_state
 
 	/**************** OUTPUT TO DE  ****************/
 	/*               */ ,IF2DE_INSTRUCTION,VALID_INSTRUCTION,INSTRUCTION_LOCATION

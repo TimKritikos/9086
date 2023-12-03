@@ -46,15 +46,6 @@
  *   . :  ... */
 `define L1_CACHE_SIZE 4
 
-//// These are usually set at build time
-//
-// /* This is the "virtual" synthesised ram, so for example on an FPGA
-//  * This would be made inside the fabric of the fpga. */
-// `define BUILTIN_RAM 512
-// ////// ATTENTION: PLEASE IF BUILTIN_RAM DOESN'T COVER THE ENTIRE (CURRENTLY)
-// // 16 BIT RANGE, I.E. ISN'T 32768, PLEASE SET THE FOLLOWING FLAG
-// `define NOT_FULL
-
 
 /********** Internal **********/
 `ifdef SYNTHESIS

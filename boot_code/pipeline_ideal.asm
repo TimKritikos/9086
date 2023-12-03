@@ -1,4 +1,4 @@
-org 0x100
+org 0xF000
 inc ax
 inc bx
 inc ax
@@ -102,5 +102,5 @@ inc bx
 hlt
 
 .ORG 0xFFF0
-MOV AX,#0x0100
+MOV AX,#0xF000
 JMP AX

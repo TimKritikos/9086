@@ -46,6 +46,7 @@ module BIU (
 	/**************** OUTSIDE WORLD ****************/
 	/*               */ ,output wire [19:0] external_address_bus
 	/*               */ ,input [15:0] external_data_bus_read,output [15:0] external_data_bus_write,output reg read, output reg write,output reg BHE,output reg IOMEM
+	/*               */ ,input wait_state
 
 	/**************** OUTPUT TO DE  ****************/
 	/*               */ ,output reg [31:0] INSTRUCTION, output reg VALID_INSTRUCTION, output reg [15:0] INSTRUCTION_LOCATION
@@ -105,7 +106,7 @@ always @(posedge clock) begin
 		FIFO_end <= `L1_CACHE_SIZE'b0;
 	end else if ( jump_req ) begin
 		FIFO_start <= FIFO_end ;
-		INSTRUCTION_ADDRESS <= { 4'b0 , ADDRESS_INPUT };
+		INSTRUCTION_ADDRESS <= { 4'hF , ADDRESS_INPUT };
 		INSTRUCTION_LOCATION <= ADDRESS_INPUT;
 		func <= 1;
 		if (biu_state==`BIU_READ)
@@ -115,6 +116,8 @@ always @(posedge clock) begin
 		FIFO_start <= FIFO_start + {{`L1_CACHE_SIZE-3{1'b0}},Isize};
 		/* verilator lint_on BLKSEQ */
 		INSTRUCTION_LOCATION <= INSTRUCTION_LOCATION + {13'd0,Isize};
+	end else if (wait_state==1)begin
+		// nothing...
 	end else begin
 		case(biu_state)
 			`BIU_HALT: begin
@@ -122,14 +125,14 @@ always @(posedge clock) begin
 			`BIU_NEXT_ACTION: begin /* decide if we can read, if we are full or if we need to do something else */
 				if (write_request) begin
 					func<=0;
-					DATA_ADDRESS <= { 4'b0 , ADDRESS_INPUT };
+					DATA_ADDRESS <= { 4'hF , ADDRESS_INPUT };
 					IOMEM <= MEM_OR_IO;
 					biu_state <= (Wbit==0) ? `BIU_PUT_BYTE : (ADDRESS_INPUT[0:0]?`BIU_PUT_UNALIGNED_16BIT_DATA:`BIU_PUT_ALIGNED_16BIT_DATA) ;
-					INSTRUCTION_ADDRESS <= {4'b0,INSTRUCTION_LOCATION} ;
+					INSTRUCTION_ADDRESS <= {4'hF,INSTRUCTION_LOCATION} ;
 					FIFO_end<=FIFO_start;
 				end else if ( read_request ) begin
 					func<=0;
-					DATA_ADDRESS <= { 4'b0 , ADDRESS_INPUT };
+					DATA_ADDRESS <= { 4'hF , ADDRESS_INPUT };
 					IOMEM <= MEM_OR_IO;
 					read <= 0;
 					BHE <= 0;
@@ -275,7 +278,7 @@ always @(posedge clock) begin
 				FIFO_end <= `L1_CACHE_SIZE'b0;
 				/* verilator lint_on BLKSEQ */
 				biu_state <= `BIU_NEXT_ACTION;
-				INSTRUCTION_ADDRESS <= 20'h0FFF0;
+				INSTRUCTION_ADDRESS <= 20'hFFFF0;
 				INSTRUCTION_LOCATION <= 16'hFFF0;
 				VALID_DATA <= 0;
 				sane<=1;

@@ -1,6 +1,4 @@
-INCLUDE dos_layer.asm
-
-.org 0x100
+.org 0xE000
 mov sp,#STACK
 
 MAIN_LOOP:
@@ -19,13 +17,14 @@ out byte #0xB0
 MOV SI,#RESERVED
 MOV DI,#RESERVED
 MOV AL,#0x68 ; 'h'
-STOSB
-MOV AL,#0x00
-MOV AL,[SI]
+#STOSB
+#MOV AL,#0x00
+#MOV AL,[SI]
 
-MOV AH,#0x02
-MOV DL,AL
-INT #0x21
+#MOV AH,#0x02
+#MOV DL,AL
+#INT #0x21
+out byte #0xA5
 
 MOV AL,#0x65
 out byte #0xA5
@@ -49,13 +48,18 @@ JNZ DELAY21
 MOV AL,#0x00
 out byte #0xB0
 
-MOV AX,#0x0100
+MOV AX,#0xE000
 JMP AX
 
 RESERVED: DB 0x48 ; 'H'
-.BLKB 200
+.BLKB 100
 STACK:
 
+#INCLUDE dos_layer.asm
+
 .ORG 0xFFF0
-MOV AX,#0x0100
+MOV AX,#0xE000
 JMP AX
+
+.ORG 0xFFFF
+DB 0x00 ;Make sure a full 64KiB image
