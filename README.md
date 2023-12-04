@@ -48,15 +48,12 @@ Additionally, for ECP5 FPGAs:
 * prjtrellis : 1.4 ( database commit 4dda149b9e4f1753ebc8b011ece2fe794be1281a )
 * nextpnr : 0.6
 
-Additionally, if you need a DRAM/DDR controller, the project supports litedram:
-
-* Litedram : 2023.08
-* Migen : 0.9.2
-* Litex : 2023.08
-
 Additionally, for FPGAs using the [foboot](https://github.com/im-tomu/foboot) bootloader
 
 * dfu-util : 0.11
+
+Additionally, if you need a DRAM/DDR controller, the project supports litedram but all the dependencies
+needed to build it are downloaded automatically by the appropriate script.
 
 ### High level design overview
 
