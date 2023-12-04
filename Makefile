@@ -49,4 +49,4 @@ clean:
 	${Q}make ${MAKEOPTS} -C boot_code clean
 
 upload: boot_code/bios.stxt
-	make -C system upload
+	${Q}make ${MAKEOPTS} -C system upload
