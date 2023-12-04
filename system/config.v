@@ -47,6 +47,11 @@
 `define L1_CACHE_SIZE 4
 
 
+// Use high impedance instead of some other undefined value
+// when a signal is invalid (for example a data port when a
+// memory is not selected).  This could be used for debug
+//`define USE_HIGH_IMPEDANCE
+
 /********** Internal **********/
 `ifdef SYNTHESIS
 	`undef DEBUG_REG_WRITES

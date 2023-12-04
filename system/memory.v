@@ -53,10 +53,13 @@ initial begin
 end
 
 
-
-assign cpu_read_data[7:0] = !address[0:0] & !rd & !cs ? memory[address[ADDRESS_WIDTH-1:1]][15:8]  : 8'hz;
-
-assign cpu_read_data[15:8] =     !BHE     & !rd & !cs ? memory[address[ADDRESS_WIDTH-1:1]][ 7:0]  : 8'hz;
+`ifdef USE_HIGH_IMPEDANCE
+assign cpu_read_data[7:0]  = !address[0:0] & !rd & !cs ? memory[address[ADDRESS_WIDTH-1:1]][15:8]  : `16'hz;
+assign cpu_read_data[15:8] =     !BHE      & !rd & !cs ? memory[address[ADDRESS_WIDTH-1:1]][ 7:0]  : `16'hz;
+`else
+assign cpu_read_data[7:0]  = memory[address[ADDRESS_WIDTH-1:1]][15:8];
+assign cpu_read_data[15:8] = memory[address[ADDRESS_WIDTH-1:1]][ 7:0];
+`endif
 
 
 always @(posedge clock) begin
