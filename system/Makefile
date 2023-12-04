@@ -112,7 +112,7 @@ nextpnr-gui: synth_ecp5.json
 
 external_ip/litedram_core_ecp5_phy.v:
 	${QUIET_DOWNLOAD}
-	${Q}../tools/gen_litedram.sh "$@"
+	${Q}../tools/gen_litedram.sh -q "$@"
 
 upload: upload_orangecrab
 
