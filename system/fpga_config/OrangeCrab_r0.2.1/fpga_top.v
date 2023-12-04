@@ -411,14 +411,15 @@ pcf8574_for_HD44780 PCF8574_driver(
 
 // I2C driver
 
-wire SCL,SDA,I2C_BUSY,I2C_SEND;
+wire SCL,SDA_input,SDA_output,SDA_direction,I2C_BUSY,I2C_SEND;
 assign gpio_1=SCL;
-assign gpio_0=SDA;
 
 I2C_driver i2c_driver(
 	.clock(I2C_SPEED),
 
-	.SDA_(SDA),
+	.SDA_input(SDA_input),
+	.SDA_output(SDA_output),
+	.SDA_direction(SDA_direction),
 	.SCL(SCL),
 
 	.address(7'h27),
@@ -426,5 +427,20 @@ I2C_driver i2c_driver(
 	.I2C_SEND(I2C_SEND),
 	.i2c_data(i2c_data)
 );
+
+TRELLIS_IO #(
+	// Parameters.
+	.DIR ("BIDIR")
+) TRELLIS_IO_00 (
+	// pin
+	.B (gpio_0),
+	//input
+	.I (1'd0),
+	//Direction
+	.T (~( SDA_direction & (~SDA_output) )),
+	// Output
+	.O (SDA_input)
+);
+
 
 endmodule

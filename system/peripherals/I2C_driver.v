@@ -19,7 +19,9 @@
 
 module I2C_driver (
 	input wire clock,
-	inout wire SDA_,
+	input wire SDA_input,
+	output wire SDA_output,
+	output reg SDA_direction, //1:output 0:input
 	output reg SCL,
 
 	input wire [6:0] address,
@@ -30,8 +32,7 @@ module I2C_driver (
 
 reg SDA;
 
-reg i2c_bus_dir=0;
-assign SDA_=(i2c_bus_dir==0)?SDA:1'bz;
+assign SDA_output=SDA;
 
 reg [5:0] i2c_state = 6'b100100;
 
@@ -43,7 +44,7 @@ always @(posedge clock) begin
 	case (i2c_state)
 	/***** start sequence ******/
 		6'b000000:begin
-			i2c_bus_dir<=0;
+			SDA_direction<=1;
 			SDA<=1;
 			SCL<=1;
 			i2c_state<=6'b000001;
@@ -103,7 +104,7 @@ always @(posedge clock) begin
 	/****** Acknowledge ********/
 		6'b001011:begin
 			SCL<=0;
-			i2c_bus_dir<=1;
+			SDA_direction<=0;
 			i2c_state<=6'b001100;
 		end
 		6'b001100:begin
@@ -152,7 +153,7 @@ always @(posedge clock) begin
 	/****** Send data ********/
 		6'b010100:begin
 			SCL<=0;
-			i2c_bus_dir<=0;
+			SDA_direction<=1;
 			i2c_state<=6'b010101;
 		end
 		6'b010101:begin
@@ -175,7 +176,7 @@ always @(posedge clock) begin
 		end
 	/****** Acknowledge ********/
 		6'b011000:begin
-			i2c_bus_dir<=1;
+			SDA_direction<=0;
 			SCL<=0;
 			i2c_state<=6'b011001;
 		end
@@ -194,7 +195,7 @@ always @(posedge clock) begin
 		//		i2c_state<=6'b011111;
 		//	end else begin
 				i2c_state<=6'b011100;
-				i2c_bus_dir<=0;
+				SDA_direction<=1;
 		//	end
 		end
 	/****** separator ********/
