@@ -275,5 +275,5 @@ RET
 compiled: .ASCII '\rCompiled!   \n'
 compiling: .ASCII 'Compiling...\0'
 bootup_msg: .ASCII 'Native 8086 brainfuck compiler v1\n'
- .BLKB 10 ; Using the text as stack space for the compiled program
+ .BLKB 6 ; Using the text as stack space for the compiled program
 STACK_COMPILER: ; brainfuck_mandelbrot depends on stack being at the end
