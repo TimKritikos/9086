@@ -80,12 +80,12 @@ synth_ecp5.json: ${SOURCES} fpga_config/${FPGA_BOARD}/fpga_top.v ${EXTRA_SYNTHES
 	${QUIET_YOSYS}
 	${Q} yosys -q -p 'read_verilog -defer -noautowire -sv '"${SOURCES} fpga_config/${FPGA_BOARD}/fpga_top.v ${EXTRA_SYNTHESIS_SOURCES} ${EXTERNAL_IP_SOURCES}; attrmap -tocase keep -imap keep="true" keep=1 -imap keep="false" keep=0 -remove keep=0; synth_ecp5 -json $@ -abc9 -top fpga_top"
 
-RANDOM :::= $(shell seq 1 200|sort -R|head -n1)
+NEXTPNR_SEED ::= $(shell seq 1 200|sort -R|head -n1)
 
 synth_ecp5_out.config:synth_ecp5.json
 	${QUIET_NEXTPNR}
-	${Q}printf '\e[1;30mNotice: nextpnr rng seed is : %s\e[0m\n' "${RANDOM}"
-	${Q} nextpnr-ecp5 --threads 5 --timing-allow-fail --seed ${RANDOM} --Werror -q --json $< --textcfg $@.1 ${NEXTPNR_ECP5_DEV} --package ${ECP5_PACKAGE} --speed 8 --lpf fpga_config/${FPGA_BOARD}/pin_constraint.pcf --report=synth_pnr_report.json
+	${Q}printf '\e[1;30mNotice: nextpnr rng seed is : %s\e[0m\n' "${NEXTPNR_SEED}"
+	${Q} nextpnr-ecp5 --threads 5 --timing-allow-fail --seed ${NEXTPNR_SEED} --Werror -q --json $< --textcfg $@.1 ${NEXTPNR_ECP5_DEV} --package ${ECP5_PACKAGE} --speed 8 --lpf fpga_config/${FPGA_BOARD}/pin_constraint.pcf --report=synth_pnr_report.json
 	${Q}../tools/parse_nextpnr_stats.sh --brief synth_pnr_report.json
 	${Q}mv "$@.1" "$@"
 
@@ -103,8 +103,6 @@ synth_ecp5.dfu:synth_ecp5.bit
 upload_orangecrab:synth_ecp5.dfu
 	${QUIET_DFU_UTIL}
 	${Q}stdbuf -o0 dfu-util --download "$<" |stdbuf -o0 tr '\n' '\a' | stdbuf -o0 tr '\r' '\n' | grep Download --line-buffered | stdbuf -o0 tr '\n' '\r' |stdbuf -o0 tr '\a' '\n'
-
-NEXTPNR_SEED=186
 
 nextpnr-gui: synth_ecp5.json
 	${QUIET_NEXTPNR}

@@ -39,11 +39,14 @@ LUT_AVAIL=$(jq '.utilization.TRELLIS_COMB.available' "$REPORT" )
 LUT_USED=$(jq '.utilization.TRELLIS_COMB.used' "$REPORT" )
 FF_AVAIL=$(jq '.utilization.TRELLIS_FF.available' "$REPORT" )
 FF_USED=$(jq '.utilization.TRELLIS_FF.used' "$REPORT" )
+FREQ_GOT=$(jq '.fmax."$glbnet$CPU_SPEED".achieved' "$REPORT" |grep -o '..\..')
+FREQ_MAX=$(jq '.fmax."$glbnet$CPU_SPEED".constraint' "$REPORT" |grep -o '..\..')
 
 if [ "$REPORT_TYPE" == "brief" ]
 then
 	printf '\e[1;30m'
 	echo Luts $LUT_USED/$LUT_AVAIL \($(echo "($LUT_USED*100)/$LUT_AVAIL"|bc -l|grep -o '^.*\..')%\)
 	echo Flip Flops $FF_USED/$FF_AVAIL \($(echo "($FF_USED*100)/$FF_AVAIL"|bc -l|grep -o '^.*\..')%\)
+	echo Max CPU freq $FREQ_GOT/$FREQ_MAX
 	printf '\e[0m'
 fi
