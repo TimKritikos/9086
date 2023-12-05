@@ -19,7 +19,7 @@
 
 ; 0x0000-0x0100 int vector 0x0100-0x0700 data 0x0700-0xC000 program data
 
-mov sp,#STACK
+mov sp,#STACK_COMPILER
 mov bx,#bootup_msg
 mov ah,#0x02
 print1:
@@ -28,6 +28,14 @@ int #0x21
 inc bx
 cmp dl,#0x0A
 jne print1
+
+MOV DI,#0x0200
+MOV AX,#0x0000
+MOV bl,#0x00
+CLEAR:
+STOSW
+INC BL
+JNZ CLEAR
 
 mov bx,#compiling
 mov ah,#0x02
@@ -267,5 +275,5 @@ RET
 compiled: .ASCII '\rCompiled!   \n'
 compiling: .ASCII 'Compiling...\0'
 bootup_msg: .ASCII 'Native 8086 brainfuck compiler v1\n'
- .BLKB 6 ; Using the text as stack space for the compiled program
-STACK: ; brainfuck_mandelbrot depends on stack being at the end
+ .BLKB 10 ; Using the text as stack space for the compiled program
+STACK_COMPILER: ; brainfuck_mandelbrot depends on stack being at the end
