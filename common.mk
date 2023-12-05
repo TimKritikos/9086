@@ -16,9 +16,17 @@ NUMACTL=#numactl -m 0 -C 0,1 --
 
 ######## SYNTHESIS OPTIONS ########
 
-FPGA_BOARD=OrangeCrab_r0.2.1
 # BOARD: the options are the directories in system/fpga_config/.
 #        Select the one you have
+FPGA_BOARD=OrangeCrab_r0.2.1
+
+# If this options is set to 1, builds with different seeds will be
+# considered separate, in combination with the fact that this build
+# system by default is generating a new seed for each build, it means
+# that for each build a new set of files gets created in the build 
+# directory with the seed number on the filename without overwriting
+# the old ones.
+BUILD_SEED_DIFFERENTIATION=0
 
 VERSION="v0.3.0-dev"
 

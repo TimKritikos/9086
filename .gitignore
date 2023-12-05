@@ -10,7 +10,6 @@
 *.bit
 *.fst.hier
 abc.history
-system/synth_ecp5_out.config
 boot_code/*.bin
 boot_code/*.txt
 boot_code/*.stxt
@@ -18,5 +17,6 @@ system/boot_code.bin
 system/boot_code.txt
 system/obj_dir/
 system/simplified_ucode.txt
+system/build/
 tools/*svg
 system/external_ip/litedram_core_ecp5_phy.v
