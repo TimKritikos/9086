@@ -269,12 +269,13 @@ Wishbone_memory_driver Wishbone_memory_driver(
 
 	////// CPU INTERFACE ///////
 	.address(address_bus),
+	.BHE(BHE),
 	.data_bus_in(data_bus_write),
 	.data_bus_out(data_bus_read_DDR3),
 	.wait_state(wait_state),
 	.read_n(rd),
 	.write_n(wr),
-	.chip_select_n(DDR3_ram_cs&&ddr3_init_done),
+	.chip_select_n(!(DDR3_ram_cs&&ddr3_init_done)),
 
 	////// WISHBONE INTERFACE /////
 	.wb_mem_ack(wb_mem_ack),
