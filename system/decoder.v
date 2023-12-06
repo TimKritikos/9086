@@ -531,7 +531,6 @@ always @( posedge clock ) begin
 					PARAM_ACTION=`LOAD_16;
 				else begin
 					PARAM_ACTION=`LOAD_8;
-					//PARAM1[7:0]=INSTRUCTION[7:0]; TODO:needed?
 				end
 				next_state=`EXEC_WRITE_ENTRY;
 				`normal_instruction

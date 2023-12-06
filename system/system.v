@@ -173,9 +173,7 @@ end
 				/* instruction_count gets updated at the sme time as HALT is pulled so wait a clock cycle to get an accurate reading*/
 				$display("\x1b[7mProcessor halted.\nCycles run for   : %0d\x1b[m",cycles);
 				`ifdef CALCULATE_IPC
-					/* verilator lint_off REALCVT */
 					$display("\x1b[7mInstr. per cycle : %f\x1b[m", $itor(instruction_count) / $itor(cycles) );
-					/* verilator lint_on REALCVT */
 				`endif
 				`ifdef OUTPUT_JSON_STATISTICS
 					instruction_count_temp <= instruction_count;

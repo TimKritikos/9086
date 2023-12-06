@@ -112,9 +112,7 @@ always @(posedge clock) begin
 		if (biu_state==`BIU_READ)
 			biu_state <= `BIU_NEXT_ACTION;
 	end else if(valid_instruction_ack) begin
-		/* verilator lint_off BLKSEQ */
 		FIFO_start <= FIFO_start + {{`L1_CACHE_SIZE-3{1'b0}},Isize};
-		/* verilator lint_on BLKSEQ */
 		INSTRUCTION_LOCATION <= INSTRUCTION_LOCATION + {13'd0,Isize};
 	end else if (wait_state==1)begin
 		// nothing...
@@ -273,10 +271,8 @@ always @(posedge clock) begin
 				VALID_DATA <= 0;
 			end
 			`BIU_RESET2: begin
-				/* verilator lint_off BLKSEQ */
 				FIFO_start <= `L1_CACHE_SIZE'b0;
 				FIFO_end <= `L1_CACHE_SIZE'b0;
-				/* verilator lint_on BLKSEQ */
 				biu_state <= `BIU_NEXT_ACTION;
 				INSTRUCTION_ADDRESS <= 20'hFFFF0;
 				INSTRUCTION_LOCATION <= 16'hFFF0;
