@@ -34,23 +34,23 @@ VERSION="v0.3.0-dev"
 COMMIT=$(shell if which git >/dev/null 2>/dev/null ;then git log --pretty=format:'%H' -1 |cat ;else echo git-not-installed; fi)
 
 ifeq "${QUIET}" "1"
-       QUIET_AS		= @echo   '  AS         '$@;
+       QUIET_AS		= @echo   '  AS         '${PRINT_PATH_PREFIX}$@;
 
-       QUIET_VVP	= @echo   '  VVP        '$@;
-       QUIET_IVERILOG	= @echo   '  IVERILOG   '$@;
+       QUIET_VVP	= @echo   '  VVP        '${PRINT_PATH_PREFIX}$@;
+       QUIET_IVERILOG	= @echo   '  IVERILOG   '${PRINT_PATH_PREFIX}$@;
 
-       QUIET_VERILATOR	= @echo   '  VERILATOR  '$@;
-       QUIET_CC		= @echo   '  CC         '$@;
+       QUIET_VERILATOR	= @echo   '  VERILATOR  '${PRINT_PATH_PREFIX}$@;
+       QUIET_CC		= @echo   '  CC         '${PRINT_PATH_PREFIX}$@;
 
-       QUIET_YOSYS	= @echo   '  YOSYS      '$@;
-       QUIET_NEXTPNR	= @echo   '  NEXTPNR    '$@;
-       QUIET_ECPPACK	= @echo   '  ECPPACK    '$@;
-       QUIET_DFU_SUFFIX	= @echo   '  DFU-SUFFIX '$@;
-       QUIET_DFU_UTIL	= @echo   '  DFU-UTIL   '$<;
+       QUIET_YOSYS	= @echo   '  YOSYS      '${PRINT_PATH_PREFIX}$@;
+       QUIET_NEXTPNR	= @echo   '  NEXTPNR    '${PRINT_PATH_PREFIX}$@;
+       QUIET_ECPPACK	= @echo   '  ECPPACK    '${PRINT_PATH_PREFIX}$@;
+       QUIET_DFU_SUFFIX	= @echo   '  DFU-SUFFIX '${PRINT_PATH_PREFIX}$@;
+       QUIET_DFU_UTIL	= @echo   '  DFU-UTIL   '${PRINT_PATH_PREFIX}$<;
 
-       QUIET_DOWNLOAD	= @echo   '  DOWNLOAD   '$@;
+       QUIET_DOWNLOAD	= @echo   '  DOWNLOAD   '${PRINT_PATH_PREFIX}$@;
 
-       QUIET_CLEAN	= @echo   '  CLEAN      '$1;
+       QUIET_CLEAN	= @echo   '  CLEAN      '${PRINT_PATH_PREFIX};
        QUIET_VERILATOR_RUN = @printf '  %s  %s\n' $1 $2;
        Q = @
        MAKEOPTS=--no-print-directory
