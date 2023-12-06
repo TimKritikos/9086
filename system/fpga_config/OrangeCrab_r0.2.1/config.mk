@@ -16,7 +16,7 @@ FPGA_FILE_EXT=dfu
 ECP5_SPEED_GRADE=8
 
 
-########   End fo user configuration   ########
+########   End of user configuration   ########
 
 SOC_SYNTHESIS_SOURCES=peripherals/I2C_driver.v peripherals/ascii_to_HD44780_driver.v peripherals/pcf8574_for_HD44780.v peripherals/Wishbone_IO_driver.v peripherals/Wishbone_memory_driver.v external_ip/litedram_core_ecp5_phy.v
 
@@ -24,7 +24,7 @@ FPGA_BOOTCODE=../boot_code/bios.stxt
 
 upload: dfu_upload
 
-${BUILD_FILES_PREFIX}bitstream_${BUILD_NAME}.bit:${BUILD_FILES_PREFIX}nextpnr_${BUILD_NAME}.bit
+${BUILD_FILES_PREFIX}bitstream_${BUILD_NAME}.bit:${BUILD_FILES_PREFIX}nextpnr-ecp5_${BUILD_NAME}.bit
 	${Q}cp "$^" "$@"
 
 ${BUILD_FILES_PREFIX}synth_${FPGA_BOARD}.json:${BUILD_FILES_PREFIX}synth_ecp5_${FPGA_BOARD}.json
