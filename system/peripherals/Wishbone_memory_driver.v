@@ -19,7 +19,10 @@
 
 module Wishbone_memory_driver (
 	input wire clock,
+
+/* verilator lint_off UNUSEDSIGNAL */
 	input wire reset_n,
+/* verilator lint_on UNUSEDSIGNAL */
 
 	input wire [19:0] address,
 	input wire [15:0] data_bus_in,
@@ -33,12 +36,18 @@ module Wishbone_memory_driver (
 	input  wire          wb_mem_ack,
 	output wire   [24:0] wb_mem_adr,
 	output reg          wb_mem_cyc,
+
 /* verilator lint_off UNUSEDSIGNAL */
 // I don't yet use the upper word
 	input  wire   [31:0] wb_mem_data_r,
 /* verilator lint_on UNUSEDSIGNAL */
+
 	output wire   [31:0] wb_mem_data_w,
+
+/* verilator lint_off UNUSEDSIGNAL */
 	input  wire          wb_mem_err,
+/* verilator lint_on UNUSEDSIGNAL */
+
 	output wire    [3:0] wb_mem_sel,
 	output reg          wb_mem_stb,
 	output wire          wb_mem_we
@@ -53,7 +62,7 @@ always @(posedge clock)begin
 end
 
 always @(posedge wb_mem_ack)begin
-		data_bus_out=wb_mem_data_r[15:0];
+	data_bus_out<=wb_mem_data_r[15:0];
 end
 assign wb_mem_data_w={16'd0,data_bus_in};
 

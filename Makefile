@@ -51,3 +51,6 @@ clean:
 
 upload: boot_code/bios.stxt
 	${Q}make ${MAKEOPTS} PRINT_PATH_PREFIX=system/ -C system upload
+
+fpga_sim: boot_code/bios.stxt
+	${Q}make ${MAKEOPTS} PRINT_PATH_PREFIX=system/ -C system fpga_sim

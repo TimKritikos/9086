@@ -26,7 +26,9 @@ input wire pcf_write_req,
 input wire pcf_command_data,
 input wire [3:0]pcf_data,
 output reg pcf_busy=0,
+/* verilator lint_off UNUSEDSIGNAL */
 input new_backlight,
+/* verilator lint_on UNUSEDSIGNAL */
 input  backlight_update,
 
 input I2C_BUSY,

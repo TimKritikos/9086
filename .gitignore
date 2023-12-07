@@ -20,3 +20,4 @@ system/simplified_ucode.txt
 system/build/
 tools/*svg
 system/external_ip/litedram_core_ecp5_phy.v
+system/external_ip/litedram_core_ecp5_phy_sim.v

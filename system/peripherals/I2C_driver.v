@@ -19,7 +19,9 @@
 
 module I2C_driver (
 	input wire clock,
+/* verilator lint_off UNUSEDSIGNAL */
 	input wire SDA_input,
+/* verilator lint_on UNUSEDSIGNAL */
 	output wire SDA_output,
 	output reg SDA_direction, //1:output 0:input
 	output reg SCL,

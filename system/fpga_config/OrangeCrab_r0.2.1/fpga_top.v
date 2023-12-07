@@ -31,6 +31,7 @@ module fpga_top(
 	output rgb_led0_g,
 	output rgb_led0_b,
 
+`ifdef SYNTHESIS
 	output wire   [15:0] ddram_a, // [15:13] are unused in litex as well, they just also route them through a trellis block
 	output wire    [2:0] ddram_ba,
 	output wire          ddram_cas_n,
@@ -49,11 +50,53 @@ module fpga_top(
 
 	inout gpio_0,/*sda*/
 	output gpio_1 /*scl*/
+`else
+	output i2c_dir,
+	output i2c_scl,
+	input i2c_sda_in,
+	output i2c_sda_out
+`endif
 );
 
+`ifndef SYNTHESIS
+string waveform_name;
+initial begin
+	if($value$plusargs("WAVEFORM=%s",waveform_name))begin
+		$dumpfile(waveform_name);
+		$dumpvars(0,p,cycles);
+	end
+end
+//TODO: should there be some common file between all the fpga_tops and system.v for this stuff?
+always @(posedge clk48) begin
+	if(HALT==1&&disp_cache_start==disp_cache_end)begin
+		$finish;
+	end
+end
+reg sane;
+always @(posedge reset)begin sane<=1; end
+always @( ERROR ) begin
+	if ( ERROR != `ERR_NO_ERROR && sane == 1 ) begin
+			$display("PROCESSOR RUN INTO AN ERROR.");
+			case (ERROR)
+				default:begin
+				end
+				`ERR_UNIMPL_INSTRUCTION:begin
+					$display("Unimplemented instruction");
+				end
+				`ERR_UNIMPL_ADDRESSING_MODE: begin
+					$display("Unimplemented addressing mode");
+				end
+			endcase
+			$finish;
+	end
+end
+`endif
+
+`ifdef SYNTHESIS
 assign ddram_a[15:13] = 3'b0;
 assign ddram_vccio = 6'd63;
 assign ddram_gnd = 2'd0;
+`endif
 
 wire HALT;
 wire [`ERROR_BITS-1:0]ERROR;
@@ -85,6 +128,7 @@ processor p(
 `endif
 );
 
+/* verilator lint_off UNUSEDSIGNAL */
 `ifdef CALCULATE_IPC
 wire new_instruction;
 `endif
@@ -93,6 +137,9 @@ wire [`L1_CACHE_SIZE-1:0]L1_SIZE_STAT;
 wire VALID_INSTRUCTION_STAT;
 wire jump_req_debug;
 `endif
+/* verilator lint_on UNUSEDSIGNAL */
+
+
 reg [2:0]rgb_led_color;
 assign rgb_led0_r=rgb_led_color[0];
 assign rgb_led0_g=rgb_led_color[1];
@@ -158,12 +205,15 @@ always @(posedge CPU_SPEED)begin
 			disp_cache_end<=disp_cache_end+7'd1;
 		end else if(IOMEM==1'b1 && address_bus[7:0]==8'hB0 )begin
 			if(data_bus_write[0:0]==1)
-				rgb_led_color=3'b000;
+				rgb_led_color<=3'b000;
 			else
-				rgb_led_color=3'b111;
+				rgb_led_color<=3'b111;
 		end
 	end else if(ascii_state==1'b0)begin
 		if(ascii_data_ready&disp_cache_start!=disp_cache_end)begin
+`ifndef SYNTHESIS
+			$write("%s" ,disp_write_cache[disp_cache_start]); // TODO: maybe simulate the i2c lcd
+`endif
 			ascii_data<=disp_write_cache[disp_cache_start];
 			disp_cache_start<=disp_cache_start+7'd1;
 			ascii_data_write_req<=1;
@@ -218,13 +268,14 @@ assign wishbone_cs=!((IOMEM==1)&&(address_bus[7:4] == 4'h4));
 /// DDR3 Controller
 
 wire ddr3_init_done,ddr3_init_error,ddr3_pll_locked;
-
-wire [31:0] ddr3_read_data;
-wire [31:0] ddr3_write_data;
-
-reg [15:0]DDR3_data_bus_read;
-
-assign ddr3_write_data={16'd0,data_bus_write};
+/* verilator lint_off UNUSEDSIGNAL */
+wire user_rst;
+/* verilator lint_on UNUSEDSIGNAL */
+`ifndef SYNTHESIS
+assign ddr3_pll_locked=1;
+wire sim_trace;
+assign sim_trace=0;//signal is not connected on litedram, not sure what was the idea behind it
+`endif
 
 wire [15:0]Wishbone_driver_data_bus_read;
 wire [15:0]Wishbone_driver_data_bus_write=data_bus_write;
@@ -317,9 +368,15 @@ litedram_core DDR3_RAM_DRIVER(
 	//////  GENERAL ///////
 	.clk(clk48),
 	.user_clk(CPU_SPEED),
+`ifdef SYNTHESIS
 	.rst(!reset),
+	.pll_locked(ddr3_pll_locked),
+`else
+	.sim_trace(sim_trace),
+`endif
 
 	//////  DDR3 INTERFACE //////
+`ifdef SYNTHESIS
 	.ddram_a(ddram_a[12:0]), //also ignored on the litedram core
 	.ddram_ba(ddram_ba),
 	.ddram_cas_n(ddram_cas_n),
@@ -335,6 +392,7 @@ litedram_core DDR3_RAM_DRIVER(
 	.ddram_ras_n(ddram_ras_n),
 	.ddram_reset_n(ddram_reset_n),
 	.ddram_we_n(ddram_we_n),
+`endif
 
 	/////// SYSTEM MEMORY INTERFACE ////////////////
 	.init_done(ddr3_init_done),
@@ -348,8 +406,7 @@ litedram_core DDR3_RAM_DRIVER(
 	.user_port_wishbone_0_sel(wb_mem_sel),
 	.user_port_wishbone_0_stb(wb_mem_stb),
 	.user_port_wishbone_0_we(wb_mem_we),
-	.pll_locked(ddr3_pll_locked),
-	//output wire          user_rst,
+	.user_rst(user_rst),
 
 	/////// WISHBONE CONTROL INTERFACE ///////////
 	.wb_ctrl_ack(wb_ctrl_ack),
@@ -412,8 +469,8 @@ pcf8574_for_HD44780 PCF8574_driver(
 
 // I2C driver
 
-wire SCL,SDA_input,SDA_output,SDA_direction,I2C_BUSY,I2C_SEND;
-assign gpio_1=SCL;
+wire SDA_direction;
+wire SCL,SDA_input,SDA_output,I2C_BUSY,I2C_SEND;
 
 I2C_driver i2c_driver(
 	.clock(I2C_SPEED),
@@ -429,6 +486,8 @@ I2C_driver i2c_driver(
 	.i2c_data(i2c_data)
 );
 
+`ifdef SYNTHESIS
+
 TRELLIS_IO #(
 	// Parameters.
 	.DIR ("BIDIR")
@@ -442,6 +501,17 @@ TRELLIS_IO #(
 	// Output
 	.O (SDA_input)
 );
+
+assign gpio_1=SCL;
+
+`else
+
+assign i2c_dir=SDA_direction;
+assign i2c_scl=SCL;
+assign SDA_input=i2c_sda_in;
+assign i2c_sda_out=SDA_output;
+
+`endif
 
 
 endmodule
