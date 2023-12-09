@@ -62,7 +62,7 @@ upload: boot_code/bios.stxt
 fpga_sim: boot_code/bios.stxt
 	${Q}make ${MAKEOPTS} PRINT_PATH_PREFIX=system/ -C system fpga_sim
 
-.PHONY: fpga
+.PHONY: help
 help:
 	@echo 'Simulation targets:'
 	@echo '                          - No target will start a simulation with the default'

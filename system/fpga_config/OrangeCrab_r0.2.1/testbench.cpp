@@ -32,6 +32,7 @@ int main(int argc, char** argv) {
 	contextp->commandArgs(argc, argv);
 	system_state = new Vfpga_top{contextp};
 	system_state->user_button=1;
+	system_state->i2c_sda_in=0;
 
 	//system_state->reset=1;
 	tick();
