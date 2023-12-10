@@ -48,8 +48,8 @@ module fpga_top(
 	output wire    [5:0] ddram_vccio,
 	output wire          ddram_we_n,
 
-	inout gpio_0,/*sda*/
-	output gpio_1 /*scl*/
+	inout i2c_sda,/*sda*/
+	output i2c_scl /*scl*/
 `else
 	output i2c_dir,
 	output i2c_scl,
@@ -493,7 +493,7 @@ TRELLIS_IO #(
 	.DIR ("BIDIR")
 ) TRELLIS_IO_00 (
 	// pin
-	.B (gpio_0),
+	.B (i2c_sda),
 	//input
 	.I (1'd0),
 	//Direction
@@ -502,7 +502,7 @@ TRELLIS_IO #(
 	.O (SDA_input)
 );
 
-assign gpio_1=SCL;
+assign i2c_scl=SCL;
 
 `else
 
