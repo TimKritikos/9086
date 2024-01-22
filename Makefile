@@ -54,9 +54,9 @@ mrproper: clean
 	${Q}make ${MAKEOPTS} PRINT_PATH_PREFIX=system/ -C system mrproper
 	${Q}make ${MAKEOPTS} PRINT_PATH_PREFIX=boot_code/ -C boot_code mrproper
 
-.PHONY: upload
-upload: boot_code/bios.stxt
-	${Q}make ${MAKEOPTS} PRINT_PATH_PREFIX=system/ -C system upload
+.PHONY: upload_bitstream
+upload_bitstream: boot_code/bios.stxt
+	${Q}make ${MAKEOPTS} PRINT_PATH_PREFIX=system/ -C system upload_bitstream
 
 .PHONY: fpga_sim
 fpga_sim: boot_code/bios.stxt
@@ -74,7 +74,7 @@ help:
 	@echo '  boot_code/[name].disas  - assemble and show the disassembly of the binary'
 	@echo ''
 	@echo 'Synthesis targets:'
-	@echo '  upload                  - Build a bitstream for the board selected in'
+	@echo '  upload_bitstream        - Build a bitstream for the board selected in'
 	@echo '                            common.mk and upload it if possible'
 	@echo '  fpga_sim                - Simulate the SoC that gets build for the configured'
 	@echo '                            fpga board'

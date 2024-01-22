@@ -29,7 +29,7 @@ This list shows the software needed and the versions used during development :
 After that you can run `make` on the top level directory and it should build everything and start the simulation
 
 ### Synthesis and bitstream creation for FPGAs
-You need to set FPGA\_BOARD in [./common.mk](./common.mk) to the name of a directory inside [./system/fpga\_config/](system/fpga_config/). You should also check inside your board directory for config.mk for further board-specific configuration options. Then you can run `make upload` in the top level directory and it should create the bitstream and upload it.
+You need to set FPGA\_BOARD in [./common.mk](./common.mk) to the name of a directory inside [./system/fpga\_config/](system/fpga_config/). You should also check inside your board directory for config.mk for further board-specific configuration options. Then you can run `make upload_bitstream` in the top level directory and it should create the bitstream and upload it.
 
 These are the currently supported FPGA boards:
 

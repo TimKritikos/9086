@@ -26,7 +26,7 @@ FPGA_SOC_SIM_SOURCES=${FPGA_SOC_COMMON_SOURCES} fpga_config/OrangeCrab_r0.2.1/ve
 
 FPGA_BOOTCODE=../boot_code/bios.stxt
 
-upload: dfu_upload
+upload_bitstream: dfu_upload
 
 ${BUILD_FILES_PREFIX}bitstream_${BUILD_NAME}.bit:${BUILD_FILES_PREFIX}nextpnr-ecp5_${BUILD_NAME}.bit
 	${Q}cp "$^" "$@"
