@@ -32,9 +32,10 @@ input new_backlight,
 input  backlight_update,
 
 input I2C_BUSY,
-output reg I2C_SEND=0,
+output reg I2C_TRANSACT=0,
+output reg DIR=0,
 
-output reg [7:0]i2c_data
+output reg [7:0]i2c_data_write
 );
 
 reg backlight=1;
@@ -49,52 +50,52 @@ always @(posedge clock) begin
 		4'b0000: begin /*Idle*/
 			if(pcf_write_req&&I2C_BUSY==0)begin
 				pcf_state<=4'b0001;
-				I2C_SEND<=0;
+				I2C_TRANSACT<=0;
 				pcf_busy<=1;
 			end else if(backlight_latch&&I2C_BUSY==0)begin
 				pcf_state<=4'b1111;
-				I2C_SEND<=0;
+				I2C_TRANSACT<=0;
 				pcf_busy<=1;
 			end
 		end
 		4'b0001: begin
 			if(I2C_BUSY==0)begin
-				i2c_data<={pcf_data[3:0],backlight,1'b0,1'b0,pcf_command_data};
-				I2C_SEND<=1;
+				i2c_data_write<={pcf_data[3:0],backlight,1'b0,1'b0,pcf_command_data};
+				I2C_TRANSACT<=1;
 				backlight_latch<=0;
 				pcf_state<=4'b0010;
 			end
 		end
 		4'b0010:begin
 			if(I2C_BUSY==1)begin
-				I2C_SEND<=0;
+				I2C_TRANSACT<=0;
 				pcf_state<=4'b0011;
 			end
 		end
 		4'b0011: begin
 			if(I2C_BUSY==0)begin
-				i2c_data<={pcf_data[3:0],backlight,1'b1,1'b0,pcf_command_data};
-				I2C_SEND<=1;
+				i2c_data_write<={pcf_data[3:0],backlight,1'b1,1'b0,pcf_command_data};
+				I2C_TRANSACT<=1;
 				backlight_latch<=0;
 				pcf_state<=4'b0100;
 			end
 		end
 		4'b0100:begin
 			if(I2C_BUSY==1)begin
-				I2C_SEND<=0;
+				I2C_TRANSACT<=0;
 				pcf_state<=4'b0101;
 			end
 		end
 		4'b0101: begin
 			if(I2C_BUSY==0)begin
-				i2c_data<={pcf_data[3:0],backlight,1'b0,1'b0,pcf_command_data};
-				I2C_SEND<=1;
+				i2c_data_write<={pcf_data[3:0],backlight,1'b0,1'b0,pcf_command_data};
+				I2C_TRANSACT<=1;
 				pcf_state<=4'b0110;
 			end
 		end
 		4'b0110: begin
 			if(I2C_BUSY==1)begin
-				I2C_SEND<=0;
+				I2C_TRANSACT<=0;
 				pcf_state<=4'b0111;
 			end
 		end
@@ -107,12 +108,12 @@ always @(posedge clock) begin
 		4'b1111:begin
 			if(I2C_BUSY==1)begin
 				pcf_state<=4'b0000;
-				I2C_SEND<=1'b0;
+				I2C_TRANSACT<=1'b0;
 				pcf_busy<=1'b0;
 			end else begin
-				i2c_data<={4'b0,backlight,1'b0,1'b0,1'b0};
+				i2c_data_write<={4'b0,backlight,1'b0,1'b0,1'b0};
 				backlight_latch<=0;
-				I2C_SEND<=1'b1;
+				I2C_TRANSACT<=1'b1;
 				pcf_busy<=1'b1;
 			end
 		end

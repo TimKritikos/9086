@@ -193,16 +193,16 @@ end
 // Cache to allow the slow display to have a
 // chance to keep up with the relentless CPU
 
-reg [6:0] disp_cache_start=0;
-reg [6:0] disp_cache_end=0;
-reg [7:0] disp_write_cache [127:0];
+reg [7:0] disp_cache_start=0;
+reg [7:0] disp_cache_end=0;
+reg [7:0] disp_write_cache [255:0];
 reg ascii_state=0;
 always @(posedge CPU_SPEED)begin
 
 	if(wr==0)begin
 		if(IOMEM==1'b1 && address_bus[7:0]==8'hA5 )begin
 			disp_write_cache[disp_cache_end]<=data_bus_write[15:8];
-			disp_cache_end<=disp_cache_end+7'd1;
+			disp_cache_end<=disp_cache_end+8'd1;
 		end else if(IOMEM==1'b1 && address_bus[7:0]==8'hB0 )begin
 			if(data_bus_write[0:0]==1)
 				rgb_led_color<=3'b000;
@@ -215,7 +215,7 @@ always @(posedge CPU_SPEED)begin
 			$write("%s" ,disp_write_cache[disp_cache_start]); // TODO: maybe simulate the i2c lcd
 `endif
 			ascii_data<=disp_write_cache[disp_cache_start];
-			disp_cache_start<=disp_cache_start+7'd1;
+			disp_cache_start<=disp_cache_start+8'd1;
 			ascii_data_write_req<=1;
 			ascii_state<=1'b1;
 		end
@@ -245,12 +245,12 @@ doublemem #( .RAM_SIZE_IN_BYTES(2048) ) boot_rom
 /// Memory Map
 
 assign data_bus_read = ( IOMEM == 1 ) ? data_bus_read_IO : data_bus_read_MEM ;
-wire [15:0] data_bus_read_IO = ( address_bus[7:1] == 7'h10 ) ? LITEDRAM_STATUS_REGISTER : Wishbone_driver_data_bus_read;
+wire [15:0] data_bus_read_IO = ( address_bus[7:1] == 7'h10 ) ? LITEDRAM_STATUS_REGISTER : ( (address_bus[7:4] == 4'h4) ? Wishbone_driver_data_bus_read:CPU_I2C_data_bus_read);
 
 
 assign boot_rom_cs_n = !((IOMEM==0)&&(address_bus[15:12]==4'hF));
 
-wire [15:0] data_bus_read_MEM = (address_bus[15:12]==4'hF)?boot_rom_data_bus_read:data_bus_read_DDR3;
+wire [15:0] data_bus_read_MEM = (address_bus[15:12]==4'hF)? boot_rom_data_bus_read:data_bus_read_DDR3;
 
 wire DDR3_ram_cs   = (IOMEM==0)&&(address_bus[15:12]!=4'hF);
 //
@@ -264,7 +264,17 @@ wire DDR3_ram_cs   = (IOMEM==0)&&(address_bus[15:12]!=4'hF);
 // 0x3F |    WISHBONE      |
 //
 assign wishbone_cs=!((IOMEM==1)&&(address_bus[7:4] == 4'h4));
+assign i2c_cs=     !((IOMEM==1)&&(address_bus[7:4] == 4'h6));
 
+assign wait_state_I2C=(i2c_cs==1'b0&&rd==1'b0)^i2c_cs_1d;
+
+reg i2c_cs_1d;
+
+always @(posedge CPU_SPEED)begin
+	i2c_cs_1d<=(i2c_cs==1'b0&&rd==1'b0);
+end // TODO: Probably would need to so the same for the wishbone IO
+
+wire wait_state_I2C;
 /// DDR3 Controller
 
 wire ddr3_init_done,ddr3_init_error,ddr3_pll_locked;
@@ -323,7 +333,7 @@ Wishbone_memory_driver Wishbone_memory_driver(
 	.BHE(BHE),
 	.data_bus_in(data_bus_write),
 	.data_bus_out(data_bus_read_DDR3),
-	.wait_state(wait_state),
+	.wait_state(wait_state_WBIO),
 	.read_n(rd),
 	.write_n(wr),
 	.chip_select_n(!(DDR3_ram_cs&&ddr3_init_done)),
@@ -341,6 +351,8 @@ Wishbone_memory_driver Wishbone_memory_driver(
 );
 
 wire wait_state;
+assign wait_state=wait_state_WBIO||wait_state_I2C;
+wire wait_state_WBIO;
 
 wire          wb_ctrl_ack;
 wire   [29:0] wb_ctrl_adr;
@@ -422,6 +434,38 @@ litedram_core DDR3_RAM_DRIVER(
 	.wb_ctrl_dat_w(wb_ctrl_dat_w)
 );
 
+wire [15:0]CPU_I2C_data_bus_read;
+wire i2c_cs;
+
+wire [6:0] CPU_I2C_OUT_ADDRESS;
+wire CPU_I2C_OUT_BUSY,CPU_I2C_OUT_TRANSACT,CPU_I2C_DIR;
+wire [15:0]CPU_I2C_DATA_READ,CPU_I2C_DATA_WRITE;
+wire CPU_I2C_IGN_ACK;
+
+CPU_to_I2C_driver_bridge CPU_to_I2C_driver_bridge (
+	.clock(CPU_SPEED),
+	.reset_n(reset),
+
+	// CPU INTERFACE
+	.address(address_bus[2:0]),
+	.data_bus_in(data_bus_write),
+	.data_bus_out(CPU_I2C_data_bus_read),
+	.read_n(rd),
+	.write_n(wr),
+	.chip_select_n(i2c_cs),
+
+	// I2C DRIVER INTERFACE
+	.OUT_ADDRESS(CPU_I2C_OUT_ADDRESS),
+	.OUT_BUSY(CPU_I2C_OUT_BUSY),
+	.OUT_TRANSACT(CPU_I2C_OUT_TRANSACT),
+	.DIR(CPU_I2C_DIR),
+	.OUT_I2C_DATA_READ(CPU_I2C_DATA_READ),
+	.OUT_I2C_DATA_WRITE(CPU_I2C_DATA_WRITE),
+
+	.TRANS_WIDTH(CPU_I2C_TRANS_WIDTH),
+	.OUT_IGN_ACK(CPU_I2C_IGN_ACK)
+);
+
 // Display driver
 
 wire ascii_data_ready;
@@ -448,7 +492,14 @@ ascii_to_HD44780_driver LCD_DRIVER(
 
 wire pcf_write_req,pcf_command_data,pcf_busy;
 wire [3:0]pcf_data;
-wire [7:0]i2c_data;
+/* verilator lint_off UNUSEDSIGNAL */
+wire [7:0]DISP_I2C_DATA_WRITE;
+wire [15:0]DISP_I2C_DATA_READ;
+/* verilator lint_on UNUSEDSIGNAL */
+wire DISP_I2C_BUSY,DISP_I2C_TRANSACT;
+wire [6:0] DISP_I2C_ADDRESS;
+assign DISP_I2C_ADDRESS=7'h27;
+wire DISP_DIR;
 
 pcf8574_for_HD44780 PCF8574_driver(
 	.clock(I2C_SPEED),
@@ -461,16 +512,61 @@ pcf8574_for_HD44780 PCF8574_driver(
 	.new_backlight(1'b0),
 	.backlight_update(1'b0),
 
-	.I2C_BUSY(I2C_BUSY),
-	.I2C_SEND(I2C_SEND),
+	.DIR(DISP_DIR),
+	.I2C_BUSY(DISP_I2C_BUSY),
+	.I2C_TRANSACT(DISP_I2C_TRANSACT),
 
-	.i2c_data(i2c_data)
+	.i2c_data_write(DISP_I2C_DATA_WRITE)
+);
+
+wire [6:0]MULT_TO_DRIV_I2C_ADDRESS;
+wire MULT_TO_DRIV_I2C_BUSY;
+wire MULT_TO_DRIV_I2C_TRANSACT;
+wire [15:0]MULT_TO_DRIV_DATA_WRITE, MULT_TO_DRIV_DATA_READ;
+wire MULT_TO_DRIV_DIR;
+wire CPU_I2C_TRANS_WIDTH;
+
+I2C_driver_multiplexer I2C_driver_multiplexer(
+	.clock(I2C_SPEED),
+	.reset_n(reset),
+
+	////// INPUT 1 ///////
+	.IN1_ADDRESS(DISP_I2C_ADDRESS),
+	.IN1_BUSY(DISP_I2C_BUSY),
+	.IN1_DIR(DISP_DIR),
+	.IN1_TRANSACT(DISP_I2C_TRANSACT),
+	.IN1_I2C_DATA_READ(DISP_I2C_DATA_READ),
+	.IN1_I2C_DATA_WRITE({8'h0,DISP_I2C_DATA_WRITE}),
+	.IN1_TRANS_WIDTH(1'b0),
+	.IN1_IGN_ACK(1'b0),
+
+	////// INPUT 2 ///////
+	.IN2_ADDRESS(CPU_I2C_OUT_ADDRESS),
+	.IN2_BUSY(CPU_I2C_OUT_BUSY),
+	.IN2_TRANSACT(CPU_I2C_OUT_TRANSACT),
+	.IN2_DIR(CPU_I2C_DIR),
+	.IN2_I2C_DATA_READ(CPU_I2C_DATA_READ),
+	.IN2_I2C_DATA_WRITE(CPU_I2C_DATA_WRITE),
+	.IN2_TRANS_WIDTH(CPU_I2C_TRANS_WIDTH),
+	.IN2_IGN_ACK(CPU_I2C_IGN_ACK),
+
+	////// OUTPUT ///////
+	.OUT_ADDRESS(MULT_TO_DRIV_I2C_ADDRESS),
+	.OUT_BUSY(MULT_TO_DRIV_I2C_BUSY),
+	.OUT_TRANSACT(MULT_TO_DRIV_I2C_TRANSACT),
+	.OUT_DIR(MULT_TO_DRIV_DIR),
+	.OUT_I2C_DATA_WRITE(MULT_TO_DRIV_DATA_WRITE),
+	.OUT_I2C_DATA_READ(MULT_TO_DRIV_DATA_READ),
+	.OUT_TRANS_WIDTH(MULT_TO_DRIV_TRANS_WIDTH),
+	.OUT_IGN_ACK(MULT_TO_DRIV_IGN_ACK)
 );
 
 // I2C driver
 
 wire SDA_direction;
-wire SCL,SDA_input,SDA_output,I2C_BUSY,I2C_SEND;
+wire SCL,SDA_input,SDA_output;
+wire MULT_TO_DRIV_TRANS_WIDTH;
+wire MULT_TO_DRIV_IGN_ACK;
 
 I2C_driver i2c_driver(
 	.clock(I2C_SPEED),
@@ -480,10 +576,15 @@ I2C_driver i2c_driver(
 	.SDA_direction(SDA_direction),
 	.SCL(SCL),
 
-	.address(7'h27),
-	.I2C_BUSY(I2C_BUSY),
-	.I2C_SEND(I2C_SEND),
-	.i2c_data(i2c_data)
+	.address(MULT_TO_DRIV_I2C_ADDRESS),
+	.I2C_BUSY(MULT_TO_DRIV_I2C_BUSY),
+	.I2C_TRANSACT(MULT_TO_DRIV_I2C_TRANSACT),
+	.DIR(MULT_TO_DRIV_DIR),
+	.i2c_data_write(MULT_TO_DRIV_DATA_WRITE),
+	.i2c_data_read(MULT_TO_DRIV_DATA_READ),
+
+	.transact_width(MULT_TO_DRIV_TRANS_WIDTH),
+	.ignore_ack(MULT_TO_DRIV_IGN_ACK)
 );
 
 `ifdef SYNTHESIS

@@ -3,7 +3,7 @@
 org 0x100
 output_program:
 
-org 0xD000
+org 0xC000
 mov sp,#SMALL_STACK
 call INIT_INT_VECT_TABLE
 INCLUDE brainfuck_compiler_v1.asm
@@ -15,7 +15,7 @@ INCLUDE mandelbrot.bf.asm
 
 
 .ORG 0xFFF0
-MOV AX,#0xD000
+MOV AX,#0xC000
 JMP AX
 
 .ORG 0xFFFF

@@ -48,7 +48,7 @@ initial begin
 	$readmemh(boot_code, memory,0,(RAM_SIZE_IN_BYTES/2)-1);
 `else
 	//TODO: don't have it hard coded
-	$readmemh("../boot_code/bios.stxt", memory,0,(RAM_SIZE_IN_BYTES/2)-1); // 2KiB
+	$readmemh("../boot_code/i2c_bootloader.stxt", memory,0,(RAM_SIZE_IN_BYTES/2)-1); // 2KiB
 `endif
 end
 
