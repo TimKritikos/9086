@@ -1,4 +1,22 @@
 #!/bin/sh
+#
+#   gen_litedram.sh - Downloads and generates the litedram verilog source code for a specific phy or for simulation
+#
+#   Copyright (c) 2024 Efthymios Kritikos
+#
+#   This program is free software: you can redistribute it and/or modify
+#   it under the terms of the GNU General Public License as published by
+#   the Free Software Foundation, either version 3 of the License, or
+#   (at your option) any later version.
+#
+#   This program is distributed in the hope that it will be useful,
+#   but WITHOUT ANY WARRANTY; without even the implied warranty of
+#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#   GNU General Public License for more details.
+#
+#   You should have received a copy of the GNU General Public License
+#   along with this program.  If not, see <http://www.gnu.org/licenses/>.
+#
 set -eu
 
 SOURCE_CODE_URL=https://github.com/enjoy-digital/litedram/archive/refs/tags/2023.08.tar.gz
@@ -107,7 +125,7 @@ wget --output-document=source.tar.gz --quiet "$SOURCE_CODE_URL"
 
 if [ "$(md5sum source.tar.gz)" != "${SOURCE_MD5_SUM}  source.tar.gz" ]
 then
-	echo Downlaoded litedram source downloaded doesn\'t match md5 sum
+	echo Downloaded litedram source downloaded doesn\'t match md5 sum
 	exit 1
 fi
 
@@ -213,11 +231,11 @@ if ! [ "$(sed 's@//.*@@' build/gateware/litedram_core.v | md5sum )" = "$CHECK_MD
 then
 	if [ "$FORCE" = 0 ]
 	then
-		echo ERROR: File was successfully bult but the md5sum doesn\'t match the one used in development.
+		echo ERROR: File was successfully built but the md5sum doesn\'t match the one used in development.
 		echo        You can ignore this error by passing the --force flag
 		exit 1
 	else
-		echo WARNING: File was successfully bult but the md5sum doesn\'t match the one used in development.
+		echo WARNING: File was successfully built but the md5sum doesn\'t match the one used in development.
 	fi
 fi
 

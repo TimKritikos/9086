@@ -2,7 +2,7 @@
 
    This file is part of the 9086 project.
 
-   Copyright (c) 2023 Efthymios Kritikos
+   Copyright (c) 2024 Efthymios Kritikos
 
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -103,7 +103,7 @@ always @( posedge clock )begin
 				just_transacted<=2'd1;
 			end
 		end
-	end else if(just_transacted!=2'd0&&CYCLE_END==1'b1)begin // In the unlikely senario that the CPU wants to write without having checked for the previous write
+	end else if(just_transacted!=2'd0&&CYCLE_END==1'b1)begin // In the unlikely scenario that the CPU wants to write without having checked for the previous write
 		WISHBONE_STATUS[0:0]<=WISHBONE_ACK_IN;
 		WISHBONE_STATUS[1:1]<=WISHBONE_ERROR_IN;
 		WISHBONE_ACTIVE_CYCLE<=0;

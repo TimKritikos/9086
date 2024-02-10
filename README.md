@@ -20,16 +20,16 @@ A CPU that aims to be binary compatible with the 8086 ISA, focused on optimisati
 Both Verilator and Icarus Verilog can be used for simulation. You can select which one you want with the SIM variable on [./common.mk](./common.mk).
 This list shows the software needed and the versions used during development :
 
-* Icarus Verilog : version 12.0  OR **(preferred)** Verilator : 5.016
+* Icarus Verilog : version 12.0  OR **(preferred)** Verilator : 5.018
 * bin86 : 0.16.21
 * GNU Make : 4.4.1
-* xxd : 2022-01-14
+* xxd : 2023-10-25
 * POSIX coreutils : GNU coreutils 9.4
 
 After that you can run `make` on the top level directory and it should build everything and start the simulation
 
 ### Synthesis and bitstream creation for FPGAs
-You need to set FPGA\_BOARD in [./common.mk](./common.mk) to the name of a directory inside [./system/fpga\_config/](system/fpga_config/). You should also check inside your board directory for config.mk for further board-specific configuration options. Then you can run `make upload_bitstream` in the top level directory and it should create the bitstream and upload it.
+You need to set FPGA\_BOARD in [./common.mk](./common.mk) to the name of a directory inside [./system/fpga\_config/](system/fpga_config/). You should also check inside your board directory for config.mk for further board-specific configuration options like the model of I2C boot rom (if any). Then you can run `make upload_bitstream` in the top level directory and it should create the bitstream and upload it to the fpga. Depending on the board you might need to run `make upload_bootrom` to upload the boot code to an I2C eeprom.
 
 These are the currently supported FPGA boards:
 
@@ -37,10 +37,10 @@ These are the currently supported FPGA boards:
 
 This list shows the software needed and the versions used during development :
 
-* yosys : 0.35
+* yosys : 0.37
 * bin86 : 0.16.21
 * GNU Make : 4.4.1
-* xxd : 2022-01-14
+* xxd : 2023-10-25
 * POSIX coreutils : GNU coreutils 9.4
 
 Additionally, for ECP5 FPGAs:
@@ -51,6 +51,10 @@ Additionally, for ECP5 FPGAs:
 Additionally, for FPGAs using the [foboot](https://github.com/im-tomu/foboot) bootloader
 
 * dfu-util : 0.11
+
+Additionally, for boards that require an I2C eeprom to boot from
+
+* minipro : 0.6 - ( git commit a227bce77d1b592785558e0af58ae2b0b97d4a23 )
 
 Additionally, if you need a DRAM/DDR controller, the project supports litedram but all the dependencies
 needed to build it are downloaded automatically by the appropriate script.
