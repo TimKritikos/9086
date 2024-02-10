@@ -20,7 +20,7 @@
 module I2C_driver (
 	input wire clock,
 	input wire SDA_input,
-	output wire SDA_output,
+	output reg  SDA_output,
 	output reg SDA_direction, //1:output 0:input
 	output reg SCL,
 
@@ -31,16 +31,14 @@ module I2C_driver (
 	input wire [15:0] i2c_data_write,
 	input wire transact_width, /* 0=byte 1=word */
 	input wire ignore_ack,
-	output reg [15:0] i2c_data_read=16'h4141
+	output reg [15:0] i2c_data_read=16'h4141,
+
+	output reg error=0,
 );
 
 //assign  i2c_data_read=16'h0042;
 
 reg DIR_latched;
-
-reg SDA; // TODO make SDA_output a reg and rename everything
-
-assign SDA_output=SDA;
 
 reg [5:0] i2c_state = 6'b100100;
 
@@ -55,17 +53,17 @@ always @(posedge clock) begin
 	/***** start sequence ******/
 		6'b000000:begin
 			SDA_direction<=1;
-			SDA<=1;
+			SDA_output<=1;
 			SCL<=1;
 			i2c_state<=6'b000001;
 		end
 		6'b000001:begin
-			SDA<=0;
+			SDA_output<=0;
 			SCL<=1;
 			i2c_state<=6'b000010;
 		end
 		6'b000010:begin
-			SDA<=0;
+			SDA_output<=0;
 			SCL<=0;
 			i2c_state<=6'b000011;
 			data_bit_counter<=0;
@@ -77,7 +75,7 @@ always @(posedge clock) begin
 		end
 		6'b000100:begin
 			SCL<=0;
-			SDA<=address_internal[6:6];
+			SDA_output<=address_internal[6:6];
 			address_internal[6:0]<={address_internal[5:0],1'b0};
 			data_bit_counter<=data_bit_counter+1;
 			i2c_state<=6'b000101;
@@ -100,7 +98,7 @@ always @(posedge clock) begin
 		end
 		6'b001000:begin
 			SCL<=0;
-			SDA<=DIR_latched;/*Write=0 Read=1*/
+			SDA_output<=DIR_latched;/*Write=0 Read=1*/
 			i2c_state<=6'b001001;
 		end
 		6'b001001:begin
@@ -128,16 +126,16 @@ always @(posedge clock) begin
 		6'b001110:begin
 			SCL<=1;
 			if (SDA_input==1)begin
-				i2c_state<=6'b111111; //TODO: Don't freeze the entire driver if a single error occurs!! (here and on the second ack as well)
-			end else begin
-				i2c_state<=6'b001111;
-				data_bit_counter<=0;
+				error<=1'b1;
+				i2c_state<=6'b100100;
 			end
+			i2c_state<=6'b001111;
+			data_bit_counter<=0;
 		end
 	/****** separator ********/
 		6'b001111:begin
 			SCL<=0;
-			SDA<=0;
+			SDA_output<=0;
 			i2c_state<=6'b010000;
 		end
 		6'b010000:begin
@@ -146,17 +144,17 @@ always @(posedge clock) begin
 		end
 		6'b010001:begin
 			SCL<=0;
-			SDA<=1;
+			SDA_output<=1;
 			i2c_state<=6'b010010;
 		end
 		6'b010010:begin
 			SCL<=0;
-			SDA<=1;
+			SDA_output<=1;
 			i2c_state<=6'b010011;
 		end
 		6'b010011:begin
 			SCL<=0;
-			SDA<=0;
+			SDA_output<=0;
 			i2c_state<=6'b010100;
 		end
 	/****** Send data ********/
@@ -172,7 +170,7 @@ always @(posedge clock) begin
 		6'b010101:begin
 			SCL<=0;
 			if(DIR_latched==1'b0)begin
-				SDA<=data_internal[7:7];
+				SDA_output<=data_internal[7:7];
 				data_internal[7:0]<={data_internal[6:0],1'b0};
 			end
 			data_bit_counter<=data_bit_counter+1;
@@ -208,7 +206,7 @@ always @(posedge clock) begin
 		6'b011001:begin
 			SCL<=0;
 			if(DIR_latched==1'b1)begin
-				SDA<=1'b0;
+				SDA_output<=1'b0;
 			end
 			i2c_state<=6'b011010;
 		end
@@ -218,15 +216,14 @@ always @(posedge clock) begin
 		end
 		6'b011011:begin
 			SCL<=1;
-			if (SDA_input==0||DIR_latched==1'b1)begin
-				if(trans_width_latch==1'b1)begin
-					i2c_state<=6'b100101;
-					data_bit_counter<=4'd0;
-				end else
-					i2c_state<=6'b011100;
-			end else begin
-				i2c_state<=6'b111111;
+			if (SDA_input==1 && DIR_latched==1'b0)begin
+				error<=1'b1;
 			end
+			if(trans_width_latch==1'b1)begin
+				i2c_state<=6'b100101;
+				data_bit_counter<=4'd0;
+			end else
+				i2c_state<=6'b011100;
 		end
 	/****** Send data (16bit) ********/
 		6'b100101:begin
@@ -241,7 +238,7 @@ always @(posedge clock) begin
 		6'b100110:begin
 			SCL<=0;
 			if(DIR_latched==1'b0)begin
-				SDA<=data_internal[15:15];
+				SDA_output<=data_internal[15:15];
 				data_internal[15:8]<={data_internal[14:8],1'b0};
 			end
 			data_bit_counter<=data_bit_counter+1;
@@ -277,17 +274,16 @@ always @(posedge clock) begin
 		end
 		6'b101100:begin
 			SCL<=1;
-			if (SDA_input==0||ignore_ack==1'b1)begin
-				i2c_state<=6'b011100;
-				SDA_direction<=1;
-			end else begin
-				i2c_state<=6'b111111;
+			if ( SDA_input==1 && DIR_latched==1'b0 ) begin
+				error<=1'b1;
 			end
+			i2c_state<=6'b011100;
+			SDA_direction<=1;
 		end
 	/****** separator ********/
 		6'b011100:begin
 			SCL<=0;
-			SDA<=0;
+			SDA_output<=0;
 			i2c_state<=6'b011101;
 		end
 		6'b011101:begin
@@ -296,33 +292,33 @@ always @(posedge clock) begin
 		end
 		6'b011110:begin
 			SCL<=0;
-			SDA<=1;
+			SDA_output<=1;
 			i2c_state<=6'b011111;
 		end
 		6'b011111:begin
 			SCL<=0;
-			SDA<=1;
+			SDA_output<=1;
 			i2c_state<=6'b100000;
 		end
 		6'b100000:begin
 			SCL<=0;
-			SDA<=0;
+			SDA_output<=0;
 			i2c_state<=6'b100001;
 		end
 	/****** stop bit *******/
 		6'b100001:begin
 			SCL<=1;
-			SDA<=0;
+			SDA_output<=0;
 			i2c_state<=6'b100010;
 		end
 		6'b100010:begin
 			SCL<=1;
-			SDA<=1;
+			SDA_output<=1;
 			i2c_state<=6'b100011;
 		end
 		6'b100011:begin
 			SCL<=1;
-			SDA<=1;
+			SDA_output<=1;
 			i2c_state<=6'b100100;
 			I2C_BUSY<=0;
 		end
@@ -334,11 +330,12 @@ always @(posedge clock) begin
 				address_internal<=address;
 				trans_width_latch<=transact_width;
 				DIR_latched<=DIR;
+				error<=1'b0;
 			end
 		end
 		default:begin
 			SCL<=0;
-			SDA<=0;
+			SDA_output<=0;
 		end
 
 	endcase

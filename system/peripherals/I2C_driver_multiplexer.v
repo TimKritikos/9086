@@ -30,6 +30,7 @@ module I2C_driver_multiplexer (
 	input wire [15:0] IN1_I2C_DATA_WRITE,
 	input IN1_TRANS_WIDTH,
 	input IN1_IGN_ACK,
+	output reg IN1_ERROR,
 
 	////// INPUT 2 ///////
 	input wire [6:0] IN2_ADDRESS,
@@ -40,6 +41,7 @@ module I2C_driver_multiplexer (
 	input wire [15:0] IN2_I2C_DATA_WRITE,
 	input IN2_TRANS_WIDTH,
 	input IN2_IGN_ACK,
+	output reg IN2_ERROR,
 
 	////// OUTPUT ///////
 	output wire [6:0] OUT_ADDRESS,
@@ -49,7 +51,8 @@ module I2C_driver_multiplexer (
 	input wire [15:0] OUT_I2C_DATA_READ,
 	output wire [15:0] OUT_I2C_DATA_WRITE,
 	output OUT_TRANS_WIDTH,
-	output wire OUT_IGN_ACK
+	output wire OUT_IGN_ACK,
+	input wire OUT_ERROR
 );
 
 reg select;
@@ -110,8 +113,10 @@ end
 always @(negedge OUT_BUSY)begin
 	if(select)begin
 		IN1_I2C_DATA_READ<=OUT_I2C_DATA_READ;
+		IN1_ERROR<=OUT_ERROR;
 	end else begin
 		IN2_I2C_DATA_READ<=OUT_I2C_DATA_READ;
+		IN2_ERROR<=OUT_ERROR;
 	end
 end
 

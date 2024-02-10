@@ -20,15 +20,23 @@ mov al,#0x00
 outb #0x60
 
 
-wait_send: inb #0x62
+wait_send:
+inb #0x62
+test al,#0x02
+jnz rom_fail
 test al,#0x01
 jnz wait_send
 
 mov bx,#OK_loading_txt
 call print
 
+jmp read_code
+
+rom_fail:
+call rom_fail_print
 
 ;############ READ CODE ##################
+read_code:
 
 mov bx,#0xEFFF
 mov di,#0x0000
@@ -66,9 +74,6 @@ test al,#0x01
 jnz wait_send2
 
 inw #0x60
-;MOV CL,AH
-;MOV AH,AL
-;MOV AL,CL
 STOSW
 
 
@@ -135,9 +140,12 @@ call print
 ret
 
 ;#########################################
-
-
 include LiteDram_init.asm
+
+rom_fail_print:
+mov bx,#rom_fail_txt
+call print
+hlt
 
 print:
 mov al,[bx]
@@ -155,6 +163,7 @@ STACK: ; brainfuck_mandelbrot depends on stack being at the end
 load_i2c_txt: .ASCII 'Read I2C EEPROM:\0'
 OK_loading_txt: .ASCII 'OK\nLoading rom  0%\r\0'
 loading_rom_txt:        .ASCII 'Loading rom \0'
+rom_fail_txt:       .ASCII 'FAIL\nNo i2c rom at 0x50\0'
 ten_prc_txt:        .ASCII '10%\r\0'
 twenty_prc_txt:     .ASCII '20%\r\0'
 thirty_prc_txt:     .ASCII '30%\r\0'

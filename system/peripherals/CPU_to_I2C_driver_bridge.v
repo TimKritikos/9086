@@ -38,7 +38,9 @@ module CPU_to_I2C_driver_bridge (
 	output reg [15:0] OUT_I2C_DATA_WRITE,
 
 	output reg TRANS_WIDTH,
-	output reg OUT_IGN_ACK
+	output reg OUT_IGN_ACK,
+
+	input IN_ERROR
 );
 
 //assign data_bus_out=((address==3'h0)&&chip_select_n==1'b0&&read_n==1'b0)? 16'h0043 : 16'h0000;
@@ -67,7 +69,7 @@ always @( posedge clock )begin
 	if ( chip_select_n==0 && read_n==0 )begin
 		case (address)
 			3'h0: data_bus_out <= {OUT_I2C_DATA_READ};
-			3'h2: data_bus_out <= {15'd0,OUT_BUSY|WAIT};
+			3'h2: data_bus_out <= {14'd0,IN_ERROR,OUT_BUSY|WAIT};
 			default: data_bus_out <= 16'h0;
 		endcase
 	end

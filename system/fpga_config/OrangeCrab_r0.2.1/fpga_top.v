@@ -441,6 +441,7 @@ wire [6:0] CPU_I2C_OUT_ADDRESS;
 wire CPU_I2C_OUT_BUSY,CPU_I2C_OUT_TRANSACT,CPU_I2C_DIR;
 wire [15:0]CPU_I2C_DATA_READ,CPU_I2C_DATA_WRITE;
 wire CPU_I2C_IGN_ACK;
+wire CPU_I2C_ERROR;
 
 CPU_to_I2C_driver_bridge CPU_to_I2C_driver_bridge (
 	.clock(CPU_SPEED),
@@ -463,7 +464,8 @@ CPU_to_I2C_driver_bridge CPU_to_I2C_driver_bridge (
 	.OUT_I2C_DATA_WRITE(CPU_I2C_DATA_WRITE),
 
 	.TRANS_WIDTH(CPU_I2C_TRANS_WIDTH),
-	.OUT_IGN_ACK(CPU_I2C_IGN_ACK)
+	.OUT_IGN_ACK(CPU_I2C_IGN_ACK),
+	.IN_ERROR(CPU_I2C_ERROR)
 );
 
 // Display driver
@@ -539,6 +541,7 @@ I2C_driver_multiplexer I2C_driver_multiplexer(
 	.IN1_I2C_DATA_WRITE({8'h0,DISP_I2C_DATA_WRITE}),
 	.IN1_TRANS_WIDTH(1'b0),
 	.IN1_IGN_ACK(1'b0),
+	//.IN2_ERROR(),
 
 	////// INPUT 2 ///////
 	.IN2_ADDRESS(CPU_I2C_OUT_ADDRESS),
@@ -549,6 +552,7 @@ I2C_driver_multiplexer I2C_driver_multiplexer(
 	.IN2_I2C_DATA_WRITE(CPU_I2C_DATA_WRITE),
 	.IN2_TRANS_WIDTH(CPU_I2C_TRANS_WIDTH),
 	.IN2_IGN_ACK(CPU_I2C_IGN_ACK),
+	.IN2_ERROR(CPU_I2C_ERROR),
 
 	////// OUTPUT ///////
 	.OUT_ADDRESS(MULT_TO_DRIV_I2C_ADDRESS),
@@ -558,7 +562,8 @@ I2C_driver_multiplexer I2C_driver_multiplexer(
 	.OUT_I2C_DATA_WRITE(MULT_TO_DRIV_DATA_WRITE),
 	.OUT_I2C_DATA_READ(MULT_TO_DRIV_DATA_READ),
 	.OUT_TRANS_WIDTH(MULT_TO_DRIV_TRANS_WIDTH),
-	.OUT_IGN_ACK(MULT_TO_DRIV_IGN_ACK)
+	.OUT_IGN_ACK(MULT_TO_DRIV_IGN_ACK),
+	.OUT_ERROR(MULT_TO_DRIV_ERROR)
 );
 
 // I2C driver
@@ -567,6 +572,7 @@ wire SDA_direction;
 wire SCL,SDA_input,SDA_output;
 wire MULT_TO_DRIV_TRANS_WIDTH;
 wire MULT_TO_DRIV_IGN_ACK;
+wire MULT_TO_DRIV_ERROR;
 
 I2C_driver i2c_driver(
 	.clock(I2C_SPEED),
@@ -584,7 +590,9 @@ I2C_driver i2c_driver(
 	.i2c_data_read(MULT_TO_DRIV_DATA_READ),
 
 	.transact_width(MULT_TO_DRIV_TRANS_WIDTH),
-	.ignore_ack(MULT_TO_DRIV_IGN_ACK)
+	.ignore_ack(MULT_TO_DRIV_IGN_ACK),
+
+	.error(MULT_TO_DRIV_ERROR)
 );
 
 `ifdef SYNTHESIS
