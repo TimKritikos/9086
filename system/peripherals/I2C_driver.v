@@ -38,7 +38,7 @@ module I2C_driver (
 
 reg DIR_latched;
 
-reg SDA;
+reg SDA; // TODO make SDA_output a reg and rename everything
 
 assign SDA_output=SDA;
 
@@ -181,8 +181,6 @@ always @(posedge clock) begin
 		6'b010110:begin
 			SCL<=1;
 			if(DIR_latched==1'b1)begin
-				//i2c_data_read[15:0]<={8'h0,SDA_input,i2c_data_read[7:1]};
-
 				i2c_data_read[15:0]<={8'h0,i2c_data_read[6:0],SDA_input};
 			end
 			i2c_state<=6'b010111;
@@ -197,12 +195,21 @@ always @(posedge clock) begin
 		end
 	/****** Acknowledge ********/
 		6'b011000:begin
-			SDA_direction<=0;
+			// Note: If we read we want to send an ack,
+			//       If we write we want to read an ack so it's reversed here
+			if(DIR_latched==1'b1)begin
+				SDA_direction<=1;
+			end else begin
+				SDA_direction<=0;
+			end
 			SCL<=0;
 			i2c_state<=6'b011001;
 		end
 		6'b011001:begin
 			SCL<=0;
+			if(DIR_latched==1'b1)begin
+				SDA<=1'b0;
+			end
 			i2c_state<=6'b011010;
 		end
 		6'b011010:begin
@@ -211,13 +218,12 @@ always @(posedge clock) begin
 		end
 		6'b011011:begin
 			SCL<=1;
-			if (SDA_input==0||ignore_ack==1'b1)begin
+			if (SDA_input==0||DIR_latched==1'b1)begin
 				if(trans_width_latch==1'b1)begin
 					i2c_state<=6'b100101;
 					data_bit_counter<=4'd0;
 				end else
 					i2c_state<=6'b011100;
-				SDA_direction<=1;
 			end else begin
 				i2c_state<=6'b111111;
 			end
@@ -225,18 +231,27 @@ always @(posedge clock) begin
 	/****** Send data (16bit) ********/
 		6'b100101:begin
 			SCL<=0;
-			SDA_direction<=1;
+			if(DIR_latched==1'b1)begin
+				SDA_direction<=0;
+			end else begin
+				SDA_direction<=1;
+			end
 			i2c_state<=6'b100110;
 		end
 		6'b100110:begin
 			SCL<=0;
-			SDA<=data_internal[15:15];
-			data_internal[15:8]<={data_internal[14:8],1'b0};
+			if(DIR_latched==1'b0)begin
+				SDA<=data_internal[15:15];
+				data_internal[15:8]<={data_internal[14:8],1'b0};
+			end
 			data_bit_counter<=data_bit_counter+1;
 			i2c_state<=6'b100111;
 		end
 		6'b100111:begin
 			SCL<=1;
+			if(DIR_latched==1'b1)begin
+				i2c_data_read[15:0]<={i2c_data_read[14:8],SDA_input,i2c_data_read[7:0]};
+			end
 			i2c_state<=6'b101000;
 		end
 		6'b101000:begin
