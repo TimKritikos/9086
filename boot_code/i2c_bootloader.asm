@@ -84,6 +84,10 @@ jz rom_read_end
 jmp rom_read_loop
 
 rom_read_end:
+
+mov bx,#clear_code
+call print
+
 MOV AX,#0xC000
 JMP AX
 
@@ -173,6 +177,7 @@ sixty_prc_txt:      .ASCII '60%\r\0'
 seventy_prc_txt:    .ASCII '70%\r\0'
 eighty_prc_txt:     .ASCII '80%\r\0'
 ninty_prc_txt:      .ASCII '90%\r\0'
+clear_code: DB 0x1B,0x5B,0x48,0x1B,0x5B,0x32,0x4a,0x00
 
 .ORG 0xFFF0
 MOV AX,#0xF800
