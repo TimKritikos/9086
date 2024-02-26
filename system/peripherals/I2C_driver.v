@@ -30,10 +30,12 @@ module I2C_driver (
 	input wire DIR,
 	input wire [15:0] i2c_data_write,
 	input wire transact_width, /* 0=byte 1=word */
+	/* verilator lint_off UNUSEDSIGNAL */
 	input wire ignore_ack,
+	/* verilator lint_on UNUSEDSIGNAL */
 	output reg [15:0] i2c_data_read=16'h4141,
 
-	output reg error=0,
+	output reg error=0
 );
 
 //assign  i2c_data_read=16'h0042;

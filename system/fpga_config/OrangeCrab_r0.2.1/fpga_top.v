@@ -528,6 +528,10 @@ wire [15:0]MULT_TO_DRIV_DATA_WRITE, MULT_TO_DRIV_DATA_READ;
 wire MULT_TO_DRIV_DIR;
 wire CPU_I2C_TRANS_WIDTH;
 
+/* verilator lint_off UNUSEDSIGNAL */
+wire DISP_ERROR; //TODO: It would be ideal to acknoledge any warnings but it's not really too important
+/* verilator lint_on UNUSEDSIGNAL */
+
 I2C_driver_multiplexer I2C_driver_multiplexer(
 	.clock(I2C_SPEED),
 	.reset_n(reset),
@@ -541,7 +545,7 @@ I2C_driver_multiplexer I2C_driver_multiplexer(
 	.IN1_I2C_DATA_WRITE({8'h0,DISP_I2C_DATA_WRITE}),
 	.IN1_TRANS_WIDTH(1'b0),
 	.IN1_IGN_ACK(1'b0),
-	//.IN2_ERROR(),
+	.IN1_ERROR(DISP_ERROR),
 
 	////// INPUT 2 ///////
 	.IN2_ADDRESS(CPU_I2C_OUT_ADDRESS),
