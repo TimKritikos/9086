@@ -2,7 +2,7 @@ The OrangeCrab r0.2.1 has been configured with an I2C bus controller and LiteDRA
 
 This is a block diagram of the system:
 
-<img width="700" style=" margin: 10px 0px 10px 10px;" alt="overview diagram" src="readme_files/overview_diagram.svg">
+<img width="400" style=" margin: 10px 0px 10px 10px;" alt="overview diagram" src="readme_files/overview_diagram.svg">
 
 and inside the FPGA:
 
