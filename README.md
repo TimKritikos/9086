@@ -33,7 +33,7 @@ You need to set FPGA\_BOARD in [./common.mk](./common.mk) to the name of a direc
 
 These are the currently supported FPGA boards:
 
-* OrangeCrab r0.2.1 ( last tested with commit fde181aa66 )
+* [OrangeCrab r0.2.1](system/fpga_config/OrangeCrab_r0.2.1/README.md) ( last tested with commit fde181aa66 )
 
 This list shows the software needed and the versions used during development :
 
